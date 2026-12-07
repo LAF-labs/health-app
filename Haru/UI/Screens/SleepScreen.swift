@@ -18,7 +18,7 @@ struct SleepScreen: View {
                 statLeft: window.map { "\(Format.clock($0.start, ampm: false)) – \(Format.clock($0.end))" } ?? "No sleep yet",
                 statRight: store.log(day).sleep == nil ? .health("Logged automatically") : StatTrailing(icon: Glyph.check, text: "Adjusted"),
                 hero: { MoonView(phase: mins / max(1, goal)) },
-                number: { HeroNumber(parts: [("\(t / 60)", false), ("h", true), ("\(t % 60)", false), ("m", true)]) },
+                number: { HeroNumber(parts: [("\(t / 60)", false), ("h", true), (String(format: "%02d", t % 60), false), ("m", true)]) },
                 sub: { subLine("of ", Format.hm(goal).replacingOccurrences(of: "h 00m", with: "h"), " goal") },
                 action: { GlassButton(action: openSheet) { Text("Adjust times") } })
 
