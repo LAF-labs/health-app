@@ -324,7 +324,6 @@ static float3 tilted(float3 q, float2 tilt) {
 
 struct HeartU { float time; float fill; float beat; float wave; };
 
-static float d2(float2 v) { return dot(v, v); }
 static float sdRC(float3 p, float3 a, float3 b, float r1, float r2) {
     float3 ba = b - a; float l2 = dot(ba, ba), rr = r1 - r2, a2 = l2 - rr * rr, il2 = 1. / l2;
     float3 pa = p - a; float y = dot(pa, ba), z = y - l2; float3 xx = pa * l2 - ba * y; float x2 = dot(xx, xx), y2 = y * y * l2, z2 = z * z * l2;
