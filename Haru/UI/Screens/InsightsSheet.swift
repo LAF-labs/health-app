@@ -326,6 +326,8 @@ struct InsightPage: View {
             let pct = habits.isEmpty ? 0 : Int((Double(total) / Double(7 * habits.count) * 100).rounded())
             let most = habits.max { a, b in done.filter { $0.contains(a.id) }.count < done.filter { $0.contains(b.id) }.count }
             let rowH = min(48, 200 / CGFloat(n))
+            // Sit the dot grid on the chart's floor so a short list does not leave a gap above the weekdays.
+            let top = max(17, 200 - CGFloat(n) * rowH + (rowH - 22) / 2)
             return PageData(
                 hero: "\(pct)", unit: "%", sub: "done this week", goalY: nil,
                 stats: [("\(days.filter { store.level(.routine, $0) == 2 }.count) of 7", "Perfect days"), (streak() == 1 ? "1 day" : "\(streak()) days", "Streak"), (most?.name ?? "–", "Most kept")],
@@ -333,7 +335,7 @@ struct InsightPage: View {
                     days.indices.flatMap { i in
                         habits.indices.map { k in
                             let on = done[i].contains(habits[k].id)
-                            return Mark(x: cx(i, cw), y: 17 + CGFloat(k) * rowH, w: 22, h: 22, style: AnyShapeStyle(on ? Color(hex: 0xEEF4FF) : Color.clear), glow: on ? Color(hex: 0xD5E5FF, alpha: 0x55) : nil, ring: on ? nil : Color(hex: 0xC3D6FF, alpha: 0x47))
+                            return Mark(x: cx(i, cw), y: top + CGFloat(k) * rowH, w: 22, h: 22, style: AnyShapeStyle(on ? Color(hex: 0xEEF4FF) : Color.clear), glow: on ? Color(hex: 0xD5E5FF, alpha: 0x55) : nil, ring: on ? nil : Color(hex: 0xC3D6FF, alpha: 0x47))
                         }
                     }
                 })
