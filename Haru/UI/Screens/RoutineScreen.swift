@@ -1,0 +1,118 @@
+import SwiftUI
+
+struct RoutineScreen: View {
+    @Environment(AppStore.self) private var store
+    @State private var sheet = false
+    @State private var newName = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        let day = store.today
+        let habits = store.settings.habits
+        let done = store.habitsDone(day), n = habits.count
+        ZStack {
+            PageLayout(
+                bloom: RoutineID.routine.bloom,
+                statLeft: n == 0 ? "" : done == n ? "All done" : "\(n - done) to go",
+                statRight: StatTrailing(icon: nil, text: "Best streak \(bestStreak()) days"),
+                hero: { list(day: day) },
+                number: { HeroNumber(parts: [("\(done)", false), ("of \(n)", true)]) },
+                sub: { Text("done today") },
+                action: {
+                    GlassButton(action: { newName = ""; sheet = true }) {
+                        Icon(d: Glyph.plus, size: 21, color: Theme.text)
+                        Text("New routine")
+                    }
+                })
+
+            FloatingSheet(isPresented: $sheet) {
+                VStack(alignment: .leading, spacing: 0) {
+                    SheetTitle(title: "New routine") { sheet = false }
+                    TextField("", text: $newName, prompt: Text("Name").foregroundColor(Theme.muted))
+                        .font(Fonts.display(28)).tracking(-0.8)
+                        .foregroundStyle(Theme.text)
+                        .tint(RoutineID.water.hue)
+                        .submitLabel(.done)
+                        .focused($focused)
+                        .onSubmit(add)
+                        .frame(height: 64)
+                        .padding(.top, 20)
+                    PrimaryButton(action: add) { Text("Add") }
+                        .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .opacity(newName.trimmingCharacters(in: .whitespaces).isEmpty ? 0.5 : 1)
+                        .padding(.top, 20)
+                }
+                .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { focused = true } }
+            }
+        }
+    }
+
+    private func list(day: Date) -> some View {
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 0) {
+                ForEach(store.settings.habits) { h in
+                    let on = store.log(day).habitsDone.contains(h.id)
+                    Button {
+                        withAnimation(.timingCurve(0.3, 1.6, 0.4, 1, duration: 0.35)) { store.toggleHabit(h, on: day) }
+                        if on { Haptics.tap() } else { Haptics.success() }
+                    } label: {
+                        HStack(spacing: 14) {
+                            ZStack {
+                                Circle().fill(on ? Color(hex: 0xEEF4FF) : .clear)
+                                    .shadow(color: on ? Color(hex: 0xD5E5FF, alpha: 0x66) : .clear, radius: 4)
+                                if !on { Circle().strokeBorder(Color(hex: 0xC3D6FF, alpha: 0x59), lineWidth: 1.5) }
+                                Icon(d: Glyph.checkBold, size: 17, color: Theme.inkOnLight, width: 2.2).opacity(on ? 1 : 0)
+                            }
+                            .frame(width: 28, height: 28)
+                            .scaleEffect(on ? 1 : 0.86)
+                            Text(h.name).bodyStyle(on ? Theme.text : Theme.soft).frame(maxWidth: .infinity, alignment: .leading)
+                            Text("\(streak(h)) days").font(Fonts.body(14)).monospacedDigit().foregroundStyle(Theme.muted)
+                        }
+                        .frame(height: 64)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            .padding(.top, 28)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    private func add() {
+        let name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        store.settings.habits.append(Habit(name: name))
+        Haptics.success()
+        sheet = false
+    }
+
+    /// Consecutive days up to today (today counts once it is done).
+    private func streak(_ h: Habit) -> Int {
+        let cal = Calendar.current
+        var d = store.today
+        if !store.log(d).habitsDone.contains(h.id) { d = cal.date(byAdding: .day, value: -1, to: d)! }
+        var n = 0
+        while store.log(d).habitsDone.contains(h.id) && n < 3650 {
+            n += 1; d = cal.date(byAdding: .day, value: -1, to: d)!
+        }
+        return n
+    }
+
+    private func bestStreak() -> Int {
+        let ids = Set(store.settings.habits.map(\.id))
+        guard !ids.isEmpty else { return 0 }
+        let keys = store.logs.filter { ids.isSubset(of: $0.value.habitsDone) }.keys.sorted()
+        let cal = Calendar.current
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")
+        var best = 0, run = 0
+        var prev: Date? = nil
+        for k in keys {
+            guard let d = f.date(from: k) else { continue }
+            if let p = prev, cal.dateComponents([.day], from: p, to: d).day == 1 { run += 1 } else { run = 1 }
+            best = max(best, run); prev = d
+        }
+        return best
+    }
+}

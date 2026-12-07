@@ -1,0 +1,259 @@
+import SwiftUI
+
+/// Month summary: one achievement ring per day, routine filter rows below,
+/// swipe sideways for other months, tap a day for its details.
+struct CalendarScreen: View {
+    @Environment(AppStore.self) private var store
+    @Binding var monthOffset: Int
+    @State private var filter: RoutineID? = nil
+    @State private var drag: CGFloat = 0
+    @State private var selectedDay: Date? = nil
+    @State private var daySheet = false
+
+    private var cal: Calendar { Calendar.current }
+
+    var body: some View {
+        let month = monthStart(monthOffset)
+        let ids = store.enabledIDs
+        ZStack {
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 0) {
+                    Color.clear.frame(height: 59)
+                    content(month: month, ids: ids)
+                        .offset(x: drag)
+                        .opacity(1 - min(0.7, abs(drag) / 300))
+                        .padding(.horizontal, Theme.margin)
+                    Color.clear.frame(height: 56)
+                }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 14)
+                    .onChanged { v in
+                        guard abs(v.translation.width) > abs(v.translation.height) else { return }
+                        let edge = (v.translation.width < 0 && monthOffset == 0) || (v.translation.width > 0 && monthOffset <= -24)
+                        drag = v.translation.width * (edge ? 0.3 : 1)
+                    }
+                    .onEnded { v in
+                        let w = v.translation.width
+                        var next = monthOffset
+                        if abs(w) > abs(v.translation.height) {
+                            if w < -60 { next = min(0, monthOffset + 1) } else if w > 60 { next = max(-24, monthOffset - 1) }
+                        }
+                        if next != monthOffset { Haptics.tick() }
+                        withAnimation(Theme.ease) { monthOffset = next; drag = 0 }
+                    })
+
+            FloatingSheet(isPresented: $daySheet) {
+                if let d = selectedDay { DayDetail(day: d, ids: ids, step: stepDay) }
+            }
+        }
+    }
+
+    // MARK: Month grid
+
+    private func content(month: Date, ids: [RoutineID]) -> some View {
+        let shown = filter.map { [$0] } ?? ids
+        let hue = filter?.hue ?? Color(hex: 0xDCE8FF)
+        let days = cal.range(of: .day, in: .month, for: month)!.count
+        let firstCol = (cal.component(.weekday, from: month) + 5) % 7      // Monday first
+        let perfect = (1...days).filter { d in
+            let date = day(month, d)
+            return date <= store.today && fraction(date, shown) >= 1
+        }.count
+
+        return VStack(spacing: 0) {
+            HStack {
+                Text(String(cal.component(.year, from: month)))
+                Spacer()
+                Text("\(perfect) \(filter == nil ? "perfect days" : "goal days")")
+            }
+            .bodyStyle(Theme.muted)
+            .frame(height: 24)
+
+            HStack(spacing: 0) {
+                ForEach(["M", "T", "W", "T", "F", "S", "S"].indices, id: \.self) { i in
+                    Text(["M", "T", "W", "T", "F", "S", "S"][i]).font(Fonts.body(13)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity)
+                }
+            }
+            .frame(height: 20)
+            .padding(.top, 14)
+            .accessibilityHidden(true)
+
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 0) {
+                ForEach(0..<(firstCol + days), id: \.self) { i in
+                    if i < firstCol {
+                        Color.clear.frame(height: 58)
+                    } else {
+                        dayCell(day(month, i - firstCol + 1), number: i - firstCol + 1, shown: shown, hue: hue)
+                    }
+                }
+            }
+            .padding(.top, 6)
+
+            VStack(spacing: 0) {
+                ForEach(ids) { id in filterRow(id, month: month, days: days) }
+            }
+            .padding(.top, 24)
+        }
+    }
+
+    private func dayCell(_ date: Date, number: Int, shown: [RoutineID], hue: Color) -> some View {
+        let past = date <= store.today
+        let frac = past ? fraction(date, shown) : 0
+        let full = past && frac >= 1
+        let isToday = date == store.today
+        let selected = daySheet && selectedDay == date
+        return Button {
+            guard past else { return }
+            selectedDay = date
+            daySheet = true
+            Haptics.soft(0.5)
+        } label: {
+            ZStack {
+                Circle().fill(selected ? Color(hex: 0xDCE8FF, alpha: 0x24) : full ? hue.opacity(0.18) : .clear)
+                Circle().stroke(past ? Color(hex: 0xB7CCFF, alpha: 0x1C) : .clear, lineWidth: 3)
+                Circle().trim(from: 0, to: frac)
+                    .stroke(hue, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .opacity(frac > 0 ? 1 : 0)
+                Text("\(number)")
+                    .font(Fonts.body(14, isToday ? .semibold : .regular)).monospacedDigit()
+                    .foregroundStyle(isToday ? Theme.text : past ? Theme.soft : Theme.muted.opacity(0.4))
+            }
+            .frame(width: 36, height: 36)
+            .shadow(color: full ? hue.opacity(0.4) : .clear, radius: 2.5)
+            .frame(maxWidth: .infinity).frame(height: 58)
+            .contentShape(Rectangle())
+            .animation(Theme.ease, value: frac)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(date.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+        .accessibilityValue(past ? "\(Int(frac * 100)) percent" : "")
+    }
+
+    private func filterRow(_ id: RoutineID, month: Date, days: Int) -> some View {
+        let last = monthOffset == 0 ? cal.component(.day, from: store.today) : days
+        var sum = 0.0, full = 0
+        for d in 0..<last {
+            let date = day(month, d + 1)
+            sum += store.progress(id, date)
+            if store.level(id, date) == 2 { full += 1 }
+        }
+        let pct = last > 0 ? sum / Double(last) : 0
+        let on = filter == id
+        return Button {
+            Haptics.tick()
+            withAnimation(Theme.ease) { filter = on ? nil : id }
+        } label: {
+            HStack(spacing: 14) {
+                Icon(d: id.icon, size: 24, color: id.hue, width: 1.7)
+                VStack(spacing: 7) {
+                    HStack {
+                        Text(id.label).bodyStyle()
+                        Spacer()
+                        Text("\(full) of \(last)").bodyStyle(Theme.muted).monospacedDigit()
+                    }
+                    GeometryReader { g in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color(hex: 0xB7CCFF, alpha: 0x14))
+                            Capsule().fill(id.hue).frame(width: g.size.width * pct)
+                                .shadow(color: id.hue.opacity(0.4), radius: 5)
+                        }
+                    }
+                    .frame(height: 6)
+                }
+            }
+            .frame(height: 60)
+            .opacity(filter != nil && !on ? 0.35 : 1)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    // MARK: Helpers
+
+    private func monthStart(_ off: Int) -> Date {
+        let base = cal.date(from: cal.dateComponents([.year, .month], from: store.today))!
+        return cal.date(byAdding: .month, value: off, to: base)!
+    }
+
+    private func day(_ month: Date, _ d: Int) -> Date { cal.date(byAdding: .day, value: d - 1, to: month)! }
+
+    private func fraction(_ date: Date, _ ids: [RoutineID]) -> Double {
+        guard !ids.isEmpty else { return 0 }
+        return ids.reduce(0) { $0 + store.progress($1, date) } / Double(ids.count)
+    }
+
+    private func stepDay(_ step: Int) {
+        guard let d = selectedDay, let next = cal.date(byAdding: .day, value: step, to: d), next <= store.today else { return }
+        Haptics.tick()
+        withAnimation(Theme.ease) { selectedDay = next }
+        let monthOf = cal.dateComponents([.year, .month], from: next), cur = cal.dateComponents([.year, .month], from: monthStart(monthOffset))
+        if monthOf != cur { monthOffset += step > 0 ? 1 : -1 }
+    }
+}
+
+/// Inside the day sheet: every routine's value that day. Swipe sideways for neighbouring days.
+struct DayDetail: View {
+    @Environment(AppStore.self) private var store
+    let day: Date
+    let ids: [RoutineID]
+    var step: (Int) -> Void
+    @State private var drag: CGFloat = 0
+
+    var body: some View {
+        let isToday = day == store.today
+        let met = ids.filter { store.level($0, day) == 2 }.count
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                Text((isToday ? "Today" : day.formatted(.dateTime.weekday(.abbreviated))) + " · " + day.formatted(.dateTime.month(.abbreviated).day()))
+                    .titleStyle()
+                Spacer()
+                Text("\(met) of \(ids.count)").bodyStyle(Theme.muted)
+            }
+            VStack(spacing: 0) {
+                ForEach(ids) { id in
+                    let lv = store.level(id, day)
+                    HStack(spacing: 14) {
+                        Icon(d: id.icon, size: 24, color: id.hue, width: 1.7)
+                        Text(id.label).bodyStyle().frame(maxWidth: .infinity, alignment: .leading)
+                        Text(value(id)).bodyStyle(lv == 2 ? Theme.text : Theme.muted).monospacedDigit()
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color(hex: 0xB7CCFF, alpha: 0x14))
+                            Capsule().fill(id.hue).frame(width: 44 * store.progress(id, day))
+                        }
+                        .frame(width: 44, height: 6)
+                    }
+                    .frame(height: 62)
+                }
+            }
+            .padding(.top, 14)
+        }
+        .id(day)
+        .transition(.opacity)
+        .offset(x: drag)
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 10)
+            .onChanged { v in if abs(v.translation.width) > abs(v.translation.height) { drag = v.translation.width } }
+            .onEnded { v in
+                let w = v.translation.width
+                withAnimation(Theme.ease) { drag = 0 }
+                if w < -60 { step(1) } else if w > 60 { step(-1) }
+            })
+    }
+
+    private func value(_ id: RoutineID) -> String {
+        let v = store.value(id, day)
+        if v <= 0 { return "–" }
+        switch id {
+        case .water: return String(format: "%.2g L", v / 1000)
+        case .sleep: return Format.hm(v)
+        case .walk: return Format.int(v)
+        case .run: return "\(Format.km(v)) km"
+        case .workout: return "\(Int(v)) min"
+        case .routine: return "\(Int(v))/\(store.settings.habits.count)"
+        }
+    }
+}

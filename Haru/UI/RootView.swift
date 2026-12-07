@@ -1,0 +1,163 @@
+import SwiftUI
+
+struct RootView: View {
+    @Environment(AppStore.self) private var store
+    @Environment(\.scenePhase) private var scenePhase
+    var health: HealthService?
+
+    @State private var active: RoutineID = .water
+    @State private var dragX: CGFloat = 0
+    @State private var calendar = false
+    @State private var monthOffset = 0
+    @State private var insights = false
+    @State private var settings = false
+    @State private var sheetOpen = false
+
+    var body: some View {
+        let ids = store.enabledIDs
+        let idx = max(0, ids.firstIndex(of: active) ?? 0)
+        GeometryReader { geo in
+            let W = geo.size.width
+            ZStack(alignment: .top) {
+                Theme.bg.ignoresSafeArea()
+
+                // Pages
+                HStack(spacing: 0) {
+                    ForEach(ids) { id in
+                        page(id).frame(width: W)
+                    }
+                }
+                .frame(width: W, alignment: .leading)
+                .offset(x: -CGFloat(idx) * W + dragX)
+                .opacity(calendar ? 0 : 1)
+                .allowsHitTesting(!calendar)
+                .simultaneousGesture(pageSwipe(W: W, ids: ids, idx: idx), including: calendar || sheetOpen ? .subviews : .all)
+                .onPreferenceChange(SheetOpenKey.self) { sheetOpen = $0 }
+
+                // Month calendar
+                if calendar {
+                    CalendarScreen(monthOffset: $monthOffset)
+                        .transition(.opacity.combined(with: .scale(scale: 1.04)))
+                        .onPreferenceChange(SheetOpenKey.self) { sheetOpen = $0 }
+                }
+
+                header
+                    .opacity(sheetOpen || insights ? 0.25 : 1)
+                    .allowsHitTesting(!(sheetOpen || insights))
+
+                // Wheel
+                VStack {
+                    Spacer()
+                    Wheel(ids: ids, active: $active, onInsights: { id in active = id; insights = true })
+                        .padding(.horizontal, Theme.margin)
+                }
+                .opacity(sheetOpen || insights || calendar ? 0 : 1)
+                .offset(y: calendar ? 150 : 0)
+                .allowsHitTesting(!(sheetOpen || insights || calendar))
+                .animation(.timingCurve(0.3, 1.35, 0.4, 1, duration: 0.5), value: calendar)
+
+                InsightsSheet(isPresented: $insights, active: $active)
+
+                if settings {
+                    SettingsScreen(close: { withAnimation(Theme.ease) { settings = false } })
+                        .transition(.move(edge: .trailing))
+                        .zIndex(10)
+                }
+            }
+            .animation(.timingCurve(0.22, 0.9, 0.25, 1, duration: 0.4), value: calendar)
+            .animation(.easeOut(duration: 0.3), value: sheetOpen)
+            .animation(Theme.ease, value: idx)
+        }
+        .preferredColorScheme(.dark)
+        .statusBarHidden(false)
+        .onChange(of: store.settings.enabled) { _, _ in
+            if !store.settings.isOn(active) { active = store.enabledIDs.first ?? .water }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                store.refreshToday()
+                health?.refreshSoon()
+            }
+        }
+        .onOpenURL { url in
+            if let id = RoutineID(rawValue: url.host() ?? ""), store.settings.isOn(id) { active = id }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .openRoutine)) { n in
+            if let id = n.object as? RoutineID, store.settings.isOn(id) { calendar = false; insights = false; active = id }
+        }
+    }
+
+    @ViewBuilder
+    private func page(_ id: RoutineID) -> some View {
+        switch id {
+        case .water: WaterScreen()
+        case .sleep: SleepScreen()
+        case .walk: WalkScreen()
+        case .run: RunScreen()
+        case .workout: WorkoutScreen()
+        case .routine: RoutineScreen()
+        }
+    }
+
+    private var header: some View {
+        HStack {
+            Button {
+                Haptics.soft(0.6)
+                if !calendar { monthOffset = 0 }
+                calendar.toggle()
+            } label: {
+                HStack(spacing: 8) {
+                    Text(calendar ? monthName : "Today")
+                        .titleStyle()
+                        .contentTransition(.opacity)
+                    Icon(d: Glyph.chevronDown, size: 18, color: Theme.muted, width: 2)
+                        .rotationEffect(.degrees(calendar ? 180 : 0))
+                        .padding(.top, 4)
+                }
+                .frame(height: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(calendar ? "Back to today" : "Show month calendar")
+
+            Spacer()
+
+            RoundButton(icon: Glyph.sliders, label: "Settings") {
+                withAnimation(Theme.ease) { settings = true }
+            }
+            .padding(.trailing, -4)
+        }
+        .padding(.horizontal, Theme.margin)
+        .padding(.top, 15)
+        .animation(Theme.ease, value: monthOffset)
+    }
+
+    private var monthName: String {
+        let cal = Calendar.current
+        let base = cal.date(from: cal.dateComponents([.year, .month], from: store.today))!
+        let d = cal.date(byAdding: .month, value: monthOffset, to: base)!
+        return d.formatted(.dateTime.month(.wide))
+    }
+
+    private func pageSwipe(W: CGFloat, ids: [RoutineID], idx: Int) -> some Gesture {
+        DragGesture(minimumDistance: 12)
+            .onChanged { v in
+                guard !calendar, !sheetOpen, !insights, !settings, abs(v.translation.width) > abs(v.translation.height) else { return }
+                let edge = (v.translation.width > 0 && idx == 0) || (v.translation.width < 0 && idx == ids.count - 1)
+                dragX = v.translation.width * (edge ? 0.3 : 1)
+            }
+            .onEnded { v in
+                guard dragX != 0 else { return }
+                var next = idx
+                let w = v.translation.width, p = v.predictedEndTranslation.width
+                if w < -60 || p < -W / 2 { next = min(ids.count - 1, idx + 1) }
+                else if w > 60 || p > W / 2 { next = max(0, idx - 1) }
+                if next != idx { Haptics.tick() }
+                withAnimation(Theme.ease) { active = ids[next]; dragX = 0 }
+            }
+    }
+}
+
+extension Notification.Name {
+    static let openRoutine = Notification.Name("openRoutine")
+}

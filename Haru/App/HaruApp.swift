@@ -1,0 +1,51 @@
+import SwiftUI
+import UserNotifications
+
+@main
+struct HaruApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @State private var store: AppStore
+    @State private var health: HealthService
+
+    init() {
+        Fonts.register()
+        let args = ProcessInfo.processInfo.arguments
+        let store = AppStore(inMemory: args.contains("-uiTesting") || args.contains("-demoData"))
+        if ProcessInfo.processInfo.arguments.contains("-demoData") { DemoData.fill(store) }
+        _store = State(initialValue: store)
+        _health = State(initialValue: HealthService(store: store))
+        store.onSettingsChange = { [weak store] in
+            guard let store else { return }
+            Reminders.sync(store.settings)
+        }
+        Reminders.sync(store.settings)
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            RootView(health: health)
+                .environment(store)
+                .task {
+                    Haptics.prepare()
+                    if !ProcessInfo.processInfo.arguments.contains("-demoData") { await health.start() }
+                }
+        }
+    }
+}
+
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        if let raw = response.notification.request.content.userInfo["routine"] as? String, let id = RoutineID(rawValue: raw) {
+            await MainActor.run { NotificationCenter.default.post(name: .openRoutine, object: id) }
+        }
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .sound]
+    }
+}

@@ -1,0 +1,114 @@
+import SwiftUI
+
+/// The shared layout of every routine screen, matching the canvas:
+/// hero visual → big number → "of goal" line → stat row → one action, above the wheel.
+struct PageLayout<Hero: View, Number: View, Sub: View, Action: View>: View {
+    var bloom: Color
+    var statLeft: String
+    var statRight: StatTrailing?
+    @ViewBuilder var hero: () -> Hero
+    @ViewBuilder var number: () -> Number
+    @ViewBuilder var sub: () -> Sub
+    @ViewBuilder var action: () -> Action
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Color.clear.frame(height: 59)
+            hero()
+                .frame(maxWidth: .infinity, minHeight: 180, maxHeight: 340)
+                .padding(.horizontal, Theme.margin)
+                .layoutPriority(1)
+            number()
+                .frame(height: 88)
+                .padding(.top, 4)
+            sub()
+                .bodyStyle(Theme.muted)
+                .frame(height: 24)
+                .padding(.top, 4)
+            HStack {
+                Text(statLeft).bodyStyle(Theme.muted).monospacedDigit()
+                Spacer()
+                if let statRight {
+                    HStack(spacing: 8) {
+                        if let icon = statRight.icon { Icon(d: icon, size: 18, color: Theme.muted, width: 1.6) }
+                        Text(statRight.text).bodyStyle(Theme.muted)
+                    }
+                }
+            }
+            .frame(height: 24)
+            .padding(.horizontal, 32)
+            .padding(.top, 20)
+            Spacer(minLength: 20)
+            action()
+                .frame(height: 56)
+                .padding(.horizontal, Theme.margin)
+            Color.clear.frame(height: Wheel.height + 18)
+        }
+        .background(alignment: .top) {
+            GeometryReader { geo in
+                RadialGradient(colors: [bloom, .clear], center: UnitPoint(x: 0.5, y: 0.36), startRadius: 0, endRadius: geo.size.width * 0.75)
+                    .scaleEffect(x: 1.8, y: 1, anchor: UnitPoint(x: 0.5, y: 0.36))
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+}
+
+struct StatTrailing {
+    var icon: String?
+    var text: String
+    static func health(_ text: String = "Apple Health") -> StatTrailing { StatTrailing(icon: Glyph.sync, text: text) }
+}
+
+/// "80 / 32" number with a small muted unit, like "6h 48m" or "5.2 km".
+struct HeroNumber: View {
+    var parts: [(String, Bool)]   // (text, isUnit)
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            ForEach(Array(parts.enumerated()), id: \.offset) { i, p in
+                if p.1 {
+                    Text(p.0).font(Fonts.display(32)).tracking(-1).foregroundStyle(Theme.muted)
+                        .padding(.leading, 6).padding(.trailing, i < parts.count - 1 ? 14 : 0)
+                } else {
+                    Text(p.0).heroStyle().contentTransition(.numericText())
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Muted line with one bright span: "1,450 of 2,000 ml".
+func subLine(_ pre: String, _ bright: String, _ post: String) -> Text {
+    Text(pre).foregroundColor(Theme.muted) + Text(bright).foregroundColor(Theme.text) + Text(post).foregroundColor(Theme.muted)
+}
+
+enum Format {
+    static func int(_ v: Double) -> String {
+        let f = NumberFormatter(); f.numberStyle = .decimal; f.maximumFractionDigits = 0
+        f.locale = Locale(identifier: "en_US")
+        return f.string(from: NSNumber(value: v.rounded())) ?? "\(Int(v))"
+    }
+    static func hm(_ minutes: Double) -> String {
+        let t = Int(minutes.rounded()); return "\(t / 60)h \(String(format: "%02d", t % 60))m"
+    }
+    static func clock(_ d: Date, ampm: Bool = true) -> String {
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US"); f.dateFormat = ampm ? "h:mm a" : "h:mm"
+        return f.string(from: d)
+    }
+    static func duration(_ s: Double) -> String {
+        let v = Int(s.rounded())
+        return v >= 3600 ? String(format: "%d:%02d:%02d", v / 3600, v % 3600 / 60, v % 60) : String(format: "%d:%02d", v / 60, v % 60)
+    }
+    static func pace(_ seconds: Double, _ km: Double) -> String {
+        guard km > 0 else { return "–" }
+        let p = Int((seconds / km).rounded())
+        return "\(p / 60)’\(String(format: "%02d", p % 60))”"
+    }
+    static func km(_ v: Double) -> String { String(format: "%.1f", (v * 10).rounded() / 10) }
+    static func liters(_ ml: Int) -> String {
+        ml >= 1000 ? (ml % 1000 == 0 ? "\(ml / 1000) L" : String(format: "%.2g L", Double(ml) / 1000)) : "\(int(Double(ml))) ml"
+    }
+}
