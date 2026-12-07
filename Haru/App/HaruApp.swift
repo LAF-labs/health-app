@@ -16,11 +16,13 @@ struct HaruApp: App {
         _health = State(initialValue: HealthService(store: store))
         // Demo data stands in for Apple Health: keep refreshes and write-backs from replacing it.
         if args.contains("-demoData") { store.healthService = nil }
-        store.onSettingsChange = { [weak store] in
-            guard let store else { return }
+        if !args.contains("-demoData") {
+            store.onSettingsChange = { [weak store] in
+                guard let store else { return }
+                Reminders.sync(store.settings)
+            }
             Reminders.sync(store.settings)
         }
-        Reminders.sync(store.settings)
     }
 
     var body: some Scene {
