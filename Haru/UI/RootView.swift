@@ -24,14 +24,14 @@ struct RootView: View {
                 // Pages
                 HStack(spacing: 0) {
                     ForEach(ids) { id in
-                        page(id).frame(width: W)
+                        page(id).frame(width: W).clipped().contentShape(Rectangle())
+                            .simultaneousGesture(pageSwipe(W: W, ids: ids, idx: idx))
                     }
                 }
                 .frame(width: W, alignment: .leading)
                 .offset(x: -CGFloat(idx) * W + dragX)
                 .opacity(calendar ? 0 : 1)
                 .allowsHitTesting(!calendar)
-                .simultaneousGesture(pageSwipe(W: W, ids: ids, idx: idx), including: calendar || sheetOpen ? .subviews : .all)
                 .onPreferenceChange(SheetOpenKey.self) { sheetOpen = $0 }
 
                 // Month calendar
@@ -140,7 +140,7 @@ struct RootView: View {
     }
 
     private func pageSwipe(W: CGFloat, ids: [RoutineID], idx: Int) -> some Gesture {
-        DragGesture(minimumDistance: 12)
+        DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .onChanged { v in
                 guard !calendar, !sheetOpen, !insights, !settings, abs(v.translation.width) > abs(v.translation.height) else { return }
                 let edge = (v.translation.width > 0 && idx == 0) || (v.translation.width < 0 && idx == ids.count - 1)
