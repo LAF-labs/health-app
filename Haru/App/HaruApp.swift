@@ -14,6 +14,8 @@ struct HaruApp: App {
         if ProcessInfo.processInfo.arguments.contains("-demoData") { DemoData.fill(store) }
         _store = State(initialValue: store)
         _health = State(initialValue: HealthService(store: store))
+        // Demo data stands in for Apple Health: keep refreshes and write-backs from replacing it.
+        if args.contains("-demoData") { store.healthService = nil }
         store.onSettingsChange = { [weak store] in
             guard let store else { return }
             Reminders.sync(store.settings)
@@ -23,7 +25,7 @@ struct HaruApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(health: health)
+            RootView(health: ProcessInfo.processInfo.arguments.contains("-demoData") ? nil : health)
                 .environment(store)
                 .task {
                     Haptics.prepare()
