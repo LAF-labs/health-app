@@ -66,7 +66,7 @@ struct CalendarScreen: View {
             HStack {
                 Text(String(cal.component(.year, from: month)))
                 Spacer()
-                Text("\(perfect) \(filter == nil ? "perfect days" : "goal days")")
+                Text("\(perfect) \(filter == nil ? "perfect" : "goal") day\(perfect == 1 ? "" : "s")")
             }
             .bodyStyle(Theme.muted)
             .frame(height: 24)

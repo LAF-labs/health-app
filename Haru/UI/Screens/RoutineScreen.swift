@@ -14,7 +14,7 @@ struct RoutineScreen: View {
             PageLayout(
                 bloom: RoutineID.routine.bloom,
                 statLeft: n == 0 ? "" : done == n ? "All done" : "\(n - done) to go",
-                statRight: StatTrailing(icon: nil, text: "Best streak \(bestStreak()) days"),
+                statRight: StatTrailing(icon: nil, text: "Best streak \(Self.days(bestStreak()))"),
                 hero: { list(day: day) },
                 number: { HeroNumber(parts: [("\(done)", false), ("of \(n)", true)]) },
                 sub: { Text("done today") },
@@ -66,7 +66,7 @@ struct RoutineScreen: View {
                             .frame(width: 28, height: 28)
                             .scaleEffect(on ? 1 : 0.86)
                             Text(h.name).bodyStyle(on ? Theme.text : Theme.soft).frame(maxWidth: .infinity, alignment: .leading)
-                            Text("\(streak(h)) days").font(Fonts.body(14)).monospacedDigit().foregroundStyle(Theme.muted)
+                            Text(Self.days(streak(h))).font(Fonts.body(14)).monospacedDigit().foregroundStyle(Theme.muted)
                         }
                         .frame(height: 64)
                         .contentShape(Rectangle())
@@ -87,6 +87,8 @@ struct RoutineScreen: View {
         Haptics.success()
         sheet = false
     }
+
+    private static func days(_ n: Int) -> String { n == 1 ? "1 day" : "\(n) days" }
 
     /// Consecutive days up to today (today counts once it is done).
     private func streak(_ h: Habit) -> Int {
