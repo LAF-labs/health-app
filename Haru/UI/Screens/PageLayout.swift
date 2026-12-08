@@ -27,11 +27,13 @@ struct PageLayout<Hero: View, Number: View, Sub: View, Action: View>: View {
                 .padding(.top, 4)
             HStack {
                 Text(statLeft).bodyStyle(Theme.muted).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.75)
                 Spacer()
                 if let statRight {
                     HStack(spacing: 8) {
                         if let icon = statRight.icon { Icon(d: icon, size: 18, color: Theme.muted, width: 1.6) }
                         Text(statRight.text).bodyStyle(Theme.muted)
+                            .lineLimit(1).minimumScaleFactor(0.75)
                     }
                 }
             }

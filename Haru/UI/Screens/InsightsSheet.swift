@@ -20,14 +20,16 @@ struct InsightsSheet: View {
                     .transition(.opacity)
 
                 GeometryReader { geo in
-                    let W = geo.size.width
+                    // Laid out for a 720 pt sheet; shorter phones get the same layout scaled to fit.
+                    let k = min(1, geo.size.height / Self.designHeight)
+                    let W = geo.size.width / k
                     ZStack(alignment: .topTrailing) {
                         HStack(spacing: 0) {
                             ForEach(ids) { id in
                                 InsightPage(id: id).frame(width: W)
                             }
                         }
-                        .offset(x: -CGFloat(idx) * W + dx)
+                        .offset(x: -CGFloat(idx) * W + dx / k)
                         .frame(width: W, alignment: .leading)
 
                         RoundButton(icon: Glyph.close, solid: true, label: "Close insights") { close() }
@@ -45,7 +47,9 @@ struct InsightsSheet: View {
                         .padding(.bottom, 54)
                         .accessibilityHidden(true)
                     }
-                    .frame(width: W, height: geo.size.height)
+                    .frame(width: W, height: geo.size.height / k)
+                    .scaleEffect(k, anchor: .topLeading)
+                    .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
                     .background(SheetBackground())
                     .clipShape(RoundedRectangle(cornerRadius: 48, style: .continuous))
                     .overlay(alignment: .top) { Capsule().fill(Color.white.opacity(0.15)).frame(width: 36, height: 5).padding(.top, 13) }
@@ -72,7 +76,7 @@ struct InsightsSheet: View {
                             }
                         })
                 }
-                .frame(height: min(720, UIScreen.main.bounds.height - 120))
+                .frame(height: Self.sheetHeight)
                 .padding(.horizontal, 10)
                 .padding(.bottom, 10)
                 .offset(y: dy)
@@ -82,6 +86,13 @@ struct InsightsSheet: View {
         }
         .ignoresSafeArea(edges: .bottom)
         .animation(Theme.ease, value: isPresented)
+    }
+
+    private static let designHeight: CGFloat = 720
+    /// Leaves 120 pt above the sheet where there is room; short phones (SE) give some of it back.
+    private static var sheetHeight: CGFloat {
+        let h = UIScreen.main.bounds.height
+        return min(designHeight, h - (h - 120 < designHeight * 0.9 ? 60 : 120))
     }
 
     private func close() {

@@ -23,58 +23,10 @@ struct SleepScreen: View {
                 action: { GlassButton(action: openSheet) { Text("Adjust times") } })
 
             FloatingSheet(isPresented: $sheet) {
-                VStack(spacing: 0) {
-                    HStack(spacing: 0) {
-                        timeTab("Asleep", bed, 0)
-                        timeTab("Awake", wake, 1)
-                    }
-                    .padding(4)
-                    .background(Capsule().fill(Theme.control))
-                    .overlay(TopHighlight(shape: Capsule(), opacity: 0.05))
-
-                    TimeWheel(minutes: editing == 0 ? $bed : $wake)
-                        .id(editing)
-                        .padding(.top, 8)
-
-                    Text(Format.hm(Double(duration)))
-                        .bodyStyle(Theme.muted).monospacedDigit()
-                        .padding(.top, 14)
-
-                    HStack(spacing: 12) {
-                        Button { Haptics.tap(); sheet = false } label: {
-                            Text("Cancel").font(Fonts.body(16, .medium)).foregroundStyle(Theme.text)
-                                .frame(maxWidth: .infinity).frame(height: 56)
-                                .background(Capsule().fill(Theme.control))
-                                .overlay(TopHighlight(shape: Capsule(), opacity: 0.05))
-                        }.buttonStyle(PressStyle())
-                        PrimaryButton(action: save) { Text("Done") }
-                    }
-                    .padding(.top, 20)
-                }
+                SleepTimesSheet(editing: $editing, bed: $bed, wake: $wake,
+                                cancel: { Haptics.tap(); sheet = false }, save: save)
             }
         }
-    }
-
-    private var duration: Int { ((wake - bed) % 1440 + 1440) % 1440 }
-
-    private func timeTab(_ title: String, _ value: Int, _ idx: Int) -> some View {
-        let on = editing == idx
-        return Button { Haptics.tick(); editing = idx } label: {
-            HStack(spacing: 6) {
-                Text(title).foregroundStyle(on ? Theme.inkOnLight.opacity(0.7) : Theme.muted)
-                Text(clock(value)).foregroundStyle(on ? Theme.inkOnLight : Theme.text).monospacedDigit()
-            }
-            .font(Fonts.body(15, .medium))
-            .frame(maxWidth: .infinity).frame(height: 44)
-            .background(Capsule().fill(on ? AnyShapeStyle(Theme.primary) : AnyShapeStyle(Color.clear)))
-        }
-        .buttonStyle(.plain)
-        .animation(.easeOut(duration: 0.2), value: on)
-    }
-
-    private func clock(_ m: Int) -> String {
-        let h = m / 60
-        return "\(h % 12 == 0 ? 12 : h % 12):\(String(format: "%02d", m % 60)) \(h < 12 ? "AM" : "PM")"
     }
 
     private func openSheet() {
@@ -99,5 +51,68 @@ struct SleepScreen: View {
         store.setSleep(SleepWindow(start: start, end: end), for: today)
         Haptics.success()
         sheet = false
+    }
+}
+
+/// The Adjust times sheet. Its own view, so the Asleep and Awake labels and the duration
+/// follow the bound values (they read 12:00 AM when the parent body owned them).
+private struct SleepTimesSheet: View {
+    @Binding var editing: Int
+    @Binding var bed: Int
+    @Binding var wake: Int
+    var cancel: () -> Void
+    var save: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                timeTab("Asleep", bed, 0)
+                timeTab("Awake", wake, 1)
+            }
+            .padding(4)
+            .background(Capsule().fill(Theme.control))
+            .overlay(TopHighlight(shape: Capsule(), opacity: 0.05))
+
+            TimeWheel(minutes: editing == 0 ? $bed : $wake)
+                .id(editing)
+                .padding(.top, 8)
+
+            Text(Format.hm(Double(duration)))
+                .bodyStyle(Theme.muted).monospacedDigit()
+                .padding(.top, 14)
+
+            HStack(spacing: 12) {
+                Button(action: cancel) {
+                    Text("Cancel").font(Fonts.body(16, .medium)).foregroundStyle(Theme.text)
+                        .frame(maxWidth: .infinity).frame(height: 56)
+                        .background(Capsule().fill(Theme.control))
+                        .overlay(TopHighlight(shape: Capsule(), opacity: 0.05))
+                }.buttonStyle(PressStyle())
+                PrimaryButton(action: save) { Text("Done") }
+            }
+            .padding(.top, 20)
+        }
+    }
+
+    private var duration: Int { ((wake - bed) % 1440 + 1440) % 1440 }
+
+    private func timeTab(_ title: String, _ value: Int, _ idx: Int) -> some View {
+        let on = editing == idx
+        return Button { Haptics.tick(); editing = idx } label: {
+            HStack(spacing: 6) {
+                Text(title).foregroundStyle(on ? Theme.inkOnLight.opacity(0.7) : Theme.muted)
+                Text(clock(value)).foregroundStyle(on ? Theme.inkOnLight : Theme.text).monospacedDigit()
+            }
+            .font(Fonts.body(15, .medium))
+            .frame(maxWidth: .infinity).frame(height: 44)
+            .background(Capsule().fill(on ? AnyShapeStyle(Theme.primary) : AnyShapeStyle(Color.clear)))
+        }
+        .buttonStyle(.plain)
+        .animation(.easeOut(duration: 0.2), value: on)
+    }
+
+    private func clock(_ m: Int) -> String {
+        let h = m / 60
+        return "\(h % 12 == 0 ? 12 : h % 12):\(String(format: "%02d", m % 60)) \(h < 12 ? "AM" : "PM")"
     }
 }
