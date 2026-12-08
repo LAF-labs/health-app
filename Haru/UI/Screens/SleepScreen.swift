@@ -110,10 +110,14 @@ private struct SleepTimesSheet: View {
                 Text(clock(value)).foregroundStyle(on ? Theme.inkOnLight : Theme.text).monospacedDigit()
             }
             .font(Fonts.body(15, .medium))
-            .frame(maxWidth: .infinity).frame(height: 44)
+            .lineLimit(1).minimumScaleFactor(0.75)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity).frame(minHeight: 44)
             .background(Capsule().fill(on ? AnyShapeStyle(Theme.primary) : AnyShapeStyle(Color.clear)))
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(on ? .isSelected : [])
         .animation(.easeOut(duration: 0.2), value: on)
     }
 

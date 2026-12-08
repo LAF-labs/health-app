@@ -25,6 +25,7 @@ struct TimeWheel: View {
                     .foregroundStyle(Theme.soft)
                     .padding(.bottom, 10)
                     .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
             .frame(height: 260)
             // Rows past the drum's edge fade out instead of being cut by the tabs above.
@@ -36,8 +37,8 @@ struct TimeWheel: View {
                 seg("AM", on: h24 < 12) { if h24 >= 12 { minutes -= 720 } }
                 seg("PM", on: h24 >= 12) { if h24 < 12 { minutes += 720 } }
             }
-            .padding(4)
-            .frame(width: 128, height: 44)
+            .padding(3)
+            .frame(width: 136, height: 50)
             .background(Capsule().fill(Theme.control))
             .overlay(TopHighlight(shape: Capsule(), opacity: 0.05))
             .padding(.top, 8)

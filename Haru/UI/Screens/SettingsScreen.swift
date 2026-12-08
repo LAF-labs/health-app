@@ -38,7 +38,7 @@ struct SettingsScreen: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 12) {
                     RoundButton(icon: Glyph.back, color: Theme.soft, label: "Back", action: close).padding(.leading, -4)
-                    Text("Settings").titleStyle()
+                    Text("Settings").titleStyle().accessibilityAddTraits(.isHeader)
                 }
                 .frame(height: 44)
                 .padding(.top, 15)
@@ -54,9 +54,9 @@ struct SettingsScreen: View {
                                 HStack(spacing: 14) {
                                     Icon(d: id.icon, size: 24, color: on ? id.hue : Theme.muted, width: 1.7)
                                     Text(id.label).bodyStyle(on ? Theme.text : Theme.muted).frame(maxWidth: .infinity, alignment: .leading)
-                                    Text(summary(id)).bodyStyle(Theme.muted).monospacedDigit().lineLimit(1)
+                                    Text(summary(id)).bodyStyle(Theme.muted).monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
                                 }
-                                .frame(height: 64)
+                                .frame(minHeight: 64)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -67,6 +67,7 @@ struct SettingsScreen: View {
                                     var next = store.settings.enabled
                                     next[id] = v
                                     if next.values.contains(true) { store.settings.enabled = next }
+                                    else { UIAccessibility.post(notification: .announcement, argument: "At least one routine stays on") }
                                 }), label: id.label)
                         }
                     }
@@ -113,7 +114,7 @@ private struct RoutineSettings: View {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 12) {
                         RoundButton(icon: Glyph.back, color: Theme.soft, label: "Back", action: back).padding(.leading, -4)
-                        Text(id.label).titleStyle()
+                        Text(id.label).titleStyle().accessibilityAddTraits(.isHeader)
                     }
                     .frame(height: 44)
                     .padding(.top, 15)
@@ -138,6 +139,7 @@ private struct RoutineSettings: View {
                         timeChips.padding(.top, 4)
                         if notificationsOff {
                             Button {
+                                Haptics.tap()
                                 if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
                             } label: {
                                 Text("Notifications are off. Turn them on in Settings.")
@@ -158,9 +160,9 @@ private struct RoutineSettings: View {
                     TimeWheel(minutes: $pickValue)
                     HStack(spacing: 12) {
                         if original != nil {
-                            RoundButton(icon: Glyph.trash, size: 56, iconSize: 21, color: Theme.soft, solid: true, label: "Delete this time") { removePick() }
+                            RoundButton(icon: Glyph.trash, size: 56, iconSize: 21, color: Theme.soft, solid: true, label: "Delete this time", haptic: false) { removePick() }
                         }
-                        Button { Haptics.tap(); cancelPick(); sheet = false } label: {
+                        Button { Haptics.soft(0.5); cancelPick(); sheet = false } label: {
                             Text("Cancel").font(Fonts.body(16, .medium)).foregroundStyle(Theme.text)
                                 .frame(maxWidth: .infinity).frame(height: 56)
                                 .background(Capsule().fill(Theme.control))
@@ -223,9 +225,20 @@ private struct RoutineSettings: View {
         }
     }
 
+    private var spokenGoal: String {
+        let v = goalValue
+        switch id {
+        case .sleep: return "\(Int(v) / 60) hours \(Int(v) % 60) minutes \(spec.caption)"
+        case .water: return "\(goalText.0) liters \(spec.caption)"
+        case .run: return "\(goalText.0) kilometers \(spec.caption)"
+        case .walk: return "\(goalText.0) \(spec.caption)"
+        default: return "\(goalText.0) minutes \(spec.caption)"
+        }
+    }
+
     private var goal: some View {
         HStack {
-            RoundButton(icon: Glyph.minus, size: 44, iconSize: 20, color: Theme.text, label: "Lower goal") { setGoal(goalValue - spec.step) }
+            RoundButton(icon: Glyph.minus, size: 44, iconSize: 20, color: Theme.text, label: "Lower goal", haptic: false) { setGoal(goalValue - spec.step) }
                 .disabled(goalValue <= spec.min).opacity(goalValue <= spec.min ? 0.35 : 1)
             Spacer()
             VStack(spacing: 0) {
@@ -236,8 +249,12 @@ private struct RoutineSettings: View {
                 }
                 Text(spec.caption).bodyStyle(Theme.muted)
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Goal")
+            .accessibilityValue(spokenGoal)
+            .accessibilityAdjustableAction { d in setGoal(goalValue + (d == .increment ? spec.step : -spec.step)) }
             Spacer()
-            RoundButton(icon: Glyph.plusSmall, size: 44, iconSize: 20, color: Theme.text, label: "Raise goal") { setGoal(goalValue + spec.step) }
+            RoundButton(icon: Glyph.plusSmall, size: 44, iconSize: 20, color: Theme.text, label: "Raise goal", haptic: false) { setGoal(goalValue + spec.step) }
                 .disabled(goalValue >= spec.max).opacity(goalValue >= spec.max ? 0.35 : 1)
         }
     }
@@ -249,12 +266,12 @@ private struct RoutineSettings: View {
             ForEach(store.settings.habits) { h in
                 HStack(spacing: 14) {
                     Circle().strokeBorder(Color(hex: 0xC3D6FF, alpha: 0x59), lineWidth: 1.5).frame(width: 18, height: 18).frame(width: 24)
-                    Text(h.name).bodyStyle().lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(h.name).bodyStyle().lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
                     RoundButton(icon: Glyph.minus, color: Theme.soft, label: "Remove \(h.name)") {
                         withAnimation(Theme.ease) { store.settings.habits.removeAll { $0.id == h.id } }
                     }
                 }
-                .frame(height: 64)
+                .frame(minHeight: 64)
             }
             if store.settings.habits.count < AppSettings.maxHabits {
                 HStack(spacing: 14) {
@@ -270,13 +287,13 @@ private struct RoutineSettings: View {
                     .buttonStyle(PressStyle())
                     .padding(.horizontal, -10)
                     .accessibilityLabel("Add routine")
-                    TextField("", text: $newHabit, prompt: Text("New routine").foregroundColor(Theme.muted))
+                    TextField("New routine", text: $newHabit, prompt: Text("New routine").foregroundColor(Theme.muted))
                         .font(Fonts.body(16)).foregroundStyle(Theme.text).tint(RoutineID.water.hue)
                         .focused($habitFocus)
                         .submitLabel(.done)
                         .onSubmit(addHabit)
                 }
-                .frame(height: 64)
+                .frame(minHeight: 64)
             }
         }
     }
@@ -358,7 +375,7 @@ private struct RoutineSettings: View {
             Text(label).bodyStyle().frame(maxWidth: .infinity, alignment: .leading)
             trailing()
         }
-        .frame(height: 64)
+        .frame(minHeight: 64)
     }
 }
 

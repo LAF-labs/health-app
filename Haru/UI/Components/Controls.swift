@@ -48,10 +48,12 @@ struct RoundButton: View {
     var color: Color = Theme.muted
     var solid = false
     var label: String
+    /// Off where the action plays its own haptic, so a tap never buzzes twice.
+    var haptic = true
     var action: () -> Void
 
     var body: some View {
-        Button(action: { Haptics.tap(); action() }) {
+        Button(action: { if haptic { Haptics.tap() }; action() }) {
             Icon(d: icon, size: iconSize, color: color, width: 1.7)
                 .frame(width: size, height: size)
                 .background(Circle().fill(solid ? AnyShapeStyle(Theme.control) : AnyShapeStyle(Theme.glass)))
@@ -102,8 +104,10 @@ struct GlassSwitch: View {
 
     var body: some View {
         Button {
-            Haptics.tap()
+            let was = isOn
             withAnimation(.timingCurve(0.3, 1.35, 0.4, 1, duration: 0.35)) { isOn.toggle() }
+            // A refused change (the last routine left on) stays silent.
+            if isOn != was { Haptics.tap() } else { Haptics.warning() }
         } label: {
             ZStack(alignment: isOn ? .trailing : .leading) {
                 Capsule().fill(isOn ? Theme.switchOn : Color(hex: 0xA4B6DA, alpha: 0x25))
@@ -114,6 +118,8 @@ struct GlassSwitch: View {
                     .padding(3)
             }
             .frame(width: 51, height: 31)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -140,8 +146,7 @@ struct FloatingSheet<Content: View>: View {
                     .ignoresSafeArea()
                     .transition(.opacity)
                     .onTapGesture { dismiss() }
-                    .accessibilityLabel("Close")
-                    .accessibilityAddTraits(.isButton)
+                    .accessibilityHidden(true)
 
                 VStack(spacing: 0) {
                     Capsule().fill(Color.white.opacity(0.15)).frame(width: 36, height: 5).padding(.top, 13)
@@ -173,7 +178,9 @@ struct FloatingSheet<Content: View>: View {
                     .updating($drag) { v, s, _ in s = v.translation.height }
                     .onEnded { v in if v.translation.height > 90 || v.predictedEndTranslation.height > 240 { dismiss() } })
                 .transition(.move(edge: .bottom))
+                .accessibilityElement(children: .contain)
                 .accessibilityAddTraits(.isModal)
+                .accessibilityAction(.escape) { dismiss() }
             }
         }
         .ignoresSafeArea(.container, edges: .bottom)
@@ -201,9 +208,9 @@ struct SheetTitle: View {
     var close: () -> Void
     var body: some View {
         HStack {
-            Text(title).titleStyle()
+            Text(title).titleStyle().accessibilityAddTraits(.isHeader)
             Spacer()
-            RoundButton(icon: Glyph.close, solid: true, label: "Close", action: close)
+            RoundButton(icon: Glyph.close, solid: true, label: "Close", haptic: false) { Haptics.soft(0.5); close() }
         }
     }
 }
@@ -233,8 +240,7 @@ struct Toast: View {
         .shadow(color: .black.opacity(0.27), radius: 15, y: 4)
         .padding(.horizontal, 24)
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.updatesFrequently)
-        .accessibilityAction(named: "Undo") { undo?() }
+        .accessibilityActions { if let undo { Button("Undo", action: undo) } }
     }
 }
 

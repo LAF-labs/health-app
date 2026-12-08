@@ -72,21 +72,23 @@ struct RoutineScreen: View {
                             }
                             .frame(width: 28, height: 28)
                             .scaleEffect(on ? 1 : 0.86)
-                            Text(h.name).bodyStyle(on ? Theme.text : Theme.soft).frame(maxWidth: .infinity, alignment: .leading)
+                            Text(h.name).bodyStyle(on ? Theme.text : Theme.soft).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
                             let n = streak(h)
                             if n > 0 {
                                 Text(Self.days(n)).font(Fonts.body(14)).monospacedDigit().foregroundStyle(Theme.muted)
                             }
                         }
-                        .frame(height: 64)
+                        .frame(minHeight: 64)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityAddTraits(on ? .isSelected : [])
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(h.name)
+                    .accessibilityValue((on ? "Done" : "Not done") + (streak(h) > 0 ? ", \(streak(h))-day streak" : ""))
+                    .accessibilityAddTraits(.isToggle)
+                    .accessibilityAction(named: "Delete") { delete(h) }
                     .contextMenu {
-                        Button(role: .destructive) {
-                            withAnimation(Theme.ease) { store.settings.habits.removeAll { $0.id == h.id } }
-                        } label: { Label("Delete", systemImage: "trash") }
+                        Button(role: .destructive) { delete(h) } label: { Label("Delete", systemImage: "trash") }
                     }
                 }
             }
@@ -106,6 +108,11 @@ struct RoutineScreen: View {
     private static func days(_ n: Int) -> String { n == 1 ? "1 day" : "\(n) days" }
 
     /// Consecutive days up to today (today counts once it is done).
+    private func delete(_ h: Habit) {
+        Haptics.tap()
+        withAnimation(Theme.ease) { store.settings.habits.removeAll { $0.id == h.id } }
+    }
+
     private func streak(_ h: Habit) -> Int {
         let cal = Calendar.current
         var d = store.today

@@ -63,7 +63,7 @@ struct Wheel: View {
                     HStack(spacing: 8) {
                         Icon(d: id.icon, size: 24, color: isActive ? id.hue : Theme.muted, width: isActive ? 1.9 : 1.65)
                         if isActive {
-                            Text(id.label).font(Fonts.body(15)).tracking(-0.3).foregroundStyle(Theme.text).lineLimit(1).fixedSize()
+                            Text(id.label).font(Fonts.body(15)).tracking(-0.3).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
                         }
                     }
                     .frame(width: p.w, height: 56)

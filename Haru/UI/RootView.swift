@@ -29,6 +29,8 @@ struct RootView: View {
                         Group {
                             if abs(i - idx) <= 1 {
                                 page(id).environment(\.pageActive, id == active && pagesVisible)
+                                    // Off-screen neighbours stay out of VoiceOver.
+                                    .accessibilityHidden(id != active)
                             } else {
                                 Color.clear
                             }
@@ -45,18 +47,21 @@ struct RootView: View {
                 .offset(x: -CGFloat(idx) * W + dragX)
                 .opacity(calendar ? 0 : 1)
                 .allowsHitTesting(!calendar)
+                .accessibilityHidden(calendar || insights || settings)
                 .onPreferenceChange(SheetOpenKey.self) { sheetOpen = $0 }
 
                 // Month calendar
                 if calendar {
                     CalendarScreen(monthOffset: $monthOffset)
                         .transition(.opacity.combined(with: .scale(scale: 1.04)))
+                        .accessibilityHidden(settings)
                         .onPreferenceChange(SheetOpenKey.self) { sheetOpen = $0 }
                 }
 
                 header
                     .opacity(sheetOpen || insights ? 0.25 : 1)
                     .allowsHitTesting(!(sheetOpen || insights))
+                    .accessibilityHidden(sheetOpen || insights || settings)
 
                 // Wheel
                 VStack {
@@ -67,9 +72,11 @@ struct RootView: View {
                 .opacity(sheetOpen || insights || calendar ? 0 : 1)
                 .offset(y: calendar ? 150 : 0)
                 .allowsHitTesting(!(sheetOpen || insights || calendar))
+                .accessibilityHidden(sheetOpen || insights || calendar || settings)
                 .animation(.timingCurve(0.3, 1.35, 0.4, 1, duration: 0.5), value: calendar)
 
                 InsightsSheet(isPresented: $insights, active: $active)
+                    .accessibilityHidden(!insights || settings)
 
                 if settings {
                     SettingsScreen(close: { withAnimation(Theme.ease) { settings = false } })

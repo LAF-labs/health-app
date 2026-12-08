@@ -98,7 +98,8 @@ struct HeroNumber: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Format.spoken(parts.map(\.0).joined(separator: " ")))
     }
 }
 
@@ -138,6 +139,24 @@ enum Format {
         guard km > 0 else { return "–" }
         let p = Int((seconds / km).rounded())
         return "\(p / 60)’\(String(format: "%02d", p % 60))”"
+    }
+    /// How VoiceOver should say a display string: "7h 05m" → "7 hours 5 minutes", "6’25”" → "6 minutes 25 seconds",
+    /// "73 %" → "73 percent". Plain text passes through.
+    static func spoken(_ s: String) -> String {
+        var t = s
+        let rules: [(String, String)] = [
+            (#"(\d+)’(\d+)”"#, "$1 minutes $2 seconds"),
+            (#"(\d+)\s*h\s+0?(\d+)\s*m\b"#, "$1 hours $2 minutes"),
+            (#"(\d+)\s*h\b"#, "$1 hours"),
+            (#"(\d+)\s*min\b"#, "$1 minutes"),
+            (#"(\d+)\s*km\b"#, "$1 kilometers"),
+            (#"(\d+)\s*ml\b"#, "$1 milliliters"),
+            (#"(\d+)\s*L\b"#, "$1 liters"),
+            (#"\s*%"#, " percent"),
+            (#"–"#, "none"),
+        ]
+        for (p, w) in rules { t = t.replacingOccurrences(of: p, with: w, options: .regularExpression) }
+        return t
     }
     static func km(_ v: Double) -> String { String(format: "%.1f", (v * 10).rounded() / 10) }
     static func liters(_ ml: Int) -> String {

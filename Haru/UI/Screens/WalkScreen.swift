@@ -51,8 +51,7 @@ struct WalkScreen: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) { bump = -1 }
             }
         }
-        .accessibilityElement()
-        .accessibilityLabel("Footprints, lit as far as you have walked")
+        .accessibilityHidden(true)
     }
 }
 

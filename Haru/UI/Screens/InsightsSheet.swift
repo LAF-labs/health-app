@@ -18,6 +18,7 @@ struct InsightsSheet: View {
                     .ignoresSafeArea()
                     .onTapGesture { close() }
                     .transition(.opacity)
+                    .accessibilityHidden(true)
 
                 GeometryReader { geo in
                     // Laid out for a 720 pt sheet; shorter phones get the same layout scaled to fit.
@@ -26,13 +27,13 @@ struct InsightsSheet: View {
                     ZStack(alignment: .topTrailing) {
                         HStack(spacing: 0) {
                             ForEach(ids) { id in
-                                InsightPage(id: id).frame(width: W)
+                                InsightPage(id: id).frame(width: W).accessibilityHidden(id != active)
                             }
                         }
                         .offset(x: -CGFloat(idx) * W + dx / k)
                         .frame(width: W, alignment: .leading)
 
-                        RoundButton(icon: Glyph.close, solid: true, label: "Close insights") { close() }
+                        RoundButton(icon: Glyph.close, size: 40, solid: true, label: "Close insights", haptic: false) { close() }
                             .padding(.top, 44).padding(.trailing, Theme.margin)
 
                         HStack(spacing: 8) {
@@ -81,7 +82,11 @@ struct InsightsSheet: View {
                 .padding(.bottom, 10)
                 .offset(y: dy)
                 .transition(.move(edge: .bottom))
+                .accessibilityElement(children: .contain)
                 .accessibilityAddTraits(.isModal)
+                .accessibilityAction(.escape) { close() }
+                .accessibilityAction(named: "Next routine") { step(1, ids, idx) }
+                .accessibilityAction(named: "Previous routine") { step(-1, ids, idx) }
             }
         }
         .ignoresSafeArea(edges: .bottom)
@@ -93,6 +98,13 @@ struct InsightsSheet: View {
     private static var sheetHeight: CGFloat {
         let h = UIScreen.main.bounds.height
         return min(designHeight, h - (h - 120 < designHeight * 0.9 ? 60 : 120))
+    }
+
+    private func step(_ by: Int, _ ids: [RoutineID], _ idx: Int) {
+        let next = max(0, min(ids.count - 1, idx + by))
+        guard next != idx else { return }
+        Haptics.tick()
+        withAnimation(Theme.ease) { active = ids[next] }
     }
 
     private func close() {
@@ -147,6 +159,8 @@ struct InsightPage: View {
                         Text(id.label).titleStyle()
                     }
                     .frame(height: 44)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
                     .padding(.top, 40)
 
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -155,7 +169,9 @@ struct InsightPage: View {
                     }
                     .frame(height: 70)
                     .padding(.top, 14)
-                    Text(d.sub).bodyStyle(Theme.muted).padding(.top, 2)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Format.spoken("\(d.hero) \(d.unit) \(d.sub)"))
+                    Text(d.sub).bodyStyle(Theme.muted).padding(.top, 2).accessibilityHidden(true)
 
                     chart(d, width: W)
                         .frame(width: W, height: 200)
@@ -180,7 +196,8 @@ struct InsightPage: View {
                                 Text(d.stats[i].1).font(Fonts.body(13)).foregroundStyle(Theme.muted)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityElement(children: .combine)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("\(d.stats[i].1), \(Format.spoken(d.stats[i].0))")
                         }
                     }
                     .frame(width: W)
@@ -363,7 +380,7 @@ struct InsightPage: View {
     private func clock(_ hoursFromMidnight: Double) -> String {
         let t = Int(((hoursFromMidnight + 24).truncatingRemainder(dividingBy: 24) * 60).rounded())
         let h = t / 60 % 12 == 0 ? 12 : t / 60 % 12
-        return "\(h):\(String(format: "%02d", t % 60))"
+        return "\(h):\(String(format: "%02d", t % 60)) \(t / 60 < 12 ? "AM" : "PM")"
     }
 
     /// Days in a row the goal was met, counting back from today (or yesterday if today is still open).

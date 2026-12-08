@@ -23,11 +23,13 @@ struct WorkoutScreen: View {
             sub: { subLine("of ", "\(Int(goal)) min", " goal") },
             action: {
                 HStack(spacing: 10) {
-                    RoundButton(icon: Glyph.minus, size: 56, iconSize: 21, color: Theme.text, label: "15 minutes less") {
+                    RoundButton(icon: Glyph.minus, size: 56, iconSize: 21, color: Theme.text, label: "15 minutes less", haptic: false) {
+                        Haptics.tick()
                         store.settings.workoutAmount = max(15, amt - 15)
                     }
                     PrimaryButton(action: log) { Text("Log \(amt) min").monospacedDigit() }
-                    RoundButton(icon: Glyph.plus, size: 56, iconSize: 21, color: Theme.text, label: "15 minutes more") {
+                    RoundButton(icon: Glyph.plus, size: 56, iconSize: 21, color: Theme.text, label: "15 minutes more", haptic: false) {
+                        Haptics.tick()
                         store.settings.workoutAmount = min(120, amt + 15)
                     }
                 }
@@ -55,6 +57,8 @@ struct WorkoutScreen: View {
         toast = ToastItem(text: "\(Int(amt)) min logged") { [store] in store.addWorkout(minutes: -amt) }
         if before < goal && before + amt >= goal {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { Haptics.goal() }
+        } else {
+            Haptics.success()
         }
     }
 }

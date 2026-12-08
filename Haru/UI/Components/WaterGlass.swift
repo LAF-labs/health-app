@@ -121,6 +121,6 @@ struct WaterGlass: View {
         .onAppear { sim.reduceMotion = reduceMotion }
         .motionWhile(active)
         .accessibilityElement()
-        .accessibilityLabel("A glass vessel filling with water")
+        .accessibilityHidden(true)
     }
 }

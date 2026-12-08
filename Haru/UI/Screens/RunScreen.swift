@@ -62,13 +62,16 @@ struct RunScreen: View {
 
     private func stepper(_ value: String, less: @escaping () -> Void, more: @escaping () -> Void, what: String) -> some View {
         HStack {
-            RoundButton(icon: Glyph.minus, size: 44, iconSize: 20, color: Theme.text, solid: true, label: "Less \(what)") { less() }
+            RoundButton(icon: Glyph.minus, size: 44, iconSize: 20, color: Theme.text, solid: true, label: "Less \(what)", haptic: false) { Haptics.tick(); less() }
             Spacer()
             Text(value).font(Fonts.display(36)).tracking(-1.2).monospacedDigit().foregroundStyle(Theme.text)
                 .contentTransition(.numericText())
                 .animation(.snappy, value: value)
+                .accessibilityLabel(what.prefix(1).uppercased() + what.dropFirst())
+                .accessibilityValue(Format.spoken(value))
+                .accessibilityAdjustableAction { d in Haptics.tick(); if d == .increment { more() } else { less() } }
             Spacer()
-            RoundButton(icon: Glyph.plusSmall, size: 44, iconSize: 20, color: Theme.text, solid: true, label: "More \(what)") { more() }
+            RoundButton(icon: Glyph.plusSmall, size: 44, iconSize: 20, color: Theme.text, solid: true, label: "More \(what)", haptic: false) { Haptics.tick(); more() }
         }
         .frame(height: 76)
     }
@@ -140,8 +143,7 @@ struct RouteView: View {
         }
         .onAppear { withAnimation(.timingCurve(0.22, 0.9, 0.25, 1, duration: 1.2)) { shown = progress } }
         .onChange(of: progress) { _, v in withAnimation(.timingCurve(0.22, 0.9, 0.25, 1, duration: 0.9)) { shown = v } }
-        .accessibilityElement()
-        .accessibilityLabel("Today's route, drawn as far as you have run")
+        .accessibilityHidden(true)
     }
 }
 

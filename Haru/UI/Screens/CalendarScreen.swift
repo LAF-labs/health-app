@@ -51,6 +51,12 @@ struct CalendarScreen: View {
                         if next != monthOffset { Haptics.tick() }
                         withAnimation(Theme.ease) { monthOffset = next; drag = 0 }
                     })
+            // VoiceOver: three-finger swipe or the actions menu change the month.
+            .accessibilityScrollAction { edge in
+                if edge == .trailing { stepMonth(1) } else if edge == .leading { stepMonth(-1) }
+            }
+            .accessibilityAction(named: "Previous month") { stepMonth(-1) }
+            .accessibilityAction(named: "Next month") { stepMonth(1) }
 
             FloatingSheet(isPresented: $daySheet) {
                 if let d = selectedDay { DayDetail(day: d, ids: ids, step: stepDay) }
@@ -77,7 +83,7 @@ struct CalendarScreen: View {
                 Text("\(perfect) \(filter == nil ? "perfect" : "goal") day\(perfect == 1 ? "" : "s")")
             }
             .bodyStyle(Theme.muted)
-            .frame(height: 24)
+            .frame(minHeight: 24)
 
             HStack(spacing: 0) {
                 ForEach(["M", "T", "W", "T", "F", "S", "S"].indices, id: \.self) { i in
@@ -136,7 +142,8 @@ struct CalendarScreen: View {
             .animation(Theme.ease, value: frac)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(date.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+        .disabled(!past)
+        .accessibilityLabel(date.formatted(.dateTime.weekday(.wide).month(.wide).day()) + (isToday ? ", today" : ""))
         .accessibilityValue(past ? "\(Int(frac * 100)) percent" : "")
     }
 
@@ -171,7 +178,7 @@ struct CalendarScreen: View {
                     .frame(height: 6)
                 }
             }
-            .frame(height: 60)
+            .frame(minHeight: 60)
             .opacity(filter != nil && !on ? 0.35 : 1)
             .contentShape(Rectangle())
         }
@@ -212,6 +219,13 @@ struct CalendarScreen: View {
         return ids.reduce(0) { $0 + store.progress($1, date) } / Double(ids.count)
     }
 
+    private func stepMonth(_ by: Int) {
+        let next = max(minOffset, min(0, monthOffset + by))
+        guard next != monthOffset else { return }
+        Haptics.tick()
+        withAnimation(Theme.ease) { monthOffset = next }
+    }
+
     private func stepDay(_ step: Int) {
         guard let d = selectedDay, let next = cal.date(byAdding: .day, value: step, to: d), next <= store.today else { return }
         Haptics.tick()
@@ -236,6 +250,7 @@ struct DayDetail: View {
             HStack(alignment: .firstTextBaseline) {
                 Text((isToday ? "Today" : day.formatted(.dateTime.weekday(.abbreviated))) + " · " + day.formatted(.dateTime.month(.abbreviated).day()))
                     .titleStyle()
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Text("\(met) of \(ids.count)").bodyStyle(Theme.muted)
             }
@@ -252,7 +267,10 @@ struct DayDetail: View {
                         }
                         .frame(width: 44, height: 6)
                     }
-                    .frame(height: 62)
+                    .frame(minHeight: 62)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(id.label)
+                    .accessibilityValue(Format.spoken(value(id)))
                 }
             }
             .padding(.top, 14)
@@ -268,6 +286,9 @@ struct DayDetail: View {
                 withAnimation(Theme.ease) { drag = 0 }
                 if w < -60 { step(1) } else if w > 60 { step(-1) }
             })
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(named: "Next day") { step(1) }
+        .accessibilityAction(named: "Previous day") { step(-1) }
     }
 
     private func value(_ id: RoutineID) -> String {
