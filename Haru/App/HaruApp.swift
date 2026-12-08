@@ -3,6 +3,7 @@ import UserNotifications
 
 @main
 struct HaruApp: App {
+    @MainActor private static var askQueued = false
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var store: AppStore
     @State private var health: HealthService
@@ -25,7 +26,16 @@ struct HaruApp: App {
             }
             store.onSettingsChange = resync
             store.onDataChange = resync
-            store.onHandLog = { Reminders.mayAsk = true }
+            // Not on top of the log itself: the glass fills and the Undo toast plays out first
+            // (5 s, or 12 s with VoiceOver), then the notification prompt may come.
+            store.onHandLog = {
+                guard !Reminders.mayAsk, !Self.askQueued else { return }
+                Self.askQueued = true
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(UIAccessibility.isVoiceOverRunning ? 13 : 6))
+                    Reminders.mayAsk = true
+                }
+            }
             Reminders.sync(store)
         }
     }
