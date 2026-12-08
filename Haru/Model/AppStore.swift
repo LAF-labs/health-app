@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UIKit
 
 /// Single source of truth: settings, hand logs, and the Apple Health cache.
 @MainActor
@@ -18,6 +19,10 @@ final class AppStore {
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private let url: URL
     @ObservationIgnored private let inMemory: Bool
+    /// The saved file exists but could not be read yet: the app was started (prewarmed or woken by
+    /// Apple Health) before the first unlock after a restart. Nothing is saved until it is read, so
+    /// the empty state in memory never overwrites the person's history.
+    @ObservationIgnored private(set) var storageBlocked = false
 
     init(inMemory: Bool = false) {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -25,22 +30,56 @@ final class AppStore {
         url = dir.appendingPathComponent("haru-state.json")
         self.inMemory = inMemory
         var state = PersistedState()
-        if !inMemory, let data = try? Data(contentsOf: url) {
-            if let decoded = try? JSONDecoder().decode(PersistedState.self, from: data) {
-                state = decoded
-            } else {
-                // Keep the unreadable file rather than overwrite it on the next save.
-                let backup = dir.appendingPathComponent("haru-state-\(Int(Date().timeIntervalSince1970)).broken.json")
-                try? FileManager.default.copyItem(at: url, to: backup)
+        var blocked = false
+        if !inMemory {
+            switch Self.load(url) {
+            case .loaded(let decoded): state = decoded
+            case .unreadable: blocked = true
+            case .missing: break
             }
         }
         settings = state.settings
         logs = state.logs
         health = state.health
+        storageBlocked = blocked
+        if blocked {
+            NotificationCenter.default.addObserver(forName: UIApplication.protectedDataDidBecomeAvailableNotification,
+                                                   object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.reloadIfBlocked() }
+            }
+        }
+    }
+
+    private enum Loaded { case loaded(PersistedState), unreadable, missing }
+
+    private static func load(_ url: URL) -> Loaded {
+        guard FileManager.default.fileExists(atPath: url.path) else { return .missing }
+        guard let data = try? Data(contentsOf: url) else { return .unreadable }
+        if let decoded = try? JSONDecoder().decode(PersistedState.self, from: data) { return .loaded(decoded) }
+        // Keep the undecodable file rather than overwrite it on the next save.
+        let backup = url.deletingLastPathComponent()
+            .appendingPathComponent("haru-state-\(Int(Date().timeIntervalSince1970)).broken.json")
+        try? FileManager.default.copyItem(at: url, to: backup)
+        return .missing
+    }
+
+    /// Reads the saved file once protected data is available, if it could not be read at launch.
+    func reloadIfBlocked() {
+        guard storageBlocked else { return }
+        let result = Self.load(url)
+        if case .unreadable = result { return }
+        storageBlocked = false
+        guard case .loaded(let saved) = result else { return }
+        // Apple Health days read while blocked are newer than the saved cache.
+        var mergedHealth = saved.health
+        for (k, v) in health { mergedHealth[k] = v }
+        settings = saved.settings
+        logs = saved.logs
+        health = mergedHealth
     }
 
     private func save() {
-        if inMemory { return }
+        if inMemory || storageBlocked { return }
         saveTask?.cancel()
         let snapshot = PersistedState(settings: settings, logs: logs, health: health)
         let url = url
@@ -50,6 +89,18 @@ final class AppStore {
             if let data = try? JSONEncoder().encode(snapshot) {
                 try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             }
+        }
+    }
+
+    /// Writes now, without the debounce: the app is going to the background and may be
+    /// suspended or killed before a pending save runs.
+    func flush() {
+        if inMemory || storageBlocked { return }
+        saveTask?.cancel()
+        saveTask = nil
+        let snapshot = PersistedState(settings: settings, logs: logs, health: health)
+        if let data = try? JSONEncoder().encode(snapshot) {
+            try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         }
     }
 
@@ -88,6 +139,7 @@ final class AppStore {
 
     @discardableResult
     func addWater(_ ml: Int) -> WaterEntry {
+        refreshToday()
         let entry = WaterEntry(ml: ml, date: .now)
         mutate(today) { $0.water.append(entry) }
         healthService?.saveWater(entry)
@@ -115,6 +167,7 @@ final class AppStore {
 
     /// Negative minutes undo an earlier log.
     func addWorkout(minutes: Double) {
+        if minutes > 0 { refreshToday() }
         mutate(today) { $0.workoutMinutes = max(0, $0.workoutMinutes + minutes) }
     }
 
