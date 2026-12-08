@@ -25,6 +25,7 @@ struct HaruApp: App {
             }
             store.onSettingsChange = resync
             store.onDataChange = resync
+            store.onHandLog = { Reminders.mayAsk = true }
             Reminders.sync(store)
         }
     }
@@ -38,8 +39,10 @@ struct HaruApp: App {
                     Haptics.prepare()
                     if !ProcessInfo.processInfo.arguments.contains("-demoData")
                         && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+                        let launchedBefore = UserDefaults.standard.bool(forKey: "launchedBefore")
+                        UserDefaults.standard.set(true, forKey: "launchedBefore")
                         await health.start()
-                        Reminders.mayAsk = true
+                        if launchedBefore { Reminders.mayAsk = true }
                     }
                 }
         }

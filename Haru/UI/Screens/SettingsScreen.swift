@@ -137,6 +137,7 @@ private struct RoutineSettings: View {
                         GlassSwitch(isOn: Binding(get: { store.settings.remind[id] ?? false }, set: { on in
                             if on && (store.settings.times[id] ?? []).isEmpty { store.settings.times[id] = [540] }
                             store.settings.remind[id] = on
+                            if on { Reminders.mayAsk = true }
                         }), label: "Reminders")
                     }
                     if store.settings.remind[id] ?? false {

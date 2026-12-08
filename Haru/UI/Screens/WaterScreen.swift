@@ -48,8 +48,6 @@ struct WaterScreen: View {
                         ForEach(presets, id: \.ml) { p in preset(p) }
                     }
                     .padding(.top, 32)
-                    PrimaryButton(action: add) { Text("Add \(Format.liters(store.settings.waterAmount))") }
-                        .padding(.top, 32)
                 }
             }
 
@@ -74,8 +72,9 @@ struct WaterScreen: View {
     private func preset(_ p: (ml: Int, water: String, outline: String, line: String)) -> some View {
         let sel = p.ml == store.settings.waterAmount
         return Button {
+            // One tap logs it; the size is remembered as the highlighted tile next time.
             store.settings.waterAmount = p.ml
-            Haptics.tick()
+            add()
         } label: {
             VStack(spacing: 8) {
                 ZStack {

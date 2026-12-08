@@ -34,7 +34,7 @@ struct InsightsSheet: View {
                         .frame(width: W, alignment: .leading)
 
                         RoundButton(icon: Glyph.close, size: 40, solid: true, label: "Close insights", haptic: false) { close() }
-                            .padding(.top, 44).padding(.trailing, Theme.margin)
+                            .padding(.top, 44).padding(.trailing, Theme.margin - 10)
 
                         HStack(spacing: 8) {
                             ForEach(Array(ids.enumerated()), id: \.element) { i, id in
@@ -149,7 +149,7 @@ struct InsightPage: View {
     var body: some View {
         let d = data()
         GeometryReader { geo in
-            let W = geo.size.width - Theme.margin * 2
+            let W = geo.size.width - (Theme.margin - 10) * 2
             ZStack(alignment: .topLeading) {
                 Ellipse().fill(id.hue).frame(width: 300, height: 240).blur(radius: 80).opacity(0.1)
                     .position(x: geo.size.width / 2, y: 310)
@@ -214,7 +214,7 @@ struct InsightPage: View {
                     .frame(width: W)
                     .padding(.top, 8)
                 }
-                .padding(.horizontal, Theme.margin)
+                .padding(.horizontal, Theme.margin - 10)
             }
         }
     }
