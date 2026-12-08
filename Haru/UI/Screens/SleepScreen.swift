@@ -15,7 +15,11 @@ struct SleepScreen: View {
         ZStack {
             PageLayout(
                 bloom: RoutineID.sleep.bloom,
-                statLeft: window.map { "\(Format.clock($0.start, ampm: false)) – \(Format.clock($0.end))" } ?? "No sleep yet",
+                statLeft: window.map { w in
+                    // AM/PM on the bedtime only when it differs from the wake time's: "11:58 PM – 7:21 AM", "1:10 – 7:21 AM".
+                    let samePeriod = (Calendar.current.component(.hour, from: w.start) < 12) == (Calendar.current.component(.hour, from: w.end) < 12)
+                    return "\(Format.clock(w.start, ampm: !samePeriod)) – \(Format.clock(w.end))"
+                } ?? "No sleep yet",
                 statRight: store.log(day).sleep == nil ? .health("Logged automatically") : StatTrailing(icon: Glyph.check, text: "Adjusted"),
                 hero: { MoonView(phase: mins / max(1, goal)) },
                 number: { HeroNumber(parts: [("\(t / 60)", false), ("h", true), (String(format: "%02d", t % 60), false), ("m", true)]) },
