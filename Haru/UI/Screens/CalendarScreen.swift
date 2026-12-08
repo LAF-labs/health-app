@@ -27,6 +27,14 @@ struct CalendarScreen: View {
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
+            // Rows fade out under the month title when the list scrolls (short phones).
+            .mask {
+                VStack(spacing: 0) {
+                    Color.clear.frame(height: 48)
+                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 12)
+                    Color.black
+                }
+            }
             .simultaneousGesture(
                 DragGesture(minimumDistance: 14)
                     .onChanged { v in
