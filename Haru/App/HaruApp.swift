@@ -33,7 +33,10 @@ struct HaruApp: App {
                 .environment(store)
                 .task {
                     Haptics.prepare()
-                    if !ProcessInfo.processInfo.arguments.contains("-demoData") { await health.start() }
+                    if !ProcessInfo.processInfo.arguments.contains("-demoData") {
+                        await health.start()
+                        Reminders.mayAsk = true
+                    }
                 }
         }
     }

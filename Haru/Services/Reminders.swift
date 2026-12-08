@@ -9,8 +9,14 @@ enum Reminders {
     private static var pending: Task<Void, Never>?
     /// iOS keeps at most 64 pending requests per app.
     private static let limit = 60
+    /// Held back until the Apple Health sheet is answered, so two system prompts never stack on first launch.
+    static var mayAsk = false {
+        didSet { if mayAsk, let store = lastStore { sync(store) } }
+    }
+    private static weak var lastStore: AppStore?
 
     static func sync(_ store: AppStore) {
+        lastStore = store
         let settings = store.settings
         let today = store.today
         let met = Set(RoutineID.allCases.filter { store.level($0, today) == 2 })
@@ -18,11 +24,11 @@ enum Reminders {
         pending = Task {
             try? await Task.sleep(nanoseconds: 400_000_000)
             if Task.isCancelled { return }
-            await schedule(settings, met: met, today: today)
+            await schedule(settings, met: met, today: today, mayAsk: mayAsk)
         }
     }
 
-    private static func schedule(_ settings: AppSettings, met: Set<RoutineID>, today: Date) async {
+    private static func schedule(_ settings: AppSettings, met: Set<RoutineID>, today: Date, mayAsk: Bool) async {
         let wanted = RoutineID.allCases.compactMap { id -> (RoutineID, [Int])? in
             guard settings.isOn(id), settings.remind[id] ?? false else { return nil }
             let times = (settings.times[id] ?? []).sorted()
@@ -31,6 +37,7 @@ enum Reminders {
         let perDay = wanted.reduce(0) { $0 + $1.1.count }
         let status = await center.notificationSettings().authorizationStatus
         if perDay > 0 && status == .notDetermined {
+            guard mayAsk else { return }
             _ = try? await center.requestAuthorization(options: [.alert, .sound])
         }
         if Task.isCancelled { return }
