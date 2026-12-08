@@ -16,7 +16,7 @@ struct PrimaryButton<Label: View>: View {
                 .background(Capsule().fill(Theme.primary))
                 .overlay(Capsule().strokeBorder(Color.white, lineWidth: 1).mask(LinearGradient(colors: [.white, .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.08))))
                 .shadow(color: Color(hex: 0x8BADFF).opacity(0.10), radius: 3.5, y: 2)
-                .shadow(color: Color(hex: 0xA4BFFF).opacity(0.33), radius: 12, y: 10)
+                .shadow(color: Color(hex: 0xA4BFFF).opacity(0.22), radius: 7, y: 10)
         }
         .buttonStyle(PressStyle())
     }
@@ -92,9 +92,10 @@ struct TopHighlight<S: InsettableShape>: View {
 struct PressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            // Water.html: button:active scale(.97), the light pill brightens (1.09); nothing dims.
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .opacity(configuration.isPressed ? 0.85 : 1)
-            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+            .brightness(configuration.isPressed ? 0.04 : 0)
+            .animation(.easeOut(duration: 0.2), value: configuration.isPressed)
     }
 }
 
@@ -114,8 +115,8 @@ struct GlassSwitch: View {
             ZStack(alignment: isOn ? .trailing : .leading) {
                 Capsule().fill(isOn ? Theme.switchOn : Color(hex: 0xA4B6DA, alpha: 0x25))
                     .overlay(Capsule().strokeBorder(Color(hex: 0xDCE7FF, alpha: 0x22), lineWidth: 1))
-                Circle().fill(Color(hex: 0xF3F6FF))
-                    .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+                Circle().fill(LinearGradient(colors: [.white, Color(hex: 0xD8E3FF)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .shadow(color: .black.opacity(0.27), radius: 2, y: 1)
                     .frame(width: 25, height: 25)
                     .padding(3)
             }
@@ -223,24 +224,32 @@ struct Toast: View {
     var text: String
     var undo: (() -> Void)? = nil
     var body: some View {
+        // Water.html: left/right 48, radius 22, #1c2c46ee + blur, padding 14/18, centred, icon 20, gap 9.
+        // Undo sits inline in the same pill; its touch area grows invisibly so the pill keeps its 52pt.
         HStack(spacing: 9) {
             Icon(d: Glyph.check, size: 20, color: Theme.text)
-            Text(text).bodyStyle()
+            Text(text).bodyStyle().lineLimit(1).minimumScaleFactor(0.8)
             if let undo {
-                Spacer(minLength: 8)
                 Button { Haptics.tap(); undo() } label: {
-                    Text("Undo").font(Fonts.body(16, .medium)).foregroundStyle(Color(hex: 0xA9C4FF))
-                        .padding(.horizontal, 12).frame(minHeight: 48).contentShape(Rectangle())
+                    Text("Undo").font(Fonts.body(16, .medium)).tracking(-0.3).foregroundStyle(Color(hex: 0xA9C4FF))
+                        .padding(.leading, 6).padding(.trailing, 18).padding(.vertical, 14)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .padding(.trailing, -18).padding(.vertical, -14)
             }
         }
-        .padding(.leading, 18).padding(.trailing, undo == nil ? 18 : 6).padding(.vertical, undo == nil ? 14 : 4)
+        .padding(.horizontal, 18).padding(.vertical, 14)
         .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color(hex: 0x1C2C46)))
+        .background(
+            ZStack {
+                RoundedRectangle(cornerRadius: 22, style: .continuous).fill(.ultraThinMaterial)
+                RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color(hex: 0x1C2C46, alpha: 0xEE))
+            }
+        )
         .overlay(TopHighlight(shape: RoundedRectangle(cornerRadius: 22, style: .continuous), opacity: 0.15))
         .shadow(color: .black.opacity(0.27), radius: 15, y: 4)
-        .padding(.horizontal, Theme.margin)
+        .padding(.horizontal, 48)
         .accessibilityElement(children: .combine)
         .accessibilityActions { if let undo { Button("Undo", action: undo) } }
     }
