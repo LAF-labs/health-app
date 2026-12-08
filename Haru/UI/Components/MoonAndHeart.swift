@@ -7,10 +7,11 @@ struct MoonView: View {
     @State private var box = SmoothBox()
     @State private var start = Date().timeIntervalSinceReferenceDate
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.pageActive) private var active
 
     var body: some View {
         GeometryReader { geo in
-            TimelineView(.animation) { ctx in
+            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !active)) { ctx in
                 let t = ctx.date.timeIntervalSinceReferenceDate
                 let tilt = smoothedTilt(t)
                 Rectangle()
@@ -27,8 +28,7 @@ struct MoonView: View {
                 }
                 .onEnded { _ in touch = nil })
         }
-        .onAppear { Motion.shared.start() }
-        .onDisappear { Motion.shared.stop() }
+        .motionWhile(active)
         .accessibilityElement()
         .accessibilityLabel("A moon, \(Int(phase * 100)) percent lit for last night's sleep")
     }
@@ -54,10 +54,11 @@ struct HeartView: View {
     @State private var hitAt: Double = -10
     @State private var start = Date().timeIntervalSinceReferenceDate
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.pageActive) private var active
 
     var body: some View {
         GeometryReader { geo in
-            TimelineView(.animation) { ctx in
+            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !active)) { ctx in
                 let t = ctx.date.timeIntervalSinceReferenceDate - start
                 let u = uniforms(t)
                 Rectangle()

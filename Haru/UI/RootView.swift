@@ -23,8 +23,17 @@ struct RootView: View {
 
                 // Pages
                 HStack(spacing: 0) {
-                    ForEach(ids) { id in
-                        page(id).frame(width: W)
+                    ForEach(Array(ids.enumerated()), id: \.element) { i, id in
+                        // Only the visible page and its neighbours are built; the live shaders on the
+                        // others would otherwise keep rendering off screen.
+                        Group {
+                            if abs(i - idx) <= 1 {
+                                page(id).environment(\.pageActive, id == active && pagesVisible)
+                            } else {
+                                Color.clear
+                            }
+                        }
+                        .frame(width: W)
                             // Clip sideways only: a neighbour's bloom must not bleed in, but sheets and
                             // their scrims still reach under the status bar and home indicator.
                             .mask { Rectangle().padding(.vertical, -2000) }
@@ -95,6 +104,9 @@ struct RootView: View {
             if let id = n.object as? RoutineID, store.settings.isOn(id) { calendar = false; insights = false; active = id }
         }
     }
+
+    /// Pages are on screen and the app is in front: live visuals may animate.
+    private var pagesVisible: Bool { scenePhase == .active && !calendar && !settings && !insights }
 
     @ViewBuilder
     private func page(_ id: RoutineID) -> some View {
@@ -169,4 +181,14 @@ struct RootView: View {
 
 extension Notification.Name {
     static let openRoutine = Notification.Name("openRoutine")
+}
+
+private struct PageActiveKey: EnvironmentKey { static let defaultValue = true }
+
+extension EnvironmentValues {
+    /// False while a page is off screen or covered, so its live visual can pause.
+    var pageActive: Bool {
+        get { self[PageActiveKey.self] }
+        set { self[PageActiveKey.self] = newValue }
+    }
 }

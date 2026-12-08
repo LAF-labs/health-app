@@ -1,5 +1,5 @@
 import CoreMotion
-import Foundation
+import SwiftUI
 
 /// Shared device tilt, used by the water glass and the moon parallax.
 final class Motion {
@@ -30,4 +30,25 @@ final class Motion {
         tilt = nil
         origin = nil
     }
+}
+
+private struct MotionWhile: ViewModifier {
+    var on: Bool
+    @State private var running = false
+    func body(content: Content) -> some View {
+        content
+            .onAppear { sync(on) }
+            .onDisappear { sync(false) }
+            .onChange(of: on) { _, v in sync(v) }
+    }
+    private func sync(_ v: Bool) {
+        guard v != running else { return }
+        running = v
+        if v { Motion.shared.start() } else { Motion.shared.stop() }
+    }
+}
+
+extension View {
+    /// Listens to device tilt only while `on` (the view is visible and in front).
+    func motionWhile(_ on: Bool) -> some View { modifier(MotionWhile(on: on)) }
 }

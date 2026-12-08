@@ -87,6 +87,7 @@ struct WaterGlass: View {
     var fill: Double
     @State private var sim: FluidSim
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.pageActive) private var active
 
     init(fill: Double) {
         self.fill = fill
@@ -95,7 +96,7 @@ struct WaterGlass: View {
 
     var body: some View {
         GeometryReader { geo in
-            TimelineView(.animation(minimumInterval: nil, paused: false)) { ctx in
+            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !active)) { ctx in
                 let u = sim.step(at: ctx.date.timeIntervalSinceReferenceDate, tilt: Motion.shared.tilt)
                 Rectangle()
                     .fill(.white)
@@ -117,8 +118,8 @@ struct WaterGlass: View {
                     .onEnded { _ in sim.release() })
         }
         .onChange(of: fill) { _, v in sim.setFill(v) }
-        .onAppear { sim.reduceMotion = reduceMotion; Motion.shared.start() }
-        .onDisappear { Motion.shared.stop() }
+        .onAppear { sim.reduceMotion = reduceMotion }
+        .motionWhile(active)
         .accessibilityElement()
         .accessibilityLabel("A glass vessel filling with water")
     }
