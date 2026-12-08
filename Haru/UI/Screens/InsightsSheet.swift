@@ -33,7 +33,8 @@ struct InsightsSheet: View {
                         .offset(x: -CGFloat(idx) * W + dx / k)
                         .frame(width: W, alignment: .leading)
 
-                        RoundButton(icon: Glyph.close, size: 40, solid: true, label: "Close insights", haptic: false) { close() }
+                        // Drawn at 36 like the original; the reach keeps it 44pt+ even when the sheet is scaled down (SE).
+                        RoundButton(icon: Glyph.close, solid: true, label: "Close insights", haptic: false, reach: 10) { close() }
                             .padding(.top, 44).padding(.trailing, Theme.margin)
 
                         HStack(spacing: 8) {

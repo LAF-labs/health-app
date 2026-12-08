@@ -143,7 +143,9 @@ struct CalendarScreen: View {
             .animation(Theme.ease, value: frac)
         }
         .buttonStyle(.plain)
-        .disabled(!past)
+        // Not .disabled: that would dim the future numbers below the original's grey.
+        .allowsHitTesting(past)
+        .accessibilityRemoveTraits(past ? [] : .isButton)
         .accessibilityLabel(date.formatted(.dateTime.weekday(.wide).month(.wide).day()) + (isToday ? ", today" : ""))
         .accessibilityValue(past ? "\(Int(frac * 100)) percent" : "")
     }

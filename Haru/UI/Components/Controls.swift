@@ -50,6 +50,8 @@ struct RoundButton: View {
     var label: String
     /// Off where the action plays its own haptic, so a tap never buzzes twice.
     var haptic = true
+    /// How far the touch area reaches past the drawn circle.
+    var reach: CGFloat = 6
     var action: () -> Void
 
     var body: some View {
@@ -58,7 +60,7 @@ struct RoundButton: View {
                 .frame(width: size, height: size)
                 .background(Circle().fill(solid ? AnyShapeStyle(Theme.control) : AnyShapeStyle(Theme.glass)))
                 .overlay(solid ? AnyView(TopHighlight(shape: Circle(), opacity: 0.05)) : AnyView(GlassRim(shape: Circle())))
-                .contentShape(Circle().inset(by: -6))
+                .contentShape(Circle().inset(by: -reach))
         }
         .buttonStyle(PressStyle())
         .accessibilityLabel(label)
@@ -107,7 +109,7 @@ struct GlassSwitch: View {
             let was = isOn
             withAnimation(.timingCurve(0.3, 1.35, 0.4, 1, duration: 0.35)) { isOn.toggle() }
             // A refused change (the last routine left on) stays silent.
-            if isOn != was { Haptics.tap() } else { Haptics.warning() }
+            if isOn != was { Haptics.tap() } else { Haptics.soft(0.4) }
         } label: {
             ZStack(alignment: isOn ? .trailing : .leading) {
                 Capsule().fill(isOn ? Theme.switchOn : Color(hex: 0xA4B6DA, alpha: 0x25))

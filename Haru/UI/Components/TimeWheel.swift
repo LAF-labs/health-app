@@ -37,8 +37,8 @@ struct TimeWheel: View {
                 seg("AM", on: h24 < 12) { if h24 >= 12 { minutes -= 720 } }
                 seg("PM", on: h24 >= 12) { if h24 < 12 { minutes += 720 } }
             }
-            .padding(3)
-            .frame(width: 136, height: 50)
+            .padding(4)
+            .frame(width: 128, height: 44)
             .background(Capsule().fill(Theme.control))
             .overlay(TopHighlight(shape: Capsule(), opacity: 0.05))
             .padding(.top, 8)
@@ -65,6 +65,8 @@ struct TimeWheel: View {
                 .foregroundStyle(on ? Theme.inkOnLight : Theme.soft)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Capsule().fill(on ? AnyShapeStyle(Theme.primary) : AnyShapeStyle(Color.clear)))
+                // The pill stays its drawn size; only the touch area reaches past it to 44pt.
+                .contentShape(Rectangle().inset(by: -6))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])

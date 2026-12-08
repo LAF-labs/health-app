@@ -24,8 +24,6 @@ enum Haptics {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.09) { softGen.impactOccurred(intensity: 1) }
     }
     static func goal() { notify.notificationOccurred(.success) }
-    /// A refused change.
-    static func warning() { notify.notificationOccurred(.warning) }
     /// Heart thump: lub-dub.
     static func heartbeat() {
         rigid.impactOccurred(intensity: 0.9)
