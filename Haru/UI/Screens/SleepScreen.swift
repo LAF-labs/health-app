@@ -6,6 +6,7 @@ struct SleepScreen: View {
     @State private var editing = 0           // 0 = asleep, 1 = awake
     @State private var bed = 0               // minutes since midnight
     @State private var wake = 0
+    @State private var toast: ToastItem? = nil
 
     var body: some View {
         let day = store.today
@@ -32,6 +33,7 @@ struct SleepScreen: View {
                                 cancel: { Haptics.tap(); sheet = false }, save: save)
             }
         }
+        .toast($toast)
     }
 
     private func openSheet() {
@@ -54,9 +56,12 @@ struct SleepScreen: View {
         if end > .now { end = .now }
         var start = cal.at(minutes: bed, on: today)
         if start >= end { start = cal.at(minutes: bed, on: cal.adding(.day, -1, to: today)) }
+        let before = store.log(today).sleep
         store.setSleep(SleepWindow(start: start, end: end), for: today)
         Haptics.success()
         sheet = false
+        // Undo puts back the earlier adjustment, or what Apple Health measured.
+        toast = ToastItem(text: "Sleep adjusted") { [store] in store.restoreSleep(before, for: today) }
     }
 }
 

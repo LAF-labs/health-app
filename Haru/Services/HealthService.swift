@@ -292,4 +292,16 @@ final class HealthService {
             hk.save(sample) { _, _ in }
         }
     }
+
+    /// Removes this app's own adjustment of that night; samples from other sources stay.
+    func deleteSleep(_ window: SleepWindow) {
+        let type = HKCategoryType(.sleepAnalysis)
+        guard Self.isAvailable, hk.authorizationStatus(for: type) == .sharingAuthorized else { return }
+        let night = Self.nightBounds(endingAround: window.end)
+        let mine = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForObjects(from: HKSource.default()),
+            HKQuery.predicateForSamples(withStart: night.start, end: night.end),
+        ])
+        hk.deleteObjects(of: type, predicate: mine) { _, _, _ in }
+    }
 }

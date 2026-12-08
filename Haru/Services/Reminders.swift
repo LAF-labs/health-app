@@ -9,9 +9,11 @@ enum Reminders {
     private static var pending: Task<Void, Never>?
     /// iOS keeps at most 64 pending requests per app.
     nonisolated private static let limit = 60
-    /// Held back until the Apple Health sheet is answered, so two system prompts never stack on first launch.
+    /// Held back on first launch, so the notification prompt does not follow the Apple Health sheet
+    /// before the person has done anything: it waits for the first hand log, a reminder switched on,
+    /// or the second launch.
     static var mayAsk = false {
-        didSet { if mayAsk, let store = lastStore { sync(store) } }
+        didSet { if mayAsk, !oldValue, let store = lastStore { sync(store) } }
     }
     private static weak var lastStore: AppStore?
 

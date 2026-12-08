@@ -15,6 +15,8 @@ final class AppStore {
 
     @ObservationIgnored var onSettingsChange: (() -> Void)?
     @ObservationIgnored var onDataChange: (() -> Void)?
+    /// Something was logged by hand (not an Apple Health delivery).
+    @ObservationIgnored var onHandLog: (() -> Void)?
     @ObservationIgnored weak var healthService: HealthService?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private let url: URL
@@ -121,6 +123,7 @@ final class AppStore {
         var l = logs[key] ?? DayLog()
         body(&l)
         logs[key] = l
+        onHandLog?()
     }
 
     func setHealth(_ days: [String: HealthDay]) {
@@ -185,6 +188,14 @@ final class AppStore {
     func setSleep(_ window: SleepWindow, for day: Date) {
         mutate(day) { $0.sleep = window }
         if settings.healthOn(.sleep) { healthService?.saveSleep(window) }
+    }
+
+    /// Undo of an adjustment: back to the earlier one, or to none (Apple Health's own value shows again).
+    func restoreSleep(_ window: SleepWindow?, for day: Date) {
+        let current = log(day).sleep
+        mutate(day) { $0.sleep = window }
+        guard settings.healthOn(.sleep) else { return }
+        if let window { healthService?.saveSleep(window) } else if let current { healthService?.deleteSleep(current) }
     }
 
     // MARK: Values (hand logs + Apple Health)

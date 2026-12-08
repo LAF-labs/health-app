@@ -17,8 +17,9 @@ struct RoutineScreen: View {
                 statLeft: n == 0 ? "" : done == n ? "All done" : "\(n - done) to go",
                 statRight: { let b = bestStreak(); return b > 0 ? StatTrailing(icon: nil, text: "Best streak \(Self.days(b))") : nil }(),
                 hero: { list(day: day) },
-                number: { HeroNumber(parts: [("\(done)", false), ("of \(n)", true)]) },
-                sub: { Text("done today") },
+                // With no routines yet the page stays bare: only the New routine button speaks.
+                number: { HeroNumber(parts: n == 0 ? [] : [("\(done)", false), ("of \(n)", true)]) },
+                sub: { Text(n == 0 ? "" : "done today") },
                 action: {
                     GlassButton(action: { newName = ""; sheet = true }) {
                         Icon(d: Glyph.plus, size: 21, color: Theme.text)
@@ -54,11 +55,6 @@ struct RoutineScreen: View {
     private func list(day: Date) -> some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 0) {
-                if store.settings.habits.isEmpty {
-                    Text("Add the small things you want to do every day.")
-                        .bodyStyle(Theme.muted).multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity).padding(.top, 90).padding(.horizontal, 16)
-                }
                 ForEach(store.settings.habits) { h in
                     let on = store.log(day).habitsDone.contains(h.id)
                     Button {
