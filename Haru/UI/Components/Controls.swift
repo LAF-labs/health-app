@@ -190,7 +190,7 @@ struct FloatingSheet<Content: View>: View {
 
 /// Lets the root hide the wheel and dim the header while any sheet is up.
 struct SheetOpenKey: PreferenceKey {
-    static var defaultValue = false
+    static let defaultValue = false
     static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
