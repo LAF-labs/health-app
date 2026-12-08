@@ -4,6 +4,7 @@ struct WaterScreen: View {
     @Environment(AppStore.self) private var store
     @State private var sheet = false
     @State private var toast: ToastItem? = nil
+    @State private var list = false
 
     private let presets: [(ml: Int, water: String, outline: String, line: String)] = [
         (150, "M14.1 25.7c5.5 2.6 14.6-2.6 19.8 0L32 40H16Z", "m12 10 4 30h16l4-30M12 10c4 2.5 20 2.5 24 0M12 10c4-2.5 20-2.5 24 0", "M14 25.7c5 2.3 14.5-2.3 20 0"),
@@ -22,7 +23,8 @@ struct WaterScreen: View {
             PageLayout(
                 bloom: RoutineID.water.bloom,
                 statLeft: total >= goal ? "Goal reached" : "\(Format.int(Double(goal - total))) ml left",
-                statRight: StatTrailing(icon: Glyph.clock, text: "\(count) drink\(count == 1 ? "" : "s")"),
+                statRight: StatTrailing(icon: Glyph.clock, text: "\(count) drink\(count == 1 ? "" : "s")",
+                                        action: count > 0 ? { list = true } : nil),
                 hero: {
                     ZStack {
                         Ellipse().fill(Color(hex: 0x194CA6)).frame(width: 200, height: 170).blur(radius: 55).opacity(0.18).offset(y: 82)
@@ -50,8 +52,41 @@ struct WaterScreen: View {
                         .padding(.top, 32)
                 }
             }
+
+            FloatingSheet(isPresented: $list) {
+                VStack(alignment: .leading, spacing: 0) {
+                    SheetTitle(title: "Today") { list = false }
+                    drinks.padding(.top, 24)
+                }
+            }
         }
         .toast($toast)
+        .onChange(of: count) { _, n in if n == 0 { list = false } }
+    }
+
+    /// Today's drinks, newest first, each removable: the fix for a wrong amount noticed later.
+    private var drinks: some View {
+        let entries = store.log(store.today).water.reversed()
+        return ScrollView {
+            VStack(spacing: 8) {
+                ForEach(Array(entries)) { e in
+                    HStack(spacing: 12) {
+                        Text(Format.liters(e.ml)).bodyStyle().monospacedDigit()
+                        Spacer(minLength: 8)
+                        Text(Format.clock(e.date)).bodyStyle(Theme.muted).monospacedDigit()
+                        RoundButton(icon: Glyph.close, size: 36, iconSize: 16, label: "Remove \(Format.liters(e.ml)) at \(Format.clock(e.date))") {
+                            withAnimation(.easeOut(duration: 0.2)) { store.removeWater(e) }
+                        }
+                    }
+                    .padding(.leading, 18).padding(.trailing, 10)
+                    .frame(height: 56)
+                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.glass))
+                    .transition(.opacity)
+                }
+            }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(height: min(344, CGFloat(entries.count) * 64 - 8))
     }
 
     private func preset(_ p: (ml: Int, water: String, outline: String, line: String)) -> some View {

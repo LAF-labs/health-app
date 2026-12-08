@@ -17,10 +17,19 @@ struct PageLayout<Hero: View, Number: View, Sub: View, Action: View>: View {
                 .lineLimit(1).minimumScaleFactor(0.75)
             Spacer(minLength: 12)
             if let statRight {
-                HStack(spacing: 8) {
+                let label = HStack(spacing: 8) {
                     if let icon = statRight.icon { Icon(d: icon, size: 18, color: Theme.muted, width: 1.6) }
                     Text(statRight.text).bodyStyle(Theme.muted)
                         .lineLimit(1).minimumScaleFactor(0.75)
+                }
+                if let action = statRight.action {
+                    Button { Haptics.tap(); action() } label: {
+                        label.frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressStyle())
+                    .padding(.vertical, -10)
+                } else {
+                    label
                 }
             }
         }
@@ -69,6 +78,8 @@ struct PageLayout<Hero: View, Number: View, Sub: View, Action: View>: View {
 struct StatTrailing {
     var icon: String?
     var text: String
+    /// Makes the trailing stat tappable, for example to open today's list.
+    var action: (() -> Void)? = nil
     static func health(_ text: String = "Apple Health") -> StatTrailing { StatTrailing(icon: Glyph.sync, text: text) }
 }
 
@@ -97,16 +108,26 @@ func subLine(_ pre: String, _ bright: String, _ post: String) -> Text {
 }
 
 enum Format {
-    static func int(_ v: Double) -> String {
+    private static let intFormatter: NumberFormatter = {
         let f = NumberFormatter(); f.numberStyle = .decimal; f.maximumFractionDigits = 0
-        f.locale = Locale(identifier: "en_US")
-        return f.string(from: NSNumber(value: v.rounded())) ?? "\(Int(v))"
+        f.locale = Locale(identifier: "en_US"); return f
+    }()
+    private static let clockFormatter: DateFormatter = {
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US"); f.dateFormat = "h:mm a"; return f
+    }()
+    private static let clockShortFormatter: DateFormatter = {
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US"); f.dateFormat = "h:mm"; return f
+    }()
+    static func int(_ v: Double) -> String {
+        intFormatter.string(from: NSNumber(value: v.rounded())) ?? "\(Int(v))"
     }
     static func hm(_ minutes: Double) -> String {
         let t = Int(minutes.rounded()); return "\(t / 60)h \(String(format: "%02d", t % 60))m"
     }
     static func clock(_ d: Date, ampm: Bool = true) -> String {
-        let f = DateFormatter(); f.locale = Locale(identifier: "en_US"); f.dateFormat = ampm ? "h:mm a" : "h:mm"
+        // Formatters follow the current time zone at call time.
+        let f = ampm ? clockFormatter : clockShortFormatter
+        f.timeZone = .current
         return f.string(from: d)
     }
     static func duration(_ s: Double) -> String {

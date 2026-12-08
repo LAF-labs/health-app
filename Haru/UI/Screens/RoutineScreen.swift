@@ -14,7 +14,7 @@ struct RoutineScreen: View {
             PageLayout(
                 bloom: RoutineID.routine.bloom,
                 statLeft: n == 0 ? "" : done == n ? "All done" : "\(n - done) to go",
-                statRight: StatTrailing(icon: nil, text: "Best streak \(Self.days(bestStreak()))"),
+                statRight: { let b = bestStreak(); return b > 0 ? StatTrailing(icon: nil, text: "Best streak \(Self.days(b))") : nil }(),
                 hero: { list(day: day) },
                 number: { HeroNumber(parts: [("\(done)", false), ("of \(n)", true)]) },
                 sub: { Text("done today") },
@@ -73,13 +73,21 @@ struct RoutineScreen: View {
                             .frame(width: 28, height: 28)
                             .scaleEffect(on ? 1 : 0.86)
                             Text(h.name).bodyStyle(on ? Theme.text : Theme.soft).frame(maxWidth: .infinity, alignment: .leading)
-                            Text(Self.days(streak(h))).font(Fonts.body(14)).monospacedDigit().foregroundStyle(Theme.muted)
+                            let n = streak(h)
+                            if n > 0 {
+                                Text(Self.days(n)).font(Fonts.body(14)).monospacedDigit().foregroundStyle(Theme.muted)
+                            }
                         }
                         .frame(height: 64)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])
+                    .contextMenu {
+                        Button(role: .destructive) {
+                            withAnimation(Theme.ease) { store.settings.habits.removeAll { $0.id == h.id } }
+                        } label: { Label("Delete", systemImage: "trash") }
+                    }
                 }
             }
             .padding(.top, 28)
@@ -109,18 +117,20 @@ struct RoutineScreen: View {
         return n
     }
 
+    /// The longest run of consecutive days any one routine has been kept.
     private func bestStreak() -> Int {
-        let ids = Set(store.settings.habits.map(\.id))
-        guard !ids.isEmpty else { return 0 }
-        let keys = store.logs.filter { ids.isSubset(of: $0.value.habitsDone) }.keys.sorted()
         let cal = Calendar.current
-        var best = 0, run = 0
-        var prev: Date? = nil
-        for k in keys {
-            guard let d = DayKey.date(k) else { continue }
-            if let p = prev, cal.dateComponents([.day], from: p, to: d).day == 1 { run += 1 } else { run = 1 }
-            best = max(best, run); prev = d
+        var best = 0
+        for h in store.settings.habits {
+            let days = store.logs.filter { $0.value.habitsDone.contains(h.id) }.keys.compactMap { DayKey.date($0) }.sorted()
+            var run = 0
+            var prev: Date? = nil
+            for d in days {
+                if let p = prev, cal.dateComponents([.day], from: p, to: d).day == 1 { run += 1 } else { run = 1 }
+                best = max(best, run); prev = d
+            }
         }
         return best
     }
+
 }

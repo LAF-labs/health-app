@@ -13,7 +13,7 @@ struct TimeWheel: View {
                 HStack(spacing: 0) {
                     Drum(count: 12, value: Binding(
                         get: { (h24 % 12 + 11) % 12 },               // index 0 = "1"
-                        set: { idx in minutes = ((idx + 1) % 12 + (h24 >= 12 ? 12 : 0)) * 60 + m }),
+                        set: { idx in minutes = Self.hour(from: h24, toIndex: idx) * 60 + m }),
                          label: { String($0 + 1) }, alignRight: true)
                     Drum(count: 60, value: Binding(
                         get: { m },
@@ -38,6 +38,20 @@ struct TimeWheel: View {
             .overlay(TopHighlight(shape: Capsule(), opacity: 0.05))
             .padding(.top, 8)
         }
+    }
+
+    /// The 24-hour hour after the hour drum moves to `idx` (0 = "1" … 11 = "12").
+    /// Like the system picker, rolling past 11 ↔ 12 flips AM and PM, so 11 PM → 12 → 1 is 1 AM.
+    static func hour(from h24: Int, toIndex idx: Int) -> Int {
+        let old = (h24 % 12 + 11) % 12
+        var pm = h24 >= 12
+        let forward = (idx - old + 12) % 12
+        if forward != 0 && forward <= 6 {
+            if (1...forward).contains((11 - old + 12) % 12) { pm.toggle() }
+        } else if forward != 0 {
+            if (1...(12 - forward)).contains((old - 10 + 12) % 12) { pm.toggle() }
+        }
+        return (idx + 1) % 12 + (pm ? 12 : 0)
     }
 
     private func seg(_ t: String, on: Bool, _ action: @escaping () -> Void) -> some View {

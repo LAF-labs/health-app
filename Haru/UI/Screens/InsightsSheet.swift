@@ -326,7 +326,7 @@ struct InsightPage: View {
             let v = days.map { store.workoutMinutes($0) }
             return PageData(
                 hero: "\(Int(avg(v).rounded()))", unit: "min", sub: "a day this week", goalY: nil,
-                stats: [("\(v.filter { $0 > 0 }.count) sessions", "This week"), ("\(v.filter { $0 >= goal }.count) of 7", "Goal met"), ("\(Int(v.max() ?? 0)) min", "Longest")],
+                stats: [({ let n = v.filter { $0 > 0 }.count; return n == 1 ? "1 session" : "\(n) sessions" }(), "This week"), ("\(v.filter { $0 >= goal }.count) of 7", "Goal met"), ("\(Int(v.max() ?? 0)) min", "Longest")],
                 marks: { cw in
                     days.indices.map { i in Mark(x: cx(i, cw), y: 80, w: 40, h: 40, style: AnyShapeStyle(Color.clear), ring: Color(hex: 0xFF8F9C, alpha: 0x40)) } +
                     days.indices.filter { v[$0] > 0 }.map { i in
@@ -346,7 +346,7 @@ struct InsightPage: View {
             let top = max(17, 200 - CGFloat(n) * rowH + (rowH - 22) / 2)
             return PageData(
                 hero: "\(pct)", unit: "%", sub: "done this week", goalY: nil,
-                stats: [("\(days.filter { store.level(.routine, $0) == 2 }.count) of 7", "Perfect days"), (streak() == 1 ? "1 day" : "\(streak()) days", "Streak"), (most?.name ?? "–", "Most kept")],
+                stats: [("\(days.filter { store.level(.routine, $0) == 2 }.count) of 7", "Perfect days"), (streak() == 1 ? "1 day" : "\(streak()) days", "Perfect streak"), (most?.name ?? "–", "Most kept")],
                 marks: { cw in
                     days.indices.flatMap { i in
                         habits.indices.map { k in

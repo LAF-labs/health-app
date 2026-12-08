@@ -176,7 +176,7 @@ struct FloatingSheet<Content: View>: View {
                 .accessibilityAddTraits(.isModal)
             }
         }
-        .ignoresSafeArea(edges: .bottom)
+        .ignoresSafeArea(.container, edges: .bottom)
         .animation(.timingCurve(0.22, 0.9, 0.25, 1, duration: 0.42), value: isPresented)
         .preference(key: SheetOpenKey.self, value: isPresented)
     }
@@ -221,17 +221,17 @@ struct Toast: View {
                 Spacer(minLength: 8)
                 Button { Haptics.tap(); undo() } label: {
                     Text("Undo").font(Fonts.body(16, .medium)).foregroundStyle(Color(hex: 0xA9C4FF))
-                        .padding(.vertical, 6).contentShape(Rectangle())
+                        .padding(.horizontal, 12).frame(minHeight: 48).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 18).padding(.vertical, 14)
+        .padding(.leading, 18).padding(.trailing, undo == nil ? 18 : 6).padding(.vertical, undo == nil ? 14 : 4)
         .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color(hex: 0x1C2C46)))
         .overlay(TopHighlight(shape: RoundedRectangle(cornerRadius: 22, style: .continuous), opacity: 0.15))
         .shadow(color: .black.opacity(0.27), radius: 15, y: 4)
-        .padding(.horizontal, 48)
+        .padding(.horizontal, 24)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.updatesFrequently)
         .accessibilityAction(named: "Undo") { undo?() }
@@ -266,7 +266,7 @@ private struct ToastHost: ViewModifier {
                 guard let new else { return }
                 UIAccessibility.post(notification: .announcement, argument: new.text)
                 hideTask = Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: new.undo == nil ? 2_200_000_000 : 4_000_000_000)
+                    try? await Task.sleep(nanoseconds: new.undo == nil ? 2_200_000_000 : 5_000_000_000)
                     if !Task.isCancelled, self.item == new { self.item = nil }
                 }
             }

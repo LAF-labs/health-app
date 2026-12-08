@@ -39,14 +39,14 @@ struct CalendarScreen: View {
                 DragGesture(minimumDistance: 14)
                     .onChanged { v in
                         guard abs(v.translation.width) > abs(v.translation.height) else { return }
-                        let edge = (v.translation.width < 0 && monthOffset == 0) || (v.translation.width > 0 && monthOffset <= -24)
+                        let edge = (v.translation.width < 0 && monthOffset == 0) || (v.translation.width > 0 && monthOffset <= minOffset)
                         drag = v.translation.width * (edge ? 0.3 : 1)
                     }
                     .onEnded { v in
                         let w = v.translation.width
                         var next = monthOffset
                         if abs(w) > abs(v.translation.height) {
-                            if w < -60 { next = min(0, monthOffset + 1) } else if w > 60 { next = max(-24, monthOffset - 1) }
+                            if w < -60 { next = min(0, monthOffset + 1) } else if w > 60 { next = max(minOffset, monthOffset - 1) }
                         }
                         if next != monthOffset { Haptics.tick() }
                         withAnimation(Theme.ease) { monthOffset = next; drag = 0 }
@@ -142,13 +142,10 @@ struct CalendarScreen: View {
 
     private func filterRow(_ id: RoutineID, month: Date, days: Int) -> some View {
         let last = monthOffset == 0 ? cal.component(.day, from: store.today) : days
-        var sum = 0.0, full = 0
-        for d in 0..<last {
-            let date = day(month, d + 1)
-            sum += store.progress(id, date)
-            if store.level(id, date) == 2 { full += 1 }
-        }
-        let pct = last > 0 ? sum / Double(last) : 0
+        var full = 0
+        for d in 0..<last where store.level(id, day(month, d + 1)) == 2 { full += 1 }
+        // The bar shows the same thing as the number: days the goal was met.
+        let pct = last > 0 ? Double(full) / Double(last) : 0
         let on = filter == id
         return Button {
             Haptics.tick()
@@ -181,6 +178,20 @@ struct CalendarScreen: View {
     }
 
     // MARK: Helpers
+
+    /// How far back months go: to the first month with anything in it, so a new person
+    /// does not page through empty months from before they started.
+    private var minOffset: Int {
+        let logged = store.logs.compactMap { k, l -> String? in
+            (l.water.isEmpty && l.runs.isEmpty && l.workoutMinutes == 0 && l.habitsDone.isEmpty && l.sleep == nil) ? nil : k
+        }
+        let measured = store.health.compactMap { k, h -> String? in
+            (h.steps > 0 || h.sleepMinutes > 0 || h.runKm > 0 || h.workoutMinutes > 0) ? k : nil
+        }
+        guard let first = (logged + measured).min(), let day = DayKey.date(first) else { return 0 }
+        let months = cal.dateComponents([.month], from: cal.monthStart(0, from: day), to: cal.monthStart(0, from: store.today)).month ?? 0
+        return -min(24, max(0, months))
+    }
 
     private func monthStart(_ off: Int) -> Date {
         cal.monthStart(off, from: store.today)
