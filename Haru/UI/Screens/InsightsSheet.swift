@@ -276,14 +276,19 @@ struct InsightPage: View {
         case .sleep:
             let wins = days.map { store.sleep($0) }
             let mins = days.map { store.sleepMinutes($0) }
-            func hrs(_ d: Date, _ day: Date) -> Double { d.timeIntervalSince(day) / 3600 }
+            // Wall-clock hours from that day's midnight (negative the evening before), right on DST days too.
+            func hrs(_ d: Date, _ day: Date) -> Double {
+                let c = cal.dateComponents([.hour, .minute], from: d)
+                let t = Double(c.hour ?? 0) + Double(c.minute ?? 0) / 60
+                return d < day ? t - 24 : t
+            }
             let beds = days.indices.compactMap { i in wins[i].map { hrs($0.start, days[i]) } }
             let wakes = days.indices.compactMap { i in wins[i].map { hrs($0.end, days[i]) } }
             func sy(_ t: Double) -> CGFloat { CGFloat((max(-4, min(11, t)) + 2) / 13 * 200) }
             let has = mins.filter { $0 > 0 }
             return PageData(
                 hero: Format.hm(avg(has)), unit: "", sub: "a night this week", goalY: nil,
-                stats: [(clock(avg(beds)), "Asleep"), (clock(avg(wakes)), "Awake"), ("\(mins.filter { $0 >= goal }.count) of 7", "Goal met")],
+                stats: [(beds.isEmpty ? "–" : clock(avg(beds)), "Asleep"), (wakes.isEmpty ? "–" : clock(avg(wakes)), "Awake"), ("\(mins.filter { $0 >= goal }.count) of 7", "Goal met")],
                 marks: { cw in
                     days.indices.compactMap { i in
                         guard let w = wins[i] else { return nil }

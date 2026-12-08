@@ -105,6 +105,20 @@ struct RootView: View {
         #if DEBUG
         // `-screen sleep`, `-screen sleep-insights` or `-screen calendar` opens that view, for store screenshots.
         .task {
+            if UserDefaults.standard.bool(forKey: "soak") {
+                // `-soak YES`: page through every view (and the calendar and insights) until killed, for memory checks.
+                var n = 0
+                while !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: 700_000_000)
+                    n += 1
+                    if n % 15 == 0 { calendar.toggle(); continue }
+                    if calendar { continue }
+                    if n % 11 == 0 { insights.toggle(); continue }
+                    if insights { insights = false; continue }
+                    let ids = store.enabledIDs
+                    active = ids[((ids.firstIndex(of: active) ?? 0) + 1) % ids.count]
+                }
+            }
             guard let screen = UserDefaults.standard.string(forKey: "screen") else { return }
             if screen == "calendar" { calendar = true; return }
             let parts = screen.split(separator: "-")
