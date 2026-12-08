@@ -11,7 +11,7 @@ struct WorkoutScreen: View {
         PageLayout(
             bloom: RoutineID.workout.bloom,
             statLeft: mins >= goal ? "Goal reached" : "\(Int(goal - mins)) min to go",
-            statRight: .health("Logged automatically"),
+            statRight: store.settings.healthOn(.workout) ? .health("Logged automatically") : nil,
             hero: { HeartView(fill: mins / max(1, goal), pulse: pulse) },
             number: { HeroNumber(parts: [("\(Int(mins.rounded()))", false), ("min", true)]) },
             sub: { subLine("of ", "\(Int(goal)) min", " goal") },

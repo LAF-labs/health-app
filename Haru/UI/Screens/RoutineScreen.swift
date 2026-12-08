@@ -23,6 +23,8 @@ struct RoutineScreen: View {
                         Icon(d: Glyph.plus, size: 21, color: Theme.text)
                         Text("New routine")
                     }
+                    .disabled(n >= AppSettings.maxHabits)
+                    .opacity(n >= AppSettings.maxHabits ? 0.4 : 1)
                 })
 
             FloatingSheet(isPresented: $sheet) {
@@ -50,6 +52,11 @@ struct RoutineScreen: View {
     private func list(day: Date) -> some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 0) {
+                if store.settings.habits.isEmpty {
+                    Text("Add the small things you want to do every day.")
+                        .bodyStyle(Theme.muted).multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity).padding(.top, 90).padding(.horizontal, 16)
+                }
                 ForEach(store.settings.habits) { h in
                     let on = store.log(day).habitsDone.contains(h.id)
                     Button {
@@ -82,8 +89,8 @@ struct RoutineScreen: View {
 
     private func add() {
         let name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return }
-        store.settings.habits.append(Habit(name: name))
+        guard !name.isEmpty, store.settings.habits.count < AppSettings.maxHabits else { return }
+        store.settings.habits.append(Habit(name: String(name.prefix(40))))
         Haptics.success()
         sheet = false
     }
@@ -94,10 +101,10 @@ struct RoutineScreen: View {
     private func streak(_ h: Habit) -> Int {
         let cal = Calendar.current
         var d = store.today
-        if !store.log(d).habitsDone.contains(h.id) { d = cal.date(byAdding: .day, value: -1, to: d)! }
+        if !store.log(d).habitsDone.contains(h.id) { d = cal.adding(.day, -1, to: d) }
         var n = 0
         while store.log(d).habitsDone.contains(h.id) && n < 3650 {
-            n += 1; d = cal.date(byAdding: .day, value: -1, to: d)!
+            n += 1; d = cal.adding(.day, -1, to: d)
         }
         return n
     }
@@ -107,11 +114,10 @@ struct RoutineScreen: View {
         guard !ids.isEmpty else { return 0 }
         let keys = store.logs.filter { ids.isSubset(of: $0.value.habitsDone) }.keys.sorted()
         let cal = Calendar.current
-        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")
         var best = 0, run = 0
         var prev: Date? = nil
         for k in keys {
-            guard let d = f.date(from: k) else { continue }
+            guard let d = DayKey.date(k) else { continue }
             if let p = prev, cal.dateComponents([.day], from: p, to: d).day == 1 { run += 1 } else { run = 1 }
             best = max(best, run); prev = d
         }

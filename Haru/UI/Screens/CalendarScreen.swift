@@ -63,7 +63,7 @@ struct CalendarScreen: View {
     private func content(month: Date, ids: [RoutineID]) -> some View {
         let shown = filter.map { [$0] } ?? ids
         let hue = filter?.hue ?? Color(hex: 0xDCE8FF)
-        let days = cal.range(of: .day, in: .month, for: month)!.count
+        let days = (cal.range(of: .day, in: .month, for: month)?.count ?? 30)
         let firstCol = (cal.component(.weekday, from: month) + 5) % 7      // Monday first
         let perfect = (1...days).filter { d in
             let date = day(month, d)
@@ -183,11 +183,10 @@ struct CalendarScreen: View {
     // MARK: Helpers
 
     private func monthStart(_ off: Int) -> Date {
-        let base = cal.date(from: cal.dateComponents([.year, .month], from: store.today))!
-        return cal.date(byAdding: .month, value: off, to: base)!
+        cal.monthStart(off, from: store.today)
     }
 
-    private func day(_ month: Date, _ d: Int) -> Date { cal.date(byAdding: .day, value: d - 1, to: month)! }
+    private func day(_ month: Date, _ d: Int) -> Date { cal.adding(.day, d - 1, to: month) }
 
     private func fraction(_ date: Date, _ ids: [RoutineID]) -> Double {
         guard !ids.isEmpty else { return 0 }

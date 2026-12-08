@@ -131,7 +131,7 @@ struct InsightPage: View {
     let id: RoutineID
 
     private var cal: Calendar { Calendar.current }
-    private var week: [Date] { (0..<7).map { cal.date(byAdding: .day, value: $0 - 6, to: store.today)! } }
+    private var week: [Date] { (0..<7).map { cal.adding(.day, $0 - 6, to: store.today) } }
 
     var body: some View {
         let d = data()
@@ -226,7 +226,7 @@ struct InsightPage: View {
     }
 
     private var month: [Int] {
-        (0..<30).map { store.level(id, cal.date(byAdding: .day, value: $0 - 29, to: store.today)!) }
+        (0..<30).map { store.level(id, cal.adding(.day, $0 - 29, to: store.today)) }
     }
 
     private func strip(width W: CGFloat) -> some View {
@@ -364,9 +364,9 @@ struct InsightPage: View {
     /// Days in a row the goal was met, counting back from today (or yesterday if today is still open).
     private func streak() -> Int {
         var d = store.today
-        if store.level(id, d) != 2 { d = cal.date(byAdding: .day, value: -1, to: d)! }
+        if store.level(id, d) != 2 { d = cal.adding(.day, -1, to: d) }
         var n = 0
-        while store.level(id, d) == 2 && n < 3650 { n += 1; d = cal.date(byAdding: .day, value: -1, to: d)! }
+        while store.level(id, d) == 2 && n < 3650 { n += 1; d = cal.adding(.day, -1, to: d) }
         return n
     }
 }

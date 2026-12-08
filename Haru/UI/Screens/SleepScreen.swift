@@ -20,7 +20,8 @@ struct SleepScreen: View {
                     let samePeriod = (Calendar.current.component(.hour, from: w.start) < 12) == (Calendar.current.component(.hour, from: w.end) < 12)
                     return "\(Format.clock(w.start, ampm: !samePeriod)) – \(Format.clock(w.end))"
                 } ?? "No sleep yet",
-                statRight: store.log(day).sleep == nil ? .health("Logged automatically") : StatTrailing(icon: Glyph.check, text: "Adjusted"),
+                statRight: store.log(day).sleep != nil ? StatTrailing(icon: Glyph.check, text: "Adjusted")
+                    : store.settings.healthOn(.sleep) ? .health("Logged automatically") : nil,
                 hero: { MoonView(phase: mins / max(1, goal)) },
                 number: { HeroNumber(parts: [("\(t / 60)", false), ("h", true), (String(format: "%02d", t % 60), false), ("m", true)]) },
                 sub: { subLine("of ", Format.hm(goal).replacingOccurrences(of: "h 00m", with: "h"), " goal") },
@@ -48,10 +49,11 @@ struct SleepScreen: View {
     private func save() {
         let cal = Calendar.current
         let today = store.today
-        var end = cal.date(byAdding: .minute, value: wake, to: today)!
-        if end > .now { end = min(end, .now) }
-        var start = cal.date(byAdding: .minute, value: bed, to: today)!
-        if start >= end { start = cal.date(byAdding: .day, value: -1, to: start)! }
+        // Wall-clock times, so a daylight-saving night is not off by an hour.
+        var end = cal.at(minutes: wake, on: today)
+        if end > .now { end = .now }
+        var start = cal.at(minutes: bed, on: today)
+        if start >= end { start = cal.at(minutes: bed, on: cal.adding(.day, -1, to: today)) }
         store.setSleep(SleepWindow(start: start, end: end), for: today)
         Haptics.success()
         sheet = false

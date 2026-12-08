@@ -70,8 +70,8 @@ final class HealthService {
     func refresh(days: Int) async {
         guard Self.isAvailable, let store else { return }
         let cal = Calendar.current
-        let end = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: .now))!
-        let start = cal.date(byAdding: .day, value: -days, to: end)!
+        let end = cal.adding(.day, 1, to: cal.startOfDay(for: .now))
+        let start = cal.adding(.day, -days, to: end)
 
         async let steps = dailySteps(from: start, to: end)
         async let sleep = sleepByDay(from: start, to: end)
@@ -87,7 +87,7 @@ final class HealthService {
             if let night = sl[key] { h.sleep = night.window; h.sleepMinutes = night.minutes }
             if let wk = w[key] { h.runKm = wk.runKm; h.runSeconds = wk.runSeconds; h.workoutMinutes = wk.otherMinutes }
             out[key] = h
-            day = cal.date(byAdding: .day, value: 1, to: day)!
+            day = cal.adding(.day, 1, to: day)
         }
         store.setHealth(out)
     }

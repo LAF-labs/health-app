@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 /// Full-screen settings: list of routines with on/off → per-routine detail.
 struct SettingsScreen: View {
@@ -103,6 +104,8 @@ private struct RoutineSettings: View {
     @State private var sheet = false
     @State private var newHabit = ""
     @FocusState private var habitFocus: Bool
+    @State private var notificationsOff = false
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack {
@@ -131,7 +134,20 @@ private struct RoutineSettings: View {
                             store.settings.remind[id] = on
                         }), label: "Reminders")
                     }
-                    if store.settings.remind[id] ?? false { timeChips.padding(.top, 4) }
+                    if store.settings.remind[id] ?? false {
+                        timeChips.padding(.top, 4)
+                        if notificationsOff {
+                            Button {
+                                if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
+                            } label: {
+                                Text("Notifications are off. Turn them on in Settings.")
+                                    .bodyStyle(Theme.muted).multilineTextAlignment(.leading)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .buttonStyle(.plain)
+                            .padding(.top, 16)
+                        }
+                    }
                 }
                 .padding(.horizontal, Theme.margin)
                 .padding(.bottom, 60)
@@ -157,6 +173,12 @@ private struct RoutineSettings: View {
                 }
             }
         }
+        .task(id: scenePhase) { await checkNotifications() }
+    }
+
+    private func checkNotifications() async {
+        let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        notificationsOff = status == .denied
     }
 
     // MARK: Goal
@@ -178,6 +200,7 @@ private struct RoutineSettings: View {
 
     private func setGoal(_ v: Double) {
         let s = spec, c = max(s.min, min(s.max, v))
+        guard c != goalValue else { return }
         switch id {
         case .water: store.settings.goals.waterML = Int(c)
         case .sleep: store.settings.goals.sleepMinutes = Int(c)
@@ -203,6 +226,7 @@ private struct RoutineSettings: View {
     private var goal: some View {
         HStack {
             RoundButton(icon: Glyph.minus, size: 44, iconSize: 20, color: Theme.text, label: "Lower goal") { setGoal(goalValue - spec.step) }
+                .disabled(goalValue <= spec.min).opacity(goalValue <= spec.min ? 0.35 : 1)
             Spacer()
             VStack(spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -214,6 +238,7 @@ private struct RoutineSettings: View {
             }
             Spacer()
             RoundButton(icon: Glyph.plusSmall, size: 44, iconSize: 20, color: Theme.text, label: "Raise goal") { setGoal(goalValue + spec.step) }
+                .disabled(goalValue >= spec.max).opacity(goalValue >= spec.max ? 0.35 : 1)
         }
     }
 
@@ -231,24 +256,28 @@ private struct RoutineSettings: View {
                 }
                 .frame(height: 64)
             }
-            if store.settings.habits.count < 8 {
+            if store.settings.habits.count < AppSettings.maxHabits {
                 HStack(spacing: 14) {
-                    RoundButton(icon: Glyph.plus, color: Theme.soft, label: "Add routine") { habitFocus = true }
+                    RoundButton(icon: Glyph.plus, color: Theme.soft, label: "Add routine") {
+                        if newHabit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { habitFocus = true } else { addHabit() }
+                    }
                     TextField("", text: $newHabit, prompt: Text("New routine").foregroundColor(Theme.muted))
                         .font(Fonts.body(16)).foregroundStyle(Theme.text).tint(RoutineID.water.hue)
                         .focused($habitFocus)
                         .submitLabel(.done)
-                        .onSubmit {
-                            let n = newHabit.trimmingCharacters(in: .whitespacesAndNewlines)
-                            guard !n.isEmpty else { return }
-                            withAnimation(Theme.ease) { store.settings.habits.append(Habit(name: n)) }
-                            newHabit = ""
-                            Haptics.success()
-                        }
+                        .onSubmit(addHabit)
                 }
                 .frame(height: 64)
             }
         }
+    }
+
+    private func addHabit() {
+        let n = newHabit.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !n.isEmpty, store.settings.habits.count < AppSettings.maxHabits else { return }
+        withAnimation(Theme.ease) { store.settings.habits.append(Habit(name: String(n.prefix(40)))) }
+        newHabit = ""
+        Haptics.success()
     }
 
     // MARK: Reminders

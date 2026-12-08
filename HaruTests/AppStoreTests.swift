@@ -172,4 +172,24 @@ final class AppStoreTests: XCTestCase {
         XCTAssertEqual(s.settings, AppSettings(habits: s.settings.habits))
         XCTAssertTrue(s.logs.isEmpty)
     }
+
+    func testHabitLimitIsShared() {
+        XCTAssertEqual(AppSettings.maxHabits, 8)
+    }
+
+    func testRemovedHabitNoLongerCountsAsDone() {
+        let store = AppStore(inMemory: true)
+        let h = store.settings.habits[0]
+        store.toggleHabit(h, on: store.today)
+        XCTAssertEqual(store.habitsDone(store.today), 1)
+        store.settings.habits.removeAll { $0.id == h.id }
+        XCTAssertEqual(store.habitsDone(store.today), 0)
+    }
+
+    func testNoHabitsMeansNoProgressNotDivideByZero() {
+        let store = AppStore(inMemory: true)
+        store.settings.habits = []
+        XCTAssertEqual(store.progress(.routine, store.today), 0)
+        XCTAssertEqual(store.level(.routine, store.today), 0)
+    }
 }

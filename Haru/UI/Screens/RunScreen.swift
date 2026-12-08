@@ -14,7 +14,7 @@ struct RunScreen: View {
             PageLayout(
                 bloom: RoutineID.run.bloom,
                 statLeft: km > 0 ? "\(Format.duration(secs)) · \(Format.pace(secs, km)) /km" : "No run yet",
-                statRight: .health(),
+                statRight: store.settings.healthOn(.run) ? .health() : nil,
                 hero: { RouteView(progress: km / max(0.1, goal)) },
                 number: { HeroNumber(parts: [(Format.km(km), false), ("km", true)]) },
                 sub: { subLine("of ", "\(goal.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(goal)) : String(goal)) km", " goal") },

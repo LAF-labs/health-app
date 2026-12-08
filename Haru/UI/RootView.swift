@@ -92,11 +92,28 @@ struct RootView: View {
                 health?.refreshSoon()
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange).receive(on: RunLoop.main)) { _ in
+            // Travel: "today" and every day key follow the new time zone.
+            store.refreshToday()
+            health?.refreshSoon(days: 7)
+        }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
             // Midnight passed while the app was open.
             store.refreshToday()
             health?.refreshSoon()
         }
+        #if DEBUG
+        // `-screen sleep`, `-screen sleep-insights` or `-screen calendar` opens that view, for store screenshots.
+        .task {
+            guard let screen = UserDefaults.standard.string(forKey: "screen") else { return }
+            if screen == "calendar" { calendar = true; return }
+            let parts = screen.split(separator: "-")
+            if let id = RoutineID(rawValue: String(parts.first ?? "")), store.settings.isOn(id) {
+                active = id
+                if parts.count > 1 { try? await Task.sleep(nanoseconds: 600_000_000); insights = true }
+            }
+        }
+        #endif
         .onOpenURL { url in
             if let id = RoutineID(rawValue: url.host() ?? ""), store.settings.isOn(id) { active = id }
         }
@@ -155,8 +172,7 @@ struct RootView: View {
 
     private var monthName: String {
         let cal = Calendar.current
-        let base = cal.date(from: cal.dateComponents([.year, .month], from: store.today))!
-        let d = cal.date(byAdding: .month, value: monthOffset, to: base)!
+        let d = cal.monthStart(monthOffset, from: store.today)
         return d.formatted(.dateTime.month(.wide))
     }
 

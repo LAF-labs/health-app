@@ -52,7 +52,8 @@ enum Reminders {
             for (id, times) in wanted {
                 if offset == 0 && met.contains(id) { continue }
                 for minutes in times {
-                    guard let fire = cal.date(byAdding: .minute, value: minutes, to: day), fire > now else { continue }
+                    let fire = cal.at(minutes: minutes, on: day)
+                    guard fire > now else { continue }
                     let content = UNMutableNotificationContent()
                     content.title = id.label
                     content.body = message(for: id)

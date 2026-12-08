@@ -9,12 +9,12 @@ enum DemoData {
         let habits = store.settings.habits
         var health: [String: HealthDay] = [:]
         for back in 0..<60 {
-            let day = cal.date(byAdding: .day, value: -back, to: today)!
+            let day = cal.adding(.day, -back, to: today)
             let seed = Double((back * 37 + 11) % 17) / 16
             // Water
             let glasses = back == 0 ? 5 : 4 + Int(seed * 5)
             for g in 0..<glasses {
-                let date = cal.date(byAdding: .minute, value: 8 * 60 + g * 110, to: day)!
+                let date = cal.adding(.minute, 8 * 60 + g * 110, to: day)
                 if back == 0 && g == glasses - 1 { store.addWater(200) } else { store.injectWater(WaterEntry(ml: g == 0 ? 500 : 250, date: date), on: day) }
             }
             // Routine
@@ -24,8 +24,11 @@ enum DemoData {
             }
             // Apple Health stand-ins
             var hd = HealthDay()
-            let bed = cal.date(byAdding: .minute, value: -50 + Int(seed * 70), to: day)!
-            let wake = cal.date(byAdding: .minute, value: 6 * 60 + 40 + Int(seed * 60), to: day)!
+            let bed = cal.adding(.minute, -50 + Int(seed * 70), to: day)
+            // Today stays at 7h 05m; earlier nights range 6h 40m to 8h 30m so some meet the goal.
+            let wake = back == 0
+                ? cal.adding(.minute, 6 * 60 + 40 + Int(seed * 60), to: day)
+                : bed.addingTimeInterval((418 + seed * 110) * 60)
             hd.sleep = SleepWindow(start: bed, end: wake)
             hd.sleepMinutes = wake.timeIntervalSince(bed) / 60 - 18
             hd.steps = back == 0 ? 6482 : 5200 + seed * 5200

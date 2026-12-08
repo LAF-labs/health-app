@@ -61,6 +61,8 @@ struct AppSettings: Codable, Hashable {
     var waterAmount: Int = 250
     var workoutAmount: Int = 30
 
+    static let maxHabits = 8
+
     func isOn(_ id: RoutineID) -> Bool { enabled[id] ?? true }
     func healthOn(_ id: RoutineID) -> Bool { health[id] ?? true }
 }
@@ -71,15 +73,52 @@ struct PersistedState: Codable {
     var health: [String: HealthDay] = [:]
 }
 
+/// "yyyy-MM-dd" in the Gregorian calendar and the device's current time zone, so keys match
+/// `Calendar.current` days even after the person travels or changes their calendar.
 enum DayKey {
-    private static let fmt: DateFormatter = {
-        let f = DateFormatter()
-        f.calendar = Calendar(identifier: .gregorian)
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "yyyy-MM-dd"
-        return f
-    }()
-    static func of(_ date: Date) -> String { fmt.string(from: date) }
+    private static func calendar(_ zone: TimeZone) -> Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = zone
+        return c
+    }
+    static func of(_ date: Date, in zone: TimeZone = .current) -> String {
+        let c = calendar(zone).dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+    /// Start of the day a key names, or nil for a malformed key.
+    static func date(_ key: String, in zone: TimeZone = .current) -> Date? {
+        let parts = key.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        return calendar(zone).date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+    }
+}
+
+extension Calendar {
+    /// `date(byAdding:)` without the optional: Gregorian day and month math never fails in practice,
+    /// and a fixed-length fallback is safer than a crash.
+    func adding(_ component: Component, _ value: Int, to date: Date) -> Date {
+        if let d = self.date(byAdding: component, value: value, to: date) { return d }
+        let seconds: Double = switch component {
+        case .minute: 60
+        case .hour: 3600
+        case .month: 30 * 86400
+        default: 86400
+        }
+        return date.addingTimeInterval(Double(value) * seconds)
+    }
+
+    /// The wall-clock time `minutes` after midnight on `day`, correct on daylight-saving days.
+    func at(minutes: Int, on day: Date) -> Date {
+        let m = ((minutes % 1440) + 1440) % 1440
+        return self.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: startOfDay(for: day))
+            ?? adding(.minute, m, to: startOfDay(for: day))
+    }
+
+    /// The first day of the month `offset` months from the one containing `date`.
+    func monthStart(_ offset: Int, from date: Date) -> Date {
+        let base = self.date(from: dateComponents([.year, .month], from: date)) ?? startOfDay(for: date)
+        return adding(.month, offset, to: base)
+    }
 }
 
 // MARK: Tolerant decoding
