@@ -33,6 +33,7 @@ struct HaruApp: App {
         WindowGroup {
             RootView(health: ProcessInfo.processInfo.arguments.contains("-demoData") ? nil : health)
                 .environment(store)
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .task {
                     Haptics.prepare()
                     if !ProcessInfo.processInfo.arguments.contains("-demoData")

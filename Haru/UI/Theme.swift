@@ -68,7 +68,8 @@ enum Fonts {
         case .semibold, .bold: file = "Inter-SemiBold"
         default: file = "Inter-Regular"
         }
-        if let n = names[file] { return .custom(n, fixedSize: size) }
+        // Grows with the reader's text size; the root view caps it at xxLarge so layouts hold.
+        if let n = names[file] { return .custom(n, size: size, relativeTo: .body) }
         return .system(size: size, weight: weight)
     }
 

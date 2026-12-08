@@ -11,6 +11,21 @@ struct PageLayout<Hero: View, Number: View, Sub: View, Action: View>: View {
     @ViewBuilder var sub: () -> Sub
     @ViewBuilder var action: () -> Action
 
+    private var statRow: some View {
+        HStack {
+            Text(statLeft).bodyStyle(Theme.muted).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.75)
+            Spacer(minLength: 12)
+            if let statRight {
+                HStack(spacing: 8) {
+                    if let icon = statRight.icon { Icon(d: icon, size: 18, color: Theme.muted, width: 1.6) }
+                    Text(statRight.text).bodyStyle(Theme.muted)
+                        .lineLimit(1).minimumScaleFactor(0.75)
+                }
+            }
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             Color.clear.frame(height: 59)
@@ -23,21 +38,15 @@ struct PageLayout<Hero: View, Number: View, Sub: View, Action: View>: View {
                 .padding(.top, 4)
             sub()
                 .bodyStyle(Theme.muted)
-                .frame(height: 24)
+                .lineLimit(1).minimumScaleFactor(0.75)
+                .frame(minHeight: 24)
                 .padding(.top, 4)
-            HStack {
-                Text(statLeft).bodyStyle(Theme.muted).monospacedDigit()
-                    .lineLimit(1).minimumScaleFactor(0.75)
-                Spacer()
-                if let statRight {
-                    HStack(spacing: 8) {
-                        if let icon = statRight.icon { Icon(d: icon, size: 18, color: Theme.muted, width: 1.6) }
-                        Text(statRight.text).bodyStyle(Theme.muted)
-                            .lineLimit(1).minimumScaleFactor(0.75)
-                    }
-                }
+            // At large text sizes the row falls back to the default size rather than truncating.
+            ViewThatFits(in: .horizontal) {
+                statRow
+                statRow.dynamicTypeSize(...DynamicTypeSize.large)
             }
-            .frame(height: 24)
+            .frame(minHeight: 24)
             .padding(.horizontal, 32)
             .padding(.top, 20)
             Spacer(minLength: 20)
