@@ -10,13 +10,15 @@ struct HaruApp: App {
     init() {
         Fonts.register()
         let args = ProcessInfo.processInfo.arguments
-        let store = AppStore(inMemory: args.contains("-uiTesting") || args.contains("-demoData"))
+        // Hosting unit tests: no saved state, Apple Health or reminders.
+        let hostingTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        let store = AppStore(inMemory: hostingTests || args.contains("-uiTesting") || args.contains("-demoData"))
         if ProcessInfo.processInfo.arguments.contains("-demoData") { DemoData.fill(store) }
         _store = State(initialValue: store)
         _health = State(initialValue: HealthService(store: store))
         // Demo data stands in for Apple Health: keep refreshes and write-backs from replacing it.
         if args.contains("-demoData") { store.healthService = nil }
-        if !args.contains("-demoData") {
+        if !args.contains("-demoData") && !hostingTests {
             let resync = { [weak store] in
                 guard let store else { return }
                 Reminders.sync(store)
@@ -33,7 +35,8 @@ struct HaruApp: App {
                 .environment(store)
                 .task {
                     Haptics.prepare()
-                    if !ProcessInfo.processInfo.arguments.contains("-demoData") {
+                    if !ProcessInfo.processInfo.arguments.contains("-demoData")
+                        && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
                         await health.start()
                         Reminders.mayAsk = true
                     }

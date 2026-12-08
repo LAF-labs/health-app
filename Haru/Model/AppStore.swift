@@ -105,12 +105,6 @@ final class AppStore {
         mutate(day) { $0.water.append(entry) }
     }
 
-    func undoLastWater() {
-        guard let last = log(today).water.last else { return }
-        mutate(today) { $0.water.removeLast() }
-        healthService?.deleteWater(last)
-    }
-
     @discardableResult
     func addRun(km: Double, seconds: Double, at date: Date) -> RunEntry {
         let entry = RunEntry(km: km, seconds: seconds, date: date)
