@@ -6,15 +6,21 @@ struct RunScreen: View {
     @State private var addKm = 5.0
     @State private var addMin = 30
     @State private var toast: ToastItem? = nil
+    @State private var list = false
 
     var body: some View {
         let day = store.today
         let km = store.runKm(day), secs = store.runSeconds(day), goal = store.settings.goals.runKm
+        let runs = store.log(day).runs
         ZStack {
             PageLayout(
                 bloom: RoutineID.run.bloom,
                 statLeft: km > 0 ? "\(Format.duration(secs)) · \(Format.pace(secs, km)) /km" : "No run yet",
-                statRight: store.settings.healthOn(.run) ? .health() : nil,
+                // Runs logged by hand get a tappable count, so they can be removed later;
+                // otherwise the source line says the distance comes from Apple Health.
+                statRight: !runs.isEmpty
+                    ? StatTrailing(icon: Glyph.clock, text: "\(runs.count) run\(runs.count == 1 ? "" : "s")", action: { list = true })
+                    : store.settings.healthOn(.run) ? .health() : nil,
                 hero: { RouteView(progress: km / max(0.1, goal)) },
                 number: { HeroNumber(parts: [(Format.km(km), false), ("km", true)]) },
                 sub: { subLine("of ", "\(goal.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(goal)) : String(goal)) km", " goal") },
@@ -39,8 +45,19 @@ struct RunScreen: View {
                         .padding(.top, 18)
                 }
             }
+
+            FloatingSheet(isPresented: $list) {
+                VStack(alignment: .leading, spacing: 0) {
+                    SheetTitle(title: "Today") { list = false }
+                    EntryList(rows: runs.reversed().map { .init(id: $0.id, title: "\(Format.km($0.km)) km · \(Format.duration($0.seconds))", date: $0.date) }) { id in
+                        if let r = runs.first(where: { $0.id == id }) { store.removeRun(r) }
+                    }
+                    .padding(.top, 24)
+                }
+            }
         }
         .toast($toast)
+        .onChange(of: runs.count) { _, n in if n == 0 { list = false } }
     }
 
     private func stepper(_ value: String, less: @escaping () -> Void, more: @escaping () -> Void, what: String) -> some View {

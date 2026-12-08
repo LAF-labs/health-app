@@ -144,3 +144,34 @@ enum Format {
         ml >= 1000 ? (ml % 1000 == 0 ? "\(ml / 1000) L" : String(format: "%.2g L", Double(ml) / 1000)) : "\(int(Double(ml))) ml"
     }
 }
+
+/// Today's hand-logged entries, newest first, each removable: the fix for a wrong entry noticed
+/// after the Undo toast has gone. Shared by water and running.
+struct EntryList<ID: Hashable>: View {
+    struct Row: Identifiable { var id: ID; var title: String; var date: Date? }
+    var rows: [Row]
+    var remove: (ID) -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 8) {
+                ForEach(rows) { r in
+                    HStack(spacing: 12) {
+                        Text(r.title).bodyStyle().monospacedDigit()
+                        Spacer(minLength: 8)
+                        if let d = r.date { Text(Format.clock(d)).bodyStyle(Theme.muted).monospacedDigit() }
+                        RoundButton(icon: Glyph.close, size: 36, iconSize: 16, label: "Remove \(r.title)") {
+                            withAnimation(.easeOut(duration: 0.2)) { remove(r.id) }
+                        }
+                    }
+                    .padding(.leading, 18).padding(.trailing, 10)
+                    .frame(minHeight: 56)
+                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.glass))
+                    .transition(.opacity)
+                }
+            }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxHeight: min(344, CGFloat(rows.count) * 64 - 8))
+    }
+}

@@ -4,14 +4,20 @@ struct WorkoutScreen: View {
     @Environment(AppStore.self) private var store
     @State private var pulse = 0
     @State private var toast: ToastItem? = nil
+    @State private var list = false
 
     var body: some View {
         let mins = store.workoutMinutes(store.today), goal = Double(store.settings.goals.workoutMinutes)
         let amt = store.settings.workoutAmount
+        let byHand = Int(store.log(store.today).workoutMinutes.rounded())
+        ZStack {
         PageLayout(
             bloom: RoutineID.workout.bloom,
             statLeft: mins >= goal ? "Goal reached" : "\(Int(goal - mins)) min to go",
-            statRight: store.settings.healthOn(.workout) ? .health("Logged automatically") : nil,
+            // Minutes logged by hand get a tappable line so a wrong log can be cleared later.
+            statRight: byHand > 0
+                ? StatTrailing(icon: Glyph.clock, text: "\(byHand) min logged", action: { list = true })
+                : store.settings.healthOn(.workout) ? .health("Logged automatically") : nil,
             hero: { HeartView(fill: mins / max(1, goal), pulse: pulse) },
             number: { HeroNumber(parts: [("\(Int(mins.rounded()))", false), ("min", true)]) },
             sub: { subLine("of ", "\(Int(goal)) min", " goal") },
@@ -26,7 +32,19 @@ struct WorkoutScreen: View {
                     }
                 }
             })
-            .toast($toast)
+
+            FloatingSheet(isPresented: $list) {
+                VStack(alignment: .leading, spacing: 0) {
+                    SheetTitle(title: "Today") { list = false }
+                    EntryList(rows: [.init(id: 0, title: "\(byHand) min", date: nil)]) { _ in
+                        store.addWorkout(minutes: -Double(byHand))
+                    }
+                    .padding(.top, 24)
+                }
+            }
+        }
+        .toast($toast)
+        .onChange(of: byHand) { _, n in if n == 0 { list = false } }
     }
 
     private func log() {

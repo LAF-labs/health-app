@@ -107,7 +107,7 @@ struct CalendarScreen: View {
     }
 
     private func dayCell(_ date: Date, number: Int, shown: [RoutineID], hue: Color) -> some View {
-        let past = date <= store.today
+        let past = date <= store.today && date >= firstDay
         let frac = past ? fraction(date, shown) : 0
         let full = past && frac >= 1
         let isToday = date == store.today
@@ -141,10 +141,12 @@ struct CalendarScreen: View {
     }
 
     private func filterRow(_ id: RoutineID, month: Date, days: Int) -> some View {
-        let last = monthOffset == 0 ? cal.component(.day, from: store.today) : days
+        let end = monthOffset == 0 ? cal.component(.day, from: store.today) : days
+        let start = firstDay > month ? cal.component(.day, from: firstDay) : 1
+        let last = max(0, end - start + 1)
         var full = 0
-        for d in 0..<last where store.level(id, day(month, d + 1)) == 2 { full += 1 }
-        // The bar shows the same thing as the number: days the goal was met.
+        for d in start...max(start, end) where d <= end && store.level(id, day(month, d)) == 2 { full += 1 }
+        // The bar shows the same thing as the number: days the goal was met, since the first day.
         let pct = last > 0 ? Double(full) / Double(last) : 0
         let on = filter == id
         return Button {
@@ -179,17 +181,23 @@ struct CalendarScreen: View {
 
     // MARK: Helpers
 
-    /// How far back months go: to the first month with anything in it, so a new person
-    /// does not page through empty months from before they started.
-    private var minOffset: Int {
+    /// The first day with anything in it, hand-logged or from Apple Health. Days before it are
+    /// before the person started, so they get no empty "missed" ring and are not counted.
+    private var firstDay: Date {
         let logged = store.logs.compactMap { k, l -> String? in
             (l.water.isEmpty && l.runs.isEmpty && l.workoutMinutes == 0 && l.habitsDone.isEmpty && l.sleep == nil) ? nil : k
         }
         let measured = store.health.compactMap { k, h -> String? in
             (h.steps > 0 || h.sleepMinutes > 0 || h.runKm > 0 || h.workoutMinutes > 0) ? k : nil
         }
-        guard let first = (logged + measured).min(), let day = DayKey.date(first) else { return 0 }
-        let months = cal.dateComponents([.month], from: cal.monthStart(0, from: day), to: cal.monthStart(0, from: store.today)).month ?? 0
+        guard let first = (logged + measured).min(), let day = DayKey.date(first) else { return store.today }
+        return min(day, store.today)
+    }
+
+    /// How far back months go: to the first month with anything in it, so a new person
+    /// does not page through empty months from before they started.
+    private var minOffset: Int {
+        let months = cal.dateComponents([.month], from: cal.monthStart(0, from: firstDay), to: cal.monthStart(0, from: store.today)).month ?? 0
         return -min(24, max(0, months))
     }
 

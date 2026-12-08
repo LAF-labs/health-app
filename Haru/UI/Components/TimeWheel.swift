@@ -27,6 +27,10 @@ struct TimeWheel: View {
                     .allowsHitTesting(false)
             }
             .frame(height: 260)
+            // Rows past the drum's edge fade out instead of being cut by the tabs above.
+            .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.16),
+                                         .init(color: .black, location: 0.84), .init(color: .clear, location: 1)],
+                                 startPoint: .top, endPoint: .bottom))
 
             HStack(spacing: 0) {
                 seg("AM", on: h24 < 12) { if h24 >= 12 { minutes -= 720 } }

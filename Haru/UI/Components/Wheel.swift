@@ -33,7 +33,7 @@ struct Wheel: View {
 
                 // Resting dots
                 ForEach(Array(ids.enumerated()), id: \.element) { i, id in
-                    let cx = (CGFloat(i) + 0.5) * W / CGFloat(ids.count)
+                    let cx = dotX(i, W: W)
                     let a = arc(cx, W: W)
                     let w: CGFloat = i == ai ? 20 : 6
                     Capsule()
@@ -96,6 +96,13 @@ struct Wheel: View {
     private func arc(_ cx: CGFloat, W: CGFloat) -> (drop: CGFloat, rot: Double) {
         let d = cx - W / 2
         return (R - sqrt(R * R - d * d), Double(asin(d / R) * 180 / .pi))
+    }
+
+    /// Resting dots spread along the track, inset so the wider active dash at either end
+    /// stays inside the arc's rounded caps.
+    private func dotX(_ i: Int, W: CGFloat) -> CGFloat {
+        let n = ids.count, inset: CGFloat = 42
+        return n > 1 ? inset + CGFloat(i) * (W - inset * 2) / CGFloat(n - 1) : W / 2
     }
 
     private func arcPath(W: CGFloat) -> Path {

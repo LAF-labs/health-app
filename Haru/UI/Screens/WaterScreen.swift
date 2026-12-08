@@ -64,29 +64,11 @@ struct WaterScreen: View {
         .onChange(of: count) { _, n in if n == 0 { list = false } }
     }
 
-    /// Today's drinks, newest first, each removable: the fix for a wrong amount noticed later.
     private var drinks: some View {
-        let entries = store.log(store.today).water.reversed()
-        return ScrollView {
-            VStack(spacing: 8) {
-                ForEach(Array(entries)) { e in
-                    HStack(spacing: 12) {
-                        Text(Format.liters(e.ml)).bodyStyle().monospacedDigit()
-                        Spacer(minLength: 8)
-                        Text(Format.clock(e.date)).bodyStyle(Theme.muted).monospacedDigit()
-                        RoundButton(icon: Glyph.close, size: 36, iconSize: 16, label: "Remove \(Format.liters(e.ml)) at \(Format.clock(e.date))") {
-                            withAnimation(.easeOut(duration: 0.2)) { store.removeWater(e) }
-                        }
-                    }
-                    .padding(.leading, 18).padding(.trailing, 10)
-                    .frame(height: 56)
-                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.glass))
-                    .transition(.opacity)
-                }
-            }
+        let log = store.log(store.today).water
+        return EntryList(rows: log.reversed().map { .init(id: $0.id, title: Format.liters($0.ml), date: $0.date) }) { id in
+            if let e = log.first(where: { $0.id == id }) { store.removeWater(e) }
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .frame(height: min(344, CGFloat(entries.count) * 64 - 8))
     }
 
     private func preset(_ p: (ml: Int, water: String, outline: String, line: String)) -> some View {

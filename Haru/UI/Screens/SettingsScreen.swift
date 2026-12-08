@@ -258,9 +258,18 @@ private struct RoutineSettings: View {
             }
             if store.settings.habits.count < AppSettings.maxHabits {
                 HStack(spacing: 14) {
-                    RoundButton(icon: Glyph.plus, color: Theme.soft, label: "Add routine") {
+                    // A bare plus in the same 24pt column as the routine circles above, so
+                    // "New routine" lines up with the names; the hit area stays 44pt.
+                    Button {
+                        Haptics.tap()
                         if newHabit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { habitFocus = true } else { addHabit() }
+                    } label: {
+                        Icon(d: Glyph.plus, size: 20, color: Theme.soft, width: 1.7)
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
                     }
+                    .buttonStyle(PressStyle())
+                    .padding(.horizontal, -10)
+                    .accessibilityLabel("Add routine")
                     TextField("", text: $newHabit, prompt: Text("New routine").foregroundColor(Theme.muted))
                         .font(Fonts.body(16)).foregroundStyle(Theme.text).tint(RoutineID.water.hue)
                         .focused($habitFocus)
