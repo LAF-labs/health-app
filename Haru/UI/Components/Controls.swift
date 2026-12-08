@@ -212,10 +212,19 @@ struct SheetTitle: View {
 
 struct Toast: View {
     var text: String
+    var undo: (() -> Void)? = nil
     var body: some View {
         HStack(spacing: 9) {
             Icon(d: Glyph.check, size: 20, color: Theme.text)
             Text(text).bodyStyle()
+            if let undo {
+                Spacer(minLength: 8)
+                Button { Haptics.tap(); undo() } label: {
+                    Text("Undo").font(Fonts.body(16, .medium)).foregroundStyle(Color(hex: 0xA9C4FF))
+                        .padding(.vertical, 6).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
         }
         .padding(.horizontal, 18).padding(.vertical, 14)
         .frame(maxWidth: .infinity)
@@ -223,6 +232,47 @@ struct Toast: View {
         .overlay(TopHighlight(shape: RoundedRectangle(cornerRadius: 22, style: .continuous), opacity: 0.15))
         .shadow(color: .black.opacity(0.27), radius: 15, y: 4)
         .padding(.horizontal, 48)
+        .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.updatesFrequently)
+        .accessibilityAction(named: "Undo") { undo?() }
     }
+}
+
+/// A short confirmation above the action button, with an optional Undo.
+struct ToastItem: Equatable {
+    let id = UUID()
+    var text: String
+    var undo: (() -> Void)? = nil
+    static func == (a: ToastItem, b: ToastItem) -> Bool { a.id == b.id }
+}
+
+private struct ToastHost: ViewModifier {
+    @Binding var item: ToastItem?
+    @State private var hideTask: Task<Void, Never>?
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .bottom) {
+                if let item {
+                    Toast(text: item.text, undo: item.undo.map { undo -> () -> Void in { undo(); self.item = nil } })
+                        .padding(.bottom, 188)
+                        .transition(.opacity.combined(with: .offset(y: 10)))
+                        .allowsHitTesting(item.undo != nil)
+                }
+            }
+            .animation(.easeOut(duration: 0.25), value: item)
+            .onChange(of: item) { _, new in
+                hideTask?.cancel()
+                guard let new else { return }
+                UIAccessibility.post(notification: .announcement, argument: new.text)
+                hideTask = Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: new.undo == nil ? 2_200_000_000 : 4_000_000_000)
+                    if !Task.isCancelled, self.item == new { self.item = nil }
+                }
+            }
+    }
+}
+
+extension View {
+    func toast(_ item: Binding<ToastItem?>) -> some View { modifier(ToastHost(item: item)) }
 }

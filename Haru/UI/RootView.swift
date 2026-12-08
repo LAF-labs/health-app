@@ -79,6 +79,11 @@ struct RootView: View {
                 health?.refreshSoon()
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
+            // Midnight passed while the app was open.
+            store.refreshToday()
+            health?.refreshSoon()
+        }
         .onOpenURL { url in
             if let id = RoutineID(rawValue: url.host() ?? ""), store.settings.isOn(id) { active = id }
         }

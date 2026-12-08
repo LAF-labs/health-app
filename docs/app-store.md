@@ -1,6 +1,8 @@
 # App Store listing (draft)
 
-**Name:** Haru
+**Name:** Haru: Daily Health (plain "Haru" is taken on the App Store; the home-screen name stays Haru)
+**Primary language:** Korean (as Backseat)
+**App Store Connect app id:** 6844395344
 **Subtitle:** Water, sleep, steps. One glance.
 **Category:** Health & Fitness
 **Price:** Free

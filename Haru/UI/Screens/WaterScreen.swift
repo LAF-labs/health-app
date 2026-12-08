@@ -3,8 +3,7 @@ import SwiftUI
 struct WaterScreen: View {
     @Environment(AppStore.self) private var store
     @State private var sheet = false
-    @State private var toast: String? = nil
-    @State private var toastTask: Task<Void, Never>? = nil
+    @State private var toast: ToastItem? = nil
 
     private let presets: [(ml: Int, water: String, outline: String, line: String)] = [
         (150, "M14.1 25.7c5.5 2.6 14.6-2.6 19.8 0L32 40H16Z", "m12 10 4 30h16l4-30M12 10c4 2.5 20 2.5 24 0M12 10c4-2.5 20-2.5 24 0", "M14 25.7c5 2.3 14.5-2.3 20 0"),
@@ -40,12 +39,6 @@ struct WaterScreen: View {
                     }
                 })
 
-            if let toast {
-                VStack { Spacer(); Toast(text: toast).padding(.bottom, 222 - 34) }
-                    .transition(.opacity.combined(with: .offset(y: 10)))
-                    .allowsHitTesting(false)
-            }
-
             FloatingSheet(isPresented: $sheet) {
                 VStack(alignment: .leading, spacing: 0) {
                     SheetTitle(title: "Add water") { sheet = false }
@@ -58,7 +51,7 @@ struct WaterScreen: View {
                 }
             }
         }
-        .animation(.easeOut(duration: 0.25), value: toast)
+        .toast($toast)
     }
 
     private func preset(_ p: (ml: Int, water: String, outline: String, line: String)) -> some View {
@@ -102,11 +95,8 @@ struct WaterScreen: View {
         sheet = false
         let reached = before < goal && before + amount >= goal
         if reached { Haptics.goal() } else { Haptics.success() }
-        toast = reached ? "Daily goal reached" : "\(Format.liters(amount)) added"
-        toastTask?.cancel()
-        toastTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 2_200_000_000)
-            if !Task.isCancelled { toast = nil }
+        toast = ToastItem(text: reached ? "Daily goal reached" : "\(Format.liters(amount)) added") { [store] in
+            store.undoLastWater()
         }
     }
 }

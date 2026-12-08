@@ -3,6 +3,7 @@ import SwiftUI
 struct WorkoutScreen: View {
     @Environment(AppStore.self) private var store
     @State private var pulse = 0
+    @State private var toast: ToastItem? = nil
 
     var body: some View {
         let mins = store.workoutMinutes(store.today), goal = Double(store.settings.goals.workoutMinutes)
@@ -25,6 +26,7 @@ struct WorkoutScreen: View {
                     }
                 }
             })
+            .toast($toast)
     }
 
     private func log() {
@@ -32,6 +34,7 @@ struct WorkoutScreen: View {
         let amt = Double(store.settings.workoutAmount)
         store.addWorkout(minutes: amt)
         pulse += 1
+        toast = ToastItem(text: "\(Int(amt)) min logged") { [store] in store.addWorkout(minutes: -amt) }
         if before < goal && before + amt >= goal {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { Haptics.goal() }
         }

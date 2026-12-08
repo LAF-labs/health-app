@@ -17,11 +17,13 @@ struct HaruApp: App {
         // Demo data stands in for Apple Health: keep refreshes and write-backs from replacing it.
         if args.contains("-demoData") { store.healthService = nil }
         if !args.contains("-demoData") {
-            store.onSettingsChange = { [weak store] in
+            let resync = { [weak store] in
                 guard let store else { return }
-                Reminders.sync(store.settings)
+                Reminders.sync(store)
             }
-            Reminders.sync(store.settings)
+            store.onSettingsChange = resync
+            store.onDataChange = resync
+            Reminders.sync(store)
         }
     }
 

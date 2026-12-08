@@ -1,33 +1,60 @@
 import Foundation
 import UserNotifications
 
-/// Schedules the daily reminder times chosen in Settings.
+/// Schedules the reminder times chosen in Settings for the next few days.
+/// A routine whose goal is already met today gets no more reminders today.
 @MainActor
 enum Reminders {
     private static let center = UNUserNotificationCenter.current()
+    private static var pending: Task<Void, Never>?
+    /// iOS keeps at most 64 pending requests per app.
+    private static let limit = 60
 
-    static func sync(_ settings: AppSettings) {
-        Task {
-            let wantsAny = RoutineID.allCases.contains { settings.isOn($0) && (settings.remind[$0] ?? false) && !(settings.times[$0] ?? []).isEmpty }
-            let status = await center.notificationSettings().authorizationStatus
-            if wantsAny && status == .notDetermined {
-                _ = try? await center.requestAuthorization(options: [.alert, .sound])
-            }
-            center.removeAllPendingNotificationRequests()
-            guard wantsAny else { return }
-            for id in RoutineID.allCases where settings.isOn(id) && (settings.remind[id] ?? false) {
-                for minutes in settings.times[id] ?? [] {
+    static func sync(_ store: AppStore) {
+        let settings = store.settings
+        let today = store.today
+        let met = Set(RoutineID.allCases.filter { store.level($0, today) == 2 })
+        pending?.cancel()
+        pending = Task {
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            if Task.isCancelled { return }
+            await schedule(settings, met: met, today: today)
+        }
+    }
+
+    private static func schedule(_ settings: AppSettings, met: Set<RoutineID>, today: Date) async {
+        let wanted = RoutineID.allCases.compactMap { id -> (RoutineID, [Int])? in
+            guard settings.isOn(id), settings.remind[id] ?? false else { return nil }
+            let times = (settings.times[id] ?? []).sorted()
+            return times.isEmpty ? nil : (id, times)
+        }
+        let perDay = wanted.reduce(0) { $0 + $1.1.count }
+        let status = await center.notificationSettings().authorizationStatus
+        if perDay > 0 && status == .notDetermined {
+            _ = try? await center.requestAuthorization(options: [.alert, .sound])
+        }
+        if Task.isCancelled { return }
+        center.removeAllPendingNotificationRequests()
+        guard perDay > 0 else { return }
+
+        let cal = Calendar.current
+        let days = max(1, min(7, limit / perDay))
+        let now = Date()
+        for offset in 0..<days {
+            guard let day = cal.date(byAdding: .day, value: offset, to: today) else { continue }
+            for (id, times) in wanted {
+                if offset == 0 && met.contains(id) { continue }
+                for minutes in times {
+                    guard let fire = cal.date(byAdding: .minute, value: minutes, to: day), fire > now else { continue }
                     let content = UNMutableNotificationContent()
                     content.title = id.label
                     content.body = message(for: id)
                     content.sound = .default
                     content.threadIdentifier = id.rawValue
                     content.userInfo = ["routine": id.rawValue]
-                    var comps = DateComponents()
-                    comps.hour = minutes / 60
-                    comps.minute = minutes % 60
-                    let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
-                    let req = UNNotificationRequest(identifier: "\(id.rawValue)-\(minutes)", content: content, trigger: trigger)
+                    let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
+                    let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+                    let req = UNNotificationRequest(identifier: "\(id.rawValue)-\(DayKey.of(day))-\(minutes)", content: content, trigger: trigger)
                     try? await center.add(req)
                 }
             }

@@ -81,3 +81,77 @@ enum DayKey {
     }()
     static func of(_ date: Date) -> String { fmt.string(from: date) }
 }
+
+// MARK: Tolerant decoding
+// Saved state must survive app updates: a missing or unreadable field falls back
+// to its default instead of throwing away everything the person has logged.
+
+private extension KeyedDecodingContainer {
+    func value<T: Decodable>(_ key: Key, _ fallback: T) -> T {
+        (try? decodeIfPresent(T.self, forKey: key)) ?? fallback
+    }
+}
+
+extension Goals {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = Goals.init()
+        self.init()
+        waterML = c.value(.waterML, d.waterML)
+        sleepMinutes = c.value(.sleepMinutes, d.sleepMinutes)
+        steps = c.value(.steps, d.steps)
+        runKm = c.value(.runKm, d.runKm)
+        workoutMinutes = c.value(.workoutMinutes, d.workoutMinutes)
+    }
+}
+
+extension AppSettings {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = AppSettings.init()
+        self.init()
+        enabled = c.value(.enabled, d.enabled)
+        goals = c.value(.goals, d.goals)
+        remind = c.value(.remind, d.remind)
+        times = c.value(.times, d.times)
+        health = c.value(.health, d.health)
+        habits = c.value(.habits, d.habits)
+        waterAmount = c.value(.waterAmount, d.waterAmount)
+        workoutAmount = c.value(.workoutAmount, d.workoutAmount)
+    }
+}
+
+extension DayLog {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        water = c.value(.water, [])
+        runs = c.value(.runs, [])
+        workoutMinutes = c.value(.workoutMinutes, 0)
+        habitsDone = c.value(.habitsDone, [])
+        sleep = c.value(.sleep, nil)
+    }
+}
+
+extension HealthDay {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        sleep = c.value(.sleep, nil)
+        sleepMinutes = c.value(.sleepMinutes, 0)
+        steps = c.value(.steps, 0)
+        runKm = c.value(.runKm, 0)
+        runSeconds = c.value(.runSeconds, 0)
+        workoutMinutes = c.value(.workoutMinutes, 0)
+    }
+}
+
+extension PersistedState {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        settings = c.value(.settings, AppSettings())
+        logs = c.value(.logs, [:])
+        health = c.value(.health, [:])
+    }
+}

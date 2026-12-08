@@ -10,6 +10,7 @@ final class HealthService {
     private var observers: [HKObserverQuery] = []
     private var refreshTask: Task<Void, Never>?
     private var waterSamples: [UUID: HKQuantitySample] = [:]
+    private var runWorkouts: [UUID: HKWorkout] = [:]
 
     static var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
@@ -148,6 +149,13 @@ final class HealthService {
         return out
     }
 
+    /// The 6 PM to 6 PM window a night is counted in.
+    static func nightBounds(endingAround date: Date) -> (start: Date, end: Date) {
+        let cal = Calendar.current
+        let day = cal.startOfDay(for: date.addingTimeInterval(6 * 3600))
+        return (day.addingTimeInterval(-6 * 3600), day.addingTimeInterval(18 * 3600))
+    }
+
     // MARK: Workouts
 
     private struct WorkoutDay { var runKm = 0.0; var runSeconds = 0.0; var otherMinutes = 0.0 }
@@ -219,9 +227,25 @@ final class HealthService {
                                             start: start, end: end)
                 try await builder.addSamples([dist])
                 try await builder.endCollection(at: end)
-                _ = try await builder.finishWorkout()
+                if let w = try await builder.finishWorkout() { runWorkouts[run.id] = w }
             } catch {}
         }
+    }
+
+    func deleteRun(_ run: RunEntry) {
+        guard Self.isAvailable else { return }
+        if let w = runWorkouts.removeValue(forKey: run.id) {
+            hk.delete(w) { _, _ in }
+            return
+        }
+        // Not saved in this launch: find our own running workout with the same span.
+        let start = run.date.addingTimeInterval(-run.seconds)
+        let pred = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForObjects(from: HKSource.default()),
+            HKQuery.predicateForSamples(withStart: start.addingTimeInterval(-1), end: run.date.addingTimeInterval(1), options: .strictStartDate),
+            HKQuery.predicateForWorkouts(with: .running),
+        ])
+        hk.deleteObjects(of: HKObjectType.workoutType(), predicate: pred) { _, _, _ in }
     }
 
     func saveSleep(_ window: SleepWindow) {
@@ -229,6 +253,14 @@ final class HealthService {
         guard Self.isAvailable, hk.authorizationStatus(for: type) == .sharingAuthorized else { return }
         let sample = HKCategorySample(type: type, value: HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue,
                                       start: window.start, end: window.end)
-        hk.save(sample) { _, _ in }
+        // Replace an earlier adjustment of the same night instead of stacking samples.
+        let night = Self.nightBounds(endingAround: window.end)
+        let mine = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForObjects(from: HKSource.default()),
+            HKQuery.predicateForSamples(withStart: night.start, end: night.end),
+        ])
+        hk.deleteObjects(of: type, predicate: mine) { [hk] _, _, _ in
+            hk.save(sample) { _, _ in }
+        }
     }
 }

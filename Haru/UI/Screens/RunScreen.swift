@@ -5,6 +5,7 @@ struct RunScreen: View {
     @State private var sheet = false
     @State private var addKm = 5.0
     @State private var addMin = 30
+    @State private var toast: ToastItem? = nil
 
     var body: some View {
         let day = store.today
@@ -39,6 +40,7 @@ struct RunScreen: View {
                 }
             }
         }
+        .toast($toast)
     }
 
     private func stepper(_ value: String, less: @escaping () -> Void, more: @escaping () -> Void, what: String) -> some View {
@@ -56,8 +58,9 @@ struct RunScreen: View {
 
     private func save() {
         let before = store.runKm(store.today), goal = store.settings.goals.runKm
-        store.addRun(km: addKm, seconds: Double(addMin * 60), at: .now)
+        let run = store.addRun(km: addKm, seconds: Double(addMin * 60), at: .now)
         sheet = false
+        toast = ToastItem(text: "\(Format.km(addKm)) km added") { [store] in store.removeRun(run) }
         if before < goal && before + addKm >= goal { Haptics.goal() } else { Haptics.success() }
     }
 }

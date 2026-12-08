@@ -6,13 +6,14 @@ import Observation
 @Observable
 final class AppStore {
     var settings: AppSettings { didSet { save(); onSettingsChange?() } }
-    private(set) var logs: [String: DayLog] { didSet { save() } }
-    private(set) var health: [String: HealthDay] { didSet { save() } }
+    private(set) var logs: [String: DayLog] { didSet { save(); onDataChange?() } }
+    private(set) var health: [String: HealthDay] { didSet { save(); onDataChange?() } }
 
     /// Bumps when the calendar day rolls over so views recompute "today".
     var today = Calendar.current.startOfDay(for: .now)
 
     @ObservationIgnored var onSettingsChange: (() -> Void)?
+    @ObservationIgnored var onDataChange: (() -> Void)?
     @ObservationIgnored weak var healthService: HealthService?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private let url: URL
@@ -24,9 +25,14 @@ final class AppStore {
         url = dir.appendingPathComponent("haru-state.json")
         self.inMemory = inMemory
         var state = PersistedState()
-        if !inMemory, let data = try? Data(contentsOf: url),
-           let decoded = try? JSONDecoder().decode(PersistedState.self, from: data) {
-            state = decoded
+        if !inMemory, let data = try? Data(contentsOf: url) {
+            if let decoded = try? JSONDecoder().decode(PersistedState.self, from: data) {
+                state = decoded
+            } else {
+                // Keep the unreadable file rather than overwrite it on the next save.
+                let backup = dir.appendingPathComponent("haru-state-\(Int(Date().timeIntervalSince1970)).broken.json")
+                try? FileManager.default.copyItem(at: url, to: backup)
+            }
         }
         settings = state.settings
         logs = state.logs
@@ -53,7 +59,7 @@ final class AppStore {
 
     func refreshToday() {
         let d = calendar.startOfDay(for: .now)
-        if d != today { today = d }
+        if d != today { today = d; onDataChange?() }
     }
 
     func log(_ day: Date) -> DayLog { logs[DayKey.of(day)] ?? DayLog() }
@@ -93,14 +99,22 @@ final class AppStore {
         healthService?.deleteWater(last)
     }
 
-    func addRun(km: Double, seconds: Double, at date: Date) {
+    @discardableResult
+    func addRun(km: Double, seconds: Double, at date: Date) -> RunEntry {
         let entry = RunEntry(km: km, seconds: seconds, date: date)
         mutate(date) { $0.runs.append(entry) }
         if settings.healthOn(.run) { healthService?.saveRun(entry) }
+        return entry
     }
 
+    /// Negative minutes undo an earlier log.
     func addWorkout(minutes: Double) {
-        mutate(today) { $0.workoutMinutes += minutes }
+        mutate(today) { $0.workoutMinutes = max(0, $0.workoutMinutes + minutes) }
+    }
+
+    func removeRun(_ run: RunEntry) {
+        mutate(run.date) { $0.runs.removeAll { $0.id == run.id } }
+        healthService?.deleteRun(run)
     }
 
     func toggleHabit(_ habit: Habit, on day: Date) {
