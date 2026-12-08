@@ -63,6 +63,7 @@ struct RunScreen: View {
     private func stepper(_ value: String, less: @escaping () -> Void, more: @escaping () -> Void, what: String) -> some View {
         HStack {
             RoundButton(icon: Glyph.minus, size: 44, iconSize: 20, color: Theme.text, solid: true, label: "Less \(what)", haptic: false) { Haptics.tick(); less() }
+                .buttonRepeatBehavior(.enabled)
             Spacer()
             Text(value).font(Fonts.display(36)).tracking(-1.2).monospacedDigit().foregroundStyle(Theme.text)
                 .contentTransition(.numericText())
@@ -72,6 +73,7 @@ struct RunScreen: View {
                 .accessibilityAdjustableAction { d in Haptics.tick(); if d == .increment { more() } else { less() } }
             Spacer()
             RoundButton(icon: Glyph.plusSmall, size: 44, iconSize: 20, color: Theme.text, solid: true, label: "More \(what)", haptic: false) { Haptics.tick(); more() }
+                .buttonRepeatBehavior(.enabled)
         }
         .frame(height: 76)
     }
@@ -80,8 +82,9 @@ struct RunScreen: View {
         let before = store.runKm(store.today), goal = store.settings.goals.runKm
         let run = store.addRun(km: addKm, seconds: Double(addMin * 60), at: .now)
         sheet = false
-        toast = ToastItem(text: "\(Format.km(addKm)) km added") { [store] in store.removeRun(run) }
-        if before < goal && before + addKm >= goal { Haptics.goal() } else { Haptics.success() }
+        let reached = before < goal && before + addKm >= goal
+        toast = ToastItem(text: reached ? "Daily goal reached" : "\(Format.km(addKm)) km added") { [store] in store.removeRun(run) }
+        if reached { Haptics.goal() } else { Haptics.success() }
     }
 }
 

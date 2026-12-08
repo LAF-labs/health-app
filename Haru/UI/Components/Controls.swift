@@ -238,7 +238,7 @@ struct Toast: View {
         .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color(hex: 0x1C2C46)))
         .overlay(TopHighlight(shape: RoundedRectangle(cornerRadius: 22, style: .continuous), opacity: 0.15))
         .shadow(color: .black.opacity(0.27), radius: 15, y: 4)
-        .padding(.horizontal, 24)
+        .padding(.horizontal, Theme.margin)
         .accessibilityElement(children: .combine)
         .accessibilityActions { if let undo { Button("Undo", action: undo) } }
     }
@@ -272,7 +272,9 @@ private struct ToastHost: ViewModifier {
                 guard let new else { return }
                 UIAccessibility.post(notification: .announcement, argument: new.text)
                 hideTask = Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: new.undo == nil ? 2_200_000_000 : 5_000_000_000)
+                    // VoiceOver needs longer to reach Undo.
+                    let undoTime: UInt64 = UIAccessibility.isVoiceOverRunning ? 12_000_000_000 : 5_000_000_000
+                    try? await Task.sleep(nanoseconds: new.undo == nil ? 2_200_000_000 : undoTime)
                     if !Task.isCancelled, self.item == new { self.item = nil }
                 }
             }

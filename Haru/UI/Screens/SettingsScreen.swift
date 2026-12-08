@@ -61,6 +61,7 @@ struct SettingsScreen: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("\(id.label) settings")
+                            .accessibilityValue(summary(id))
                             GlassSwitch(isOn: Binding(
                                 get: { on },
                                 set: { v in
@@ -69,6 +70,9 @@ struct SettingsScreen: View {
                                     if next.values.contains(true) { store.settings.enabled = next }
                                     else { UIAccessibility.post(notification: .announcement, argument: "At least one routine stays on") }
                                 }), label: id.label)
+                                // The last routine left on cannot be switched off.
+                                .opacity(on && store.enabledIDs.count == 1 ? 0.35 : 1)
+                                .allowsHitTesting(!(on && store.enabledIDs.count == 1))
                         }
                     }
                 }
@@ -123,7 +127,7 @@ private struct RoutineSettings: View {
 
                     if id == .routine { habits }
 
-                    if id.usesHealth {
+                    if id.usesHealth && HealthService.isAvailable {
                         row(icon: Glyph.sync, iconColor: Theme.muted, label: "Apple Health") {
                             GlassSwitch(isOn: Binding(get: { store.settings.healthOn(id) }, set: { store.settings.health[id] = $0 }), label: "Apple Health")
                         }
@@ -144,10 +148,11 @@ private struct RoutineSettings: View {
                             } label: {
                                 Text("Notifications are off. Turn them on in Settings.")
                                     .bodyStyle(Theme.muted).multilineTextAlignment(.leading)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .padding(.top, 16)
+                            .padding(.top, 6)
                         }
                     }
                 }
@@ -160,10 +165,10 @@ private struct RoutineSettings: View {
                     TimeWheel(minutes: $pickValue)
                     HStack(spacing: 12) {
                         if original != nil {
-                            RoundButton(icon: Glyph.trash, size: 56, iconSize: 21, color: Theme.soft, solid: true, label: "Delete this time", haptic: false) { removePick() }
+                            RoundButton(icon: Glyph.trash, size: 56, iconSize: 21, color: Theme.soft, solid: true, label: "Delete this time") { removePick() }
                         }
                         Button { Haptics.soft(0.5); cancelPick(); sheet = false } label: {
-                            Text("Cancel").font(Fonts.body(16, .medium)).foregroundStyle(Theme.text)
+                            Text("Cancel").font(Fonts.body(16, .medium)).tracking(-0.35).foregroundStyle(Theme.text)
                                 .frame(maxWidth: .infinity).frame(height: 56)
                                 .background(Capsule().fill(Theme.control))
                                 .overlay(TopHighlight(shape: Capsule(), opacity: 0.05))
@@ -239,6 +244,7 @@ private struct RoutineSettings: View {
     private var goal: some View {
         HStack {
             RoundButton(icon: Glyph.minus, size: 44, iconSize: 20, color: Theme.text, label: "Lower goal", haptic: false) { setGoal(goalValue - spec.step) }
+                .buttonRepeatBehavior(.enabled)
                 .disabled(goalValue <= spec.min).opacity(goalValue <= spec.min ? 0.35 : 1)
             Spacer()
             VStack(spacing: 0) {
@@ -255,6 +261,7 @@ private struct RoutineSettings: View {
             .accessibilityAdjustableAction { d in setGoal(goalValue + (d == .increment ? spec.step : -spec.step)) }
             Spacer()
             RoundButton(icon: Glyph.plusSmall, size: 44, iconSize: 20, color: Theme.text, label: "Raise goal", haptic: false) { setGoal(goalValue + spec.step) }
+                .buttonRepeatBehavior(.enabled)
                 .disabled(goalValue >= spec.max).opacity(goalValue >= spec.max ? 0.35 : 1)
         }
     }
@@ -328,11 +335,12 @@ private struct RoutineSettings: View {
                     .overlay(on ? nil : GlassRim(shape: Capsule()))
                 }
                 .buttonStyle(PressStyle())
+                .accessibilityLabel("Reminder at \(t / 60 % 12 == 0 ? 12 : t / 60 % 12):\(String(format: "%02d", t % 60)) \(t < 720 ? "AM" : "PM")")
             }
             if times.count < 6 {
                 RoundButton(icon: Glyph.plus, size: 44, iconSize: 20, color: Theme.soft, label: "Add reminder time") {
+                    // Nothing is saved (or scheduled) until Done.
                     let t = times.last.map { min(1439, $0 + 120) } ?? 540
-                    store.settings.times[id] = times + [t]
                     picking = times.count; original = nil; pickValue = t; sheet = true
                 }
             }
@@ -342,20 +350,13 @@ private struct RoutineSettings: View {
     private func donePick() {
         guard let i = picking else { sheet = false; return }
         var times = store.settings.times[id] ?? []
-        if i < times.count { times[i] = pickValue }
+        if i < times.count { times[i] = pickValue } else { times.append(pickValue) }
         store.settings.times[id] = Array(Set(times)).sorted()
         Haptics.success()
         picking = nil; sheet = false
     }
 
     private func cancelPick() {
-        guard let i = picking else { return }
-        if original == nil {
-            var times = store.settings.times[id] ?? []
-            if i < times.count { times.remove(at: i) }
-            store.settings.times[id] = times
-            if times.isEmpty { store.settings.remind[id] = false }
-        }
         picking = nil
     }
 
@@ -365,7 +366,6 @@ private struct RoutineSettings: View {
         if i < times.count { times.remove(at: i) }
         store.settings.times[id] = times
         if times.isEmpty { store.settings.remind[id] = false }
-        Haptics.tap()
         picking = nil; sheet = false
     }
 

@@ -183,9 +183,7 @@ struct EntryList<ID: Hashable>: View {
                             withAnimation(.easeOut(duration: 0.2)) { remove(r.id) }
                         }
                     }
-                    .padding(.leading, 18).padding(.trailing, 10)
                     .frame(minHeight: 56)
-                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.glass))
                     .transition(.opacity)
                 }
             }

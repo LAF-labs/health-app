@@ -46,7 +46,8 @@ struct CalendarScreen: View {
                         let w = v.translation.width
                         var next = monthOffset
                         if abs(w) > abs(v.translation.height) {
-                            if w < -60 { next = min(0, monthOffset + 1) } else if w > 60 { next = max(minOffset, monthOffset - 1) }
+                            let p = v.predictedEndTranslation.width
+                            if w < -60 || p < -200 { next = min(0, monthOffset + 1) } else if w > 60 || p > 200 { next = max(minOffset, monthOffset - 1) }
                         }
                         if next != monthOffset { Haptics.tick() }
                         withAnimation(Theme.ease) { monthOffset = next; drag = 0 }
@@ -183,6 +184,8 @@ struct CalendarScreen: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(id.label)
+        .accessibilityValue("\(full) of \(last) days on goal")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
@@ -227,7 +230,7 @@ struct CalendarScreen: View {
     }
 
     private func stepDay(_ step: Int) {
-        guard let d = selectedDay, let next = cal.date(byAdding: .day, value: step, to: d), next <= store.today else { return }
+        guard let d = selectedDay, let next = cal.date(byAdding: .day, value: step, to: d), next <= store.today, next >= firstDay else { return }
         Haptics.tick()
         withAnimation(Theme.ease) { selectedDay = next }
         let monthOf = cal.dateComponents([.year, .month], from: next), cur = cal.dateComponents([.year, .month], from: monthStart(monthOffset))

@@ -89,7 +89,7 @@ private struct SleepTimesSheet: View {
 
             HStack(spacing: 12) {
                 Button(action: cancel) {
-                    Text("Cancel").font(Fonts.body(16, .medium)).foregroundStyle(Theme.text)
+                    Text("Cancel").font(Fonts.body(16, .medium)).tracking(-0.35).foregroundStyle(Theme.text)
                         .frame(maxWidth: .infinity).frame(height: 56)
                         .background(Capsule().fill(Theme.control))
                         .overlay(TopHighlight(shape: Capsule(), opacity: 0.05))

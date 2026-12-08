@@ -119,7 +119,8 @@ struct WaterGlass: View {
         }
         .onChange(of: fill) { _, v in sim.setFill(v) }
         .onAppear { sim.reduceMotion = reduceMotion }
-        .motionWhile(active)
+        .onChange(of: reduceMotion) { _, v in sim.reduceMotion = v }
+        .motionWhile(active && !reduceMotion)
         .accessibilityElement()
         .accessibilityHidden(true)
     }

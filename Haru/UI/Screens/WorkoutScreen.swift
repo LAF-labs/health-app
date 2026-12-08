@@ -27,11 +27,13 @@ struct WorkoutScreen: View {
                         Haptics.tick()
                         store.settings.workoutAmount = max(15, amt - 15)
                     }
+                    .buttonRepeatBehavior(.enabled)
                     PrimaryButton(action: log) { Text("Log \(amt) min").monospacedDigit() }
                     RoundButton(icon: Glyph.plus, size: 56, iconSize: 21, color: Theme.text, label: "15 minutes more", haptic: false) {
                         Haptics.tick()
                         store.settings.workoutAmount = min(120, amt + 15)
                     }
+                    .buttonRepeatBehavior(.enabled)
                 }
             })
 
@@ -54,8 +56,9 @@ struct WorkoutScreen: View {
         let amt = Double(store.settings.workoutAmount)
         store.addWorkout(minutes: amt)
         pulse += 1
-        toast = ToastItem(text: "\(Int(amt)) min logged") { [store] in store.addWorkout(minutes: -amt) }
-        if before < goal && before + amt >= goal {
+        let reached = before < goal && before + amt >= goal
+        toast = ToastItem(text: reached ? "Daily goal reached" : "\(Int(amt)) min logged") { [store] in store.addWorkout(minutes: -amt) }
+        if reached {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { Haptics.goal() }
         } else {
             Haptics.success()
