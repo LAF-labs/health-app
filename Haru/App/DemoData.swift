@@ -1,0 +1,41 @@
+import Foundation
+
+/// Sample history used only for App Store screenshots and UI tests (`-demoData` launch argument).
+@MainActor
+enum DemoData {
+    static func fill(_ store: AppStore) {
+        let cal = Calendar.current
+        let today = store.today
+        let habits = store.settings.habits
+        var health: [String: HealthDay] = [:]
+        for back in 0..<60 {
+            let day = cal.adding(.day, -back, to: today)
+            let seed = Double((back * 37 + 11) % 17) / 16
+            // Water
+            let glasses = back == 0 ? 5 : 4 + Int(seed * 5)
+            for g in 0..<glasses {
+                let date = cal.adding(.minute, 8 * 60 + g * 110, to: day)
+                if back == 0 && g == glasses - 1 { store.addWater(200) } else { store.injectWater(WaterEntry(ml: g == 0 ? 500 : 250, date: date), on: day) }
+            }
+            // Routine
+            for (k, h) in habits.enumerated() where (back + k) % 4 != 3 || back == 0 && k < 2 {
+                if back == 0 && k == 2 { continue }
+                store.toggleHabit(h, on: day)
+            }
+            // Apple Health stand-ins
+            var hd = HealthDay()
+            let bed = cal.adding(.minute, -50 + Int(seed * 70), to: day)
+            // Today stays at 7h 05m; earlier nights range 6h 40m to 8h 30m so some meet the goal.
+            let wake = back == 0
+                ? cal.adding(.minute, 6 * 60 + 40 + Int(seed * 60), to: day)
+                : bed.addingTimeInterval((418 + seed * 110) * 60)
+            hd.sleep = SleepWindow(start: bed, end: wake)
+            hd.sleepMinutes = wake.timeIntervalSince(bed) / 60 - 18
+            hd.steps = back == 0 ? 6482 : 5200 + seed * 5200
+            if back % 2 == 0 { hd.runKm = back == 0 ? 5.2 : 3 + seed * 5; hd.runSeconds = hd.runKm * 342 }
+            hd.workoutMinutes = back == 0 ? 30 : (back % 3 == 1 ? 0 : 20 + seed * 40)
+            health[DayKey.of(day)] = hd
+        }
+        store.setHealth(health)
+    }
+}
