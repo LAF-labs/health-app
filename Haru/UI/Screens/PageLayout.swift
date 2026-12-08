@@ -179,9 +179,17 @@ struct EntryList<ID: Hashable>: View {
                         Text(r.title).bodyStyle().monospacedDigit()
                         Spacer(minLength: 8)
                         if let d = r.date { Text(Format.clock(d)).bodyStyle(Theme.muted).monospacedDigit() }
-                        RoundButton(icon: Glyph.close, size: 36, iconSize: 16, label: "Remove \(r.title)") {
+                        // A bare muted ×, like the quiet row icons in Water.html; the touch area is 44pt but invisible.
+                        Button {
+                            Haptics.tap()
                             withAnimation(.easeOut(duration: 0.2)) { remove(r.id) }
+                        } label: {
+                            Icon(d: Glyph.close, size: 18, color: Theme.muted, width: 1.6)
+                                .frame(width: 44, height: 44).contentShape(Rectangle())
                         }
+                        .buttonStyle(PressStyle())
+                        .padding(.trailing, -13)
+                        .accessibilityLabel("Remove \(r.title)")
                     }
                     .frame(minHeight: 56)
                     .transition(.opacity)

@@ -16,7 +16,7 @@ struct PrimaryButton<Label: View>: View {
                 .background(Capsule().fill(Theme.primary))
                 .overlay(Capsule().strokeBorder(Color.white, lineWidth: 1).mask(LinearGradient(colors: [.white, .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.08))))
                 .shadow(color: Color(hex: 0x8BADFF).opacity(0.10), radius: 3.5, y: 2)
-                .shadow(color: Color(hex: 0xA4BFFF).opacity(0.33), radius: 12, y: 10)
+                .shadow(color: Color(hex: 0xA4BFFF).opacity(0.22), radius: 7, y: 10)
         }
         .buttonStyle(PressStyle())
     }
@@ -114,8 +114,8 @@ struct GlassSwitch: View {
             ZStack(alignment: isOn ? .trailing : .leading) {
                 Capsule().fill(isOn ? Theme.switchOn : Color(hex: 0xA4B6DA, alpha: 0x25))
                     .overlay(Capsule().strokeBorder(Color(hex: 0xDCE7FF, alpha: 0x22), lineWidth: 1))
-                Circle().fill(Color(hex: 0xF3F6FF))
-                    .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+                Circle().fill(LinearGradient(colors: [.white, Color(hex: 0xD8E3FF)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .shadow(color: .black.opacity(0.27), radius: 2, y: 1)
                     .frame(width: 25, height: 25)
                     .padding(3)
             }
