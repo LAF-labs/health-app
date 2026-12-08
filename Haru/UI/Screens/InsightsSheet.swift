@@ -18,6 +18,8 @@ struct InsightsSheet: View {
                     .ignoresSafeArea()
                     .onTapGesture { close() }
                     .transition(.opacity)
+                    .accessibilityLabel("Close")
+                    .accessibilityAddTraits(.isButton)
 
                 GeometryReader { geo in
                     // Laid out for a 720 pt sheet; shorter phones get the same layout scaled to fit.
@@ -82,6 +84,7 @@ struct InsightsSheet: View {
                 .offset(y: dy)
                 .transition(.move(edge: .bottom))
                 .accessibilityAddTraits(.isModal)
+                .accessibilityAction(.escape) { close() }
             }
         }
         .ignoresSafeArea(edges: .bottom)

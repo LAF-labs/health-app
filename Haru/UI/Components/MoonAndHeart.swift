@@ -28,7 +28,7 @@ struct MoonView: View {
                 }
                 .onEnded { _ in touch = nil })
         }
-        .motionWhile(active)
+        .motionWhile(active && !reduceMotion)
         .accessibilityElement()
         .accessibilityLabel("A moon, \(Int(phase * 100)) percent lit for last night's sleep")
     }

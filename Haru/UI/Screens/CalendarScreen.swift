@@ -176,6 +176,8 @@ struct CalendarScreen: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(id.label)
+        .accessibilityValue("\(full) of \(last) days on goal")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 

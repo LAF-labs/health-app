@@ -5,6 +5,7 @@ struct RoutineScreen: View {
     @State private var sheet = false
     @State private var newName = ""
     @FocusState private var focused: Bool
+    @State private var toast: ToastItem? = nil
 
     var body: some View {
         let day = store.today
@@ -47,6 +48,7 @@ struct RoutineScreen: View {
                 .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { focused = true } }
             }
         }
+        .toast($toast)
     }
 
     private func list(day: Date) -> some View {
@@ -61,7 +63,8 @@ struct RoutineScreen: View {
                     let on = store.log(day).habitsDone.contains(h.id)
                     Button {
                         withAnimation(.timingCurve(0.3, 1.6, 0.4, 1, duration: 0.35)) { store.toggleHabit(h, on: day) }
-                        if on { Haptics.tap() } else { Haptics.success() }
+                        // The last one of the day lands like any other goal.
+                        if on { Haptics.tap() } else if store.habitsDone(day) == store.settings.habits.count { Haptics.goal() } else { Haptics.success() }
                     } label: {
                         HStack(spacing: 14) {
                             ZStack {
@@ -84,15 +87,26 @@ struct RoutineScreen: View {
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])
                     .contextMenu {
-                        Button(role: .destructive) {
-                            withAnimation(Theme.ease) { store.settings.habits.removeAll { $0.id == h.id } }
-                        } label: { Label("Delete", systemImage: "trash") }
+                        Button(role: .destructive) { remove(h) } label: { Label("Delete", systemImage: "trash") }
                     }
                 }
             }
             .padding(.top, 28)
         }
         .scrollBounceBehavior(.basedOnSize)
+    }
+
+    /// Deleting is one long-press away, so it can be taken back: the routine returns to its
+    /// place with its history, which stays in the day logs under the same id.
+    private func remove(_ h: Habit) {
+        guard let i = store.settings.habits.firstIndex(where: { $0.id == h.id }) else { return }
+        Haptics.tap()
+        withAnimation(Theme.ease) { store.settings.habits.remove(at: i) }
+        toast = ToastItem(text: "Routine deleted") { [store] in
+            guard !store.settings.habits.contains(where: { $0.id == h.id }),
+                  store.settings.habits.count < AppSettings.maxHabits else { return }
+            withAnimation(Theme.ease) { store.settings.habits.insert(h, at: min(i, store.settings.habits.count)) }
+        }
     }
 
     private func add() {
