@@ -13,7 +13,7 @@ enum Theme {
     static let inkOnLight = Color(hex: 0x0B1730)
     static let switchOn = Color(hex: 0x748ECF)
 
-    /// Screen side margin used everywhere (24pt). Inside a floating sheet, which sits 10pt in, use `margin - 10`.
+    /// Screen side margin used everywhere (24pt), stat row uses 32pt.
     static let margin: CGFloat = 24
 
     /// Light primary button gradient ("Add water").

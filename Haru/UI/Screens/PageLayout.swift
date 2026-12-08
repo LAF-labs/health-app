@@ -56,7 +56,7 @@ struct PageLayout<Hero: View, Number: View, Sub: View, Action: View>: View {
                 statRow.dynamicTypeSize(...DynamicTypeSize.large)
             }
             .frame(minHeight: 24)
-            .padding(.horizontal, Theme.margin)
+            .padding(.horizontal, 32)
             .padding(.top, 20)
             Spacer(minLength: 20)
             action()
