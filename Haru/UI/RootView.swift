@@ -24,7 +24,11 @@ struct RootView: View {
                 // Pages
                 HStack(spacing: 0) {
                     ForEach(ids) { id in
-                        page(id).frame(width: W).clipped().contentShape(Rectangle())
+                        page(id).frame(width: W)
+                            // Clip sideways only: a neighbour's bloom must not bleed in, but sheets and
+                            // their scrims still reach under the status bar and home indicator.
+                            .mask { Rectangle().padding(.vertical, -2000) }
+                            .contentShape(Rectangle())
                             .simultaneousGesture(pageSwipe(W: W, ids: ids, idx: idx))
                     }
                 }
