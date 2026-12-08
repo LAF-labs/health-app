@@ -5,7 +5,7 @@
 **App Store Connect app id:** 6844395344
 **Subtitle:** Water, sleep, steps. One glance.
 **Category:** Health & Fitness
-**Price:** Free
+**Price:** ₩5,000 (paid, Korea base price; 175 territories)
 **Age rating:** 4+
 **Privacy policy URL:** https://github.com/LAF-labs/health-app/blob/main/docs/privacy.md
 **App Privacy (nutrition label):** Data Not Collected
