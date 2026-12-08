@@ -17,6 +17,8 @@ enum Reminders {
 
     static func sync(_ store: AppStore) {
         lastStore = store
+        // Settings are not loaded yet (started before the first unlock): keep what is scheduled.
+        guard !store.storageBlocked else { return }
         let settings = store.settings
         let today = store.today
         let met = Set(RoutineID.allCases.filter { store.level($0, today) == 2 })
@@ -52,6 +54,8 @@ enum Reminders {
             for (id, times) in wanted {
                 if offset == 0 && met.contains(id) { continue }
                 for minutes in times {
+                    // A newer sync has cleared the list: stop, or this one re-adds stale times.
+                    if Task.isCancelled { return }
                     let fire = cal.at(minutes: minutes, on: day)
                     guard fire > now else { continue }
                     let content = UNMutableNotificationContent()

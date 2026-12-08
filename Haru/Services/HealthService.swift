@@ -11,6 +11,8 @@ final class HealthService {
     private var refreshTask: Task<Void, Never>?
     private var waterSamples: [UUID: HKQuantitySample] = [:]
     private var runWorkouts: [UUID: HKWorkout] = [:]
+    /// When every day up to today was last read, so a return after a long absence fills the gap.
+    private var lastFullRefresh: Date?
 
     static var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
@@ -59,6 +61,11 @@ final class HealthService {
 
     /// Re-reads the last `days` days, debounced.
     func refreshSoon(days: Int = 3) {
+        var days = days
+        if let last = lastFullRefresh {
+            let gap = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: last), to: .now).day ?? 0
+            days = max(days, min(60, gap + 2))
+        }
         refreshTask?.cancel()
         refreshTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 250_000_000)
@@ -76,7 +83,9 @@ final class HealthService {
         async let steps = dailySteps(from: start, to: end)
         async let sleep = sleepByDay(from: start, to: end)
         async let workouts = workoutsByDay(from: start, to: end)
-        let (s, sl, w) = await (steps, sleep, workouts)
+        // A failed read (for example while the phone is locked, when Apple Health is unreadable)
+        // must not replace good cached days with zeros.
+        guard let s = await steps, let sl = await sleep, let w = await workouts else { return }
 
         var out: [String: HealthDay] = [:]
         var day = start
@@ -90,22 +99,31 @@ final class HealthService {
             day = cal.adding(.day, 1, to: day)
         }
         store.setHealth(out)
+        lastFullRefresh = .now
+    }
+
+    /// Whether a query error means the read failed, rather than that there is simply no data.
+    nonisolated private static func failed(_ error: Error?) -> Bool {
+        guard let error else { return false }
+        if let hk = error as? HKError, hk.code == .errorNoData { return false }
+        return true
     }
 
     // MARK: Steps
 
-    private func dailySteps(from start: Date, to end: Date) async -> [String: Double] {
+    private func dailySteps(from start: Date, to end: Date) async -> [String: Double]? {
         await withCheckedContinuation { cont in
             let q = HKStatisticsCollectionQuery(
                 quantityType: HKQuantityType(.stepCount),
                 quantitySamplePredicate: HKQuery.predicateForSamples(withStart: start, end: end),
                 options: .cumulativeSum, anchorDate: start, intervalComponents: DateComponents(day: 1))
-            q.initialResultsHandler = { _, results, _ in
+            q.initialResultsHandler = { _, results, error in
+                if Self.failed(error) { cont.resume(returning: nil); return }
                 var out: [String: Double] = [:]
                 results?.enumerateStatistics(from: start, to: end) { stat, _ in
                     out[DayKey.of(stat.startDate)] = stat.sumQuantity()?.doubleValue(for: .count()) ?? 0
                 }
-                cont.resume(returning: out)
+                cont.resume(returning: out as [String: Double]?)
             }
             hk.execute(q)
         }
@@ -116,23 +134,33 @@ final class HealthService {
     private struct Night { var window: SleepWindow; var minutes: Double }
 
     /// A night belongs to the day it ends on (window 6 PM the evening before → 6 PM).
-    private func sleepByDay(from start: Date, to end: Date) async -> [String: Night] {
-        let samples: [HKCategorySample] = await withCheckedContinuation { cont in
+    private func sleepByDay(from start: Date, to end: Date) async -> [String: Night]? {
+        let fetched: [HKCategorySample]? = await withCheckedContinuation { cont in
             let pred = HKQuery.predicateForSamples(withStart: start.addingTimeInterval(-6 * 3600), end: end)
             let q = HKSampleQuery(sampleType: HKCategoryType(.sleepAnalysis), predicate: pred, limit: HKObjectQueryNoLimit,
-                                  sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]) { _, s, _ in
-                cont.resume(returning: (s as? [HKCategorySample]) ?? [])
+                                  sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]) { _, s, error in
+                cont.resume(returning: Self.failed(error) ? nil : ((s as? [HKCategorySample]) ?? []))
             }
             hk.execute(q)
         }
+        guard let samples = fetched else { return nil }
         let asleep: Set<Int> = [HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue, HKCategoryValueSleepAnalysis.asleepCore.rawValue,
                                 HKCategoryValueSleepAnalysis.asleepDeep.rawValue, HKCategoryValueSleepAnalysis.asleepREM.rawValue]
         let cal = Calendar.current
+        let inBed = HKCategoryValueSleepAnalysis.inBed.rawValue
         var buckets: [String: [(Date, Date)]] = [:]
-        for s in samples where asleep.contains(s.value) {
+        var bedBuckets: [String: [(Date, Date)]] = [:]
+        for s in samples where asleep.contains(s.value) || s.value == inBed {
             let key = DayKey.of(cal.startOfDay(for: s.endDate.addingTimeInterval(6 * 3600)))
-            buckets[key, default: []].append((s.startDate, s.endDate))
+            if s.value == inBed {
+                bedBuckets[key, default: []].append((s.startDate, s.endDate))
+            } else {
+                buckets[key, default: []].append((s.startDate, s.endDate))
+            }
         }
+        // An iPhone without a watch often records only "in bed" from the sleep schedule:
+        // use it for a night that has no asleep samples at all.
+        for (key, list) in bedBuckets where buckets[key] == nil { buckets[key] = list }
         var out: [String: Night] = [:]
         for (key, list) in buckets {
             // Union of intervals so phone + watch never double count.
@@ -160,19 +188,20 @@ final class HealthService {
 
     private struct WorkoutDay { var runKm = 0.0; var runSeconds = 0.0; var otherMinutes = 0.0 }
 
-    private func workoutsByDay(from start: Date, to end: Date) async -> [String: WorkoutDay] {
-        let workouts: [HKWorkout] = await withCheckedContinuation { cont in
+    private func workoutsByDay(from start: Date, to end: Date) async -> [String: WorkoutDay]? {
+        let fetched: [HKWorkout]? = await withCheckedContinuation { cont in
             let pred = HKQuery.predicateForSamples(withStart: start, end: end)
-            let q = HKSampleQuery(sampleType: HKObjectType.workoutType(), predicate: pred, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, s, _ in
-                cont.resume(returning: (s as? [HKWorkout]) ?? [])
+            let q = HKSampleQuery(sampleType: HKObjectType.workoutType(), predicate: pred, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, s, error in
+                cont.resume(returning: Self.failed(error) ? nil : ((s as? [HKWorkout]) ?? []))
             }
             hk.execute(q)
         }
-        let mine = HKSource.default()
+        guard let workouts = fetched else { return nil }
+        let mine = HKSource.default().bundleIdentifier
         var out: [String: WorkoutDay] = [:]
         for w in workouts {
             // Runs added in this app are already counted from the local log.
-            if w.sourceRevision.source == mine { continue }
+            if w.sourceRevision.source.bundleIdentifier == mine { continue }
             let key = DayKey.of(w.startDate)
             var d = out[key] ?? WorkoutDay()
             switch w.workoutActivityType {

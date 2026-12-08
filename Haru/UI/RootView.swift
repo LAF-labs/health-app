@@ -83,13 +83,17 @@ struct RootView: View {
         }
         .preferredColorScheme(.dark)
         .statusBarHidden(false)
-        .onChange(of: store.settings.enabled) { _, _ in
-            if !store.settings.isOn(active) { active = store.enabledIDs.first ?? .water }
+        .onChange(of: store.settings.enabled, initial: true) { _, _ in
+            // Also at launch: with Water turned off, the first page must not stay on Water.
+            if !store.enabledIDs.contains(active) { active = store.enabledIDs.first ?? .water }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
+                store.reloadIfBlocked()
                 store.refreshToday()
                 health?.refreshSoon()
+            } else if phase == .background {
+                store.flush()
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange).receive(on: RunLoop.main)) { _ in
