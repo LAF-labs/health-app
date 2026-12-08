@@ -78,14 +78,26 @@ final class AppStore {
         if next != health { health = next }
     }
 
-    var enabledIDs: [RoutineID] { RoutineID.allCases.filter { settings.isOn($0) } }
+    /// Never empty: the wheel and pager need at least one routine.
+    var enabledIDs: [RoutineID] {
+        let on = RoutineID.allCases.filter { settings.isOn($0) }
+        return on.isEmpty ? [.water] : on
+    }
 
     // MARK: Actions
 
-    func addWater(_ ml: Int) {
+    @discardableResult
+    func addWater(_ ml: Int) -> WaterEntry {
         let entry = WaterEntry(ml: ml, date: .now)
         mutate(today) { $0.water.append(entry) }
         healthService?.saveWater(entry)
+        return entry
+    }
+
+    /// Removes one specific drink, even if the day has rolled over since it was logged.
+    func removeWater(_ entry: WaterEntry) {
+        mutate(entry.date) { $0.water.removeAll { $0.id == entry.id } }
+        healthService?.deleteWater(entry)
     }
 
     /// Adds a past entry without touching Apple Health (demo data only).

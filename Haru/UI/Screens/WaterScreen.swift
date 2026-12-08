@@ -91,12 +91,12 @@ struct WaterScreen: View {
         let amount = store.settings.waterAmount
         let goal = store.settings.goals.waterML
         let before = store.waterML(store.today)
-        store.addWater(amount)
+        let entry = store.addWater(amount)
         sheet = false
         let reached = before < goal && before + amount >= goal
         if reached { Haptics.goal() } else { Haptics.success() }
         toast = ToastItem(text: reached ? "Daily goal reached" : "\(Format.liters(amount)) added") { [store] in
-            store.undoLastWater()
+            store.removeWater(entry)
         }
     }
 }
