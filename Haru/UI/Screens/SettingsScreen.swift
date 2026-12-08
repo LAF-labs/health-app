@@ -61,6 +61,7 @@ struct SettingsScreen: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("\(id.label) settings")
+                            .accessibilityValue(summary(id))
                             GlassSwitch(isOn: Binding(
                                 get: { on },
                                 set: { v in
@@ -68,6 +69,9 @@ struct SettingsScreen: View {
                                     next[id] = v
                                     if next.values.contains(true) { store.settings.enabled = next }
                                 }), label: id.label)
+                                // The last routine left on cannot be switched off.
+                                .opacity(on && store.enabledIDs.count == 1 ? 0.35 : 1)
+                                .allowsHitTesting(!(on && store.enabledIDs.count == 1))
                         }
                     }
                 }
@@ -122,7 +126,7 @@ private struct RoutineSettings: View {
 
                     if id == .routine { habits }
 
-                    if id.usesHealth {
+                    if id.usesHealth && HealthService.isAvailable {
                         row(icon: Glyph.sync, iconColor: Theme.muted, label: "Apple Health") {
                             GlassSwitch(isOn: Binding(get: { store.settings.healthOn(id) }, set: { store.settings.health[id] = $0 }), label: "Apple Health")
                         }
@@ -143,10 +147,11 @@ private struct RoutineSettings: View {
                             } label: {
                                 Text("Notifications are off. Turn them on in Settings.")
                                     .bodyStyle(Theme.muted).multilineTextAlignment(.leading)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .padding(.top, 16)
+                            .padding(.top, 6)
                         }
                     }
                 }
@@ -210,7 +215,6 @@ private struct RoutineSettings: View {
         case .workout: store.settings.goals.workoutMinutes = Int(c)
         case .routine: break
         }
-        Haptics.tick()
     }
 
     private var goalText: (String, String) {
@@ -318,8 +322,8 @@ private struct RoutineSettings: View {
             }
             if times.count < 6 {
                 RoundButton(icon: Glyph.plus, size: 44, iconSize: 20, color: Theme.soft, label: "Add reminder time") {
+                    // Nothing is saved (or scheduled) until Done.
                     let t = times.last.map { min(1439, $0 + 120) } ?? 540
-                    store.settings.times[id] = times + [t]
                     picking = times.count; original = nil; pickValue = t; sheet = true
                 }
             }
@@ -329,20 +333,13 @@ private struct RoutineSettings: View {
     private func donePick() {
         guard let i = picking else { sheet = false; return }
         var times = store.settings.times[id] ?? []
-        if i < times.count { times[i] = pickValue }
+        if i < times.count { times[i] = pickValue } else { times.append(pickValue) }
         store.settings.times[id] = Array(Set(times)).sorted()
         Haptics.success()
         picking = nil; sheet = false
     }
 
     private func cancelPick() {
-        guard let i = picking else { return }
-        if original == nil {
-            var times = store.settings.times[id] ?? []
-            if i < times.count { times.remove(at: i) }
-            store.settings.times[id] = times
-            if times.isEmpty { store.settings.remind[id] = false }
-        }
         picking = nil
     }
 
@@ -352,7 +349,6 @@ private struct RoutineSettings: View {
         if i < times.count { times.remove(at: i) }
         store.settings.times[id] = times
         if times.isEmpty { store.settings.remind[id] = false }
-        Haptics.tap()
         picking = nil; sheet = false
     }
 

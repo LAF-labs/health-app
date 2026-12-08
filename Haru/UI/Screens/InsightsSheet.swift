@@ -70,11 +70,11 @@ struct InsightsSheet: View {
                                 if w < -60 || v.predictedEndTranslation.width < -200 { next = min(ids.count - 1, idx + 1) }
                                 else if w > 60 || v.predictedEndTranslation.width > 200 { next = max(0, idx - 1) }
                                 if next != idx { Haptics.tick() }
-                                withAnimation(Theme.ease) { active = ids[next]; dx = 0 }
-                            } else if v.translation.height > 90 {
+                                withAnimation(Theme.ease) { active = ids[next]; dx = 0; dy = 0 }
+                            } else if v.translation.height > 90 || v.predictedEndTranslation.height > 240 {
                                 close()
                             } else {
-                                withAnimation(Theme.ease) { dy = 0 }
+                                withAnimation(Theme.ease) { dx = 0; dy = 0 }
                             }
                         })
                 }
@@ -101,6 +101,7 @@ struct InsightsSheet: View {
     private func close() {
         Haptics.soft(0.5)
         isPresented = false
+        dx = 0
         dy = 0
     }
 }

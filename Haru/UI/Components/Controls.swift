@@ -114,6 +114,8 @@ struct GlassSwitch: View {
                     .padding(3)
             }
             .frame(width: 51, height: 31)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
