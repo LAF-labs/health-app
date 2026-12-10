@@ -21,7 +21,7 @@ jobs:
       # is set on the app and test targets (not here, where it would clash with the package build).
       XCODE_FLAGS: CODE_SIGNING_ALLOWED=NO
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Select Xcode
         run: scripts/select-xcode.sh
@@ -49,7 +49,7 @@ jobs:
 
       - name: Keep screenshots and results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: test-results
           path: build/*.xcresult

@@ -52,9 +52,11 @@ final class HealthService {
             let name = type.identifier
             let q = HKObserverQuery(sampleType: type, predicate: nil) { [weak self] _, completion, error in
                 if let error { Log.health.error("observer for \(name) failed: \(error)") }
+                // HealthKit allows the completion handler on any thread; it is just not marked Sendable.
+                let done = UncheckedSendable(completion)
                 Task { @MainActor in
                     await self?.refresh(days: 3)
-                    completion()
+                    done.value()
                 }
             }
             hk.execute(q)
@@ -312,4 +314,10 @@ final class HealthService {
             if !ok { Log.health.error("deleting adjusted sleep failed: \(String(describing: error))") }
         }
     }
+}
+
+/// Carries a value Apple documents as thread-safe but has not marked Sendable.
+private struct UncheckedSendable<Value>: @unchecked Sendable {
+    let value: Value
+    init(_ value: Value) { self.value = value }
 }
