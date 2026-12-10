@@ -1,4 +1,5 @@
 import SwiftUI
+import HaruCore
 
 /// Month summary: one achievement ring per day, routine filter rows below,
 /// swipe sideways for other months, tap a day for its details.
@@ -69,7 +70,7 @@ struct CalendarScreen: View {
 
     private func content(month: Date, ids: [RoutineID]) -> some View {
         let shown = filter.map { [$0] } ?? ids
-        let hue = filter?.hue ?? Color(hex: 0xDCE8FF)
+        let hue = filter?.hue ?? Theme.allRoutines
         let days = (cal.range(of: .day, in: .month, for: month)?.count ?? 30)
         let firstCol = (cal.component(.weekday, from: month) + 5) % 7      // Monday first
         let perfect = (1...days).filter { d in
@@ -126,8 +127,8 @@ struct CalendarScreen: View {
             Haptics.soft(0.5)
         } label: {
             ZStack {
-                Circle().fill(selected ? Color(hex: 0xDCE8FF, alpha: 0x24) : full ? hue.opacity(0.18) : .clear)
-                Circle().stroke(past ? Color(hex: 0xB7CCFF, alpha: 0x1C) : .clear, lineWidth: 3)
+                Circle().fill(selected ? Theme.selectedDay : full ? hue.opacity(0.18) : .clear)
+                Circle().stroke(past ? Theme.ringTrack : .clear, lineWidth: 3)
                 Circle().trim(from: 0, to: frac)
                     .stroke(hue, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                     .rotationEffect(.degrees(-90))
@@ -155,9 +156,9 @@ struct CalendarScreen: View {
         let start = firstDay > month ? cal.component(.day, from: firstDay) : 1
         let last = max(0, end - start + 1)
         var full = 0
-        for d in start...max(start, end) where d <= end && store.level(id, day(month, d)) == 2 { full += 1 }
+        for d in start...max(start, end) where d <= end && store.level(id, day(month, d)) == .met { full += 1 }
         // The bar shows the same thing as the number: days the goal was met, since the first day.
-        let pct = last > 0 ? Double(full) / Double(last) : 0
+        let pct = Stats.fraction(met: full, of: last)
         let on = filter == id
         return Button {
             Haptics.tick()
@@ -173,7 +174,7 @@ struct CalendarScreen: View {
                     }
                     GeometryReader { g in
                         ZStack(alignment: .leading) {
-                            Capsule().fill(Color(hex: 0xB7CCFF, alpha: 0x14))
+                            Capsule().fill(Theme.track)
                             Capsule().fill(id.hue).frame(width: g.size.width * pct)
                                 .shadow(color: id.hue.opacity(0.4), radius: 5)
                         }
@@ -196,14 +197,10 @@ struct CalendarScreen: View {
     /// The first day with anything in it, hand-logged or from Apple Health. Days before it are
     /// before the person started, so they get no empty "missed" ring and are not counted.
     private var firstDay: Date {
-        let logged = store.logs.compactMap { k, l -> String? in
-            (l.water.isEmpty && l.runs.isEmpty && l.workoutMinutes == 0 && l.habitsDone.isEmpty && l.sleep == nil) ? nil : k
-        }
-        let measured = store.health.compactMap { k, h -> String? in
-            (h.steps > 0 || h.sleepMinutes > 0 || h.runKm > 0 || h.workoutMinutes > 0) ? k : nil
-        }
-        guard let first = (logged + measured).min(), let day = DayKey.date(first) else { return store.today }
-        return min(day, store.today)
+        let logged = store.logs.compactMap { k, l in l.isEmpty ? nil : k }
+        let measured = store.health.compactMap { k, h in h.hasData ? k : nil }
+        guard let first = (logged + measured).min() else { return store.today }
+        return min(first.start(), store.today)
     }
 
     /// How far back months go: to the first month with anything in it, so a new person
@@ -250,7 +247,7 @@ struct DayDetail: View {
 
     var body: some View {
         let isToday = day == store.today
-        let met = ids.filter { store.level($0, day) == 2 }.count
+        let met = ids.filter { store.level($0, day) == .met }.count
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 Text((isToday ? "Today" : day.formatted(.dateTime.weekday(.abbreviated))) + " · " + day.formatted(.dateTime.month(.abbreviated).day()))
@@ -265,9 +262,9 @@ struct DayDetail: View {
                     HStack(spacing: 14) {
                         Icon(d: id.icon, size: 24, color: id.hue, width: 1.7)
                         Text(id.label).bodyStyle().frame(maxWidth: .infinity, alignment: .leading)
-                        Text(value(id)).bodyStyle(lv == 2 ? Theme.text : Theme.muted).monospacedDigit()
+                        Text(value(id)).bodyStyle(lv == .met ? Theme.text : Theme.muted).monospacedDigit()
                         ZStack(alignment: .leading) {
-                            Capsule().fill(Color(hex: 0xB7CCFF, alpha: 0x14))
+                            Capsule().fill(Theme.track)
                             Capsule().fill(id.hue).frame(width: 44 * store.progress(id, day))
                         }
                         .frame(width: 44, height: 6)

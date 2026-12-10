@@ -1,4 +1,5 @@
 import SwiftUI
+import HaruCore
 
 struct RunScreen: View {
     @Environment(AppStore.self) private var store
@@ -80,7 +81,7 @@ struct RunScreen: View {
 
     private func save() {
         let before = store.runKm(store.today), goal = store.settings.goals.runKm
-        let run = store.addRun(km: addKm, seconds: Double(addMin * 60), at: .now)
+        let run = store.addRun(km: addKm, seconds: Double(addMin * 60), at: store.clock.now)
         sheet = false
         let reached = before < goal && before + addKm >= goal
         toast = ToastItem(text: reached ? "Daily goal reached" : "\(Format.km(addKm)) km added") { [store] in store.removeRun(run) }
@@ -124,16 +125,16 @@ struct RouteView: View {
             let full = Path { p in p.addLines(Self.points) }
             let frac = max(0, min(1, shown))
             ZStack {
-                Ellipse().fill(Color(hex: 0x1A8FB0)).frame(width: 220, height: 180).blur(radius: 60).opacity(0.16)
+                Ellipse().fill(Theme.runBloom).frame(width: 220, height: 180).blur(radius: 60).opacity(0.16)
                     .position(x: 177, y: 170)
-                full.stroke(Color(hex: 0xB7CCFF, alpha: 0x1C), style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+                full.stroke(Theme.ringTrack, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
                 full.trim(from: 0, to: frac)
                     .stroke(RoutineID.run.hue, style: StrokeStyle(lineWidth: 12, lineCap: .round, lineJoin: .round))
                     .opacity(0.22).blur(radius: 7)
                 full.trim(from: 0, to: frac)
-                    .stroke(Color(hex: 0xD2F5FB), style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+                    .stroke(Theme.route, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
                 Circle().fill(Theme.bg).frame(width: 12, height: 12)
-                    .overlay(Circle().strokeBorder(Color(hex: 0xD2F5FB), lineWidth: 2))
+                    .overlay(Circle().strokeBorder(Theme.route, lineWidth: 2))
                     .position(Self.points[0])
                 Circle().fill(Color.white).frame(width: 16, height: 16)
                     .overlay(Circle().stroke(RoutineID.run.hue.opacity(0.25), lineWidth: 4).padding(-2))
@@ -154,7 +155,8 @@ struct RouteView: View {
 struct RouteHead: ViewModifier, Animatable {
     var path: Path
     var progress: Double
-    var animatableData: Double {
+    // Animatable is not main-actor isolated; progress is a plain Double, safe from any thread.
+    nonisolated var animatableData: Double {
         get { progress }
         set { progress = newValue }
     }

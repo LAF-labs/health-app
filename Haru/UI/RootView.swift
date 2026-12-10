@@ -1,4 +1,5 @@
 import SwiftUI
+import HaruCore
 
 struct RootView: View {
     @Environment(AppStore.self) private var store
@@ -90,7 +91,7 @@ struct RootView: View {
         }
         .preferredColorScheme(.dark)
         .statusBarHidden(false)
-        .onChange(of: store.settings.enabled, initial: true) { _, _ in
+        .onChange(of: store.settings.enabledIDs, initial: true) { _, _ in
             // Also at launch: with Water turned off, the first page must not stay on Water.
             if !store.enabledIDs.contains(active) { active = store.enabledIDs.first ?? .water }
         }

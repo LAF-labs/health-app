@@ -1,4 +1,5 @@
 import SwiftUI
+import HaruCore
 
 /// The curved routine wheel. Resting, it is a hair-thin arc with one colored dot per routine.
 /// Touching it swells it open like a volume slider: slide to switch, and tap the current
@@ -26,7 +27,7 @@ struct Wheel: View {
             let L = layout(W: W, n: ids.count, ai: ai)
             ZStack(alignment: .topLeading) {
                 arcPath(W: W)
-                    .stroke(Color(hex: 0xC9D8FF, alpha: 0x2B), style: StrokeStyle(lineWidth: open ? 68 : 15.5, lineCap: .round))
+                    .stroke(Theme.wheelTrack, style: StrokeStyle(lineWidth: open ? 68 : 15.5, lineCap: .round))
                 arcPath(W: W)
                     .stroke(Theme.control, style: StrokeStyle(lineWidth: open ? 66.5 : 14, lineCap: .round))
                     .shadow(color: .black.opacity(0.25), radius: 10, y: 10)
@@ -48,7 +49,7 @@ struct Wheel: View {
                 // Open state: thumb + icons
                 let t = L[ai]
                 RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .fill(Color(hex: 0x293244))
+                    .fill(Theme.wheelDot)
                     .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(Color.white.opacity(0.11), lineWidth: 1).mask(LinearGradient(colors: [.white, .clear], startPoint: .top, endPoint: .center)))
                     .shadow(color: .black.opacity(0.19), radius: 2.5, y: 1)
                     .frame(width: t.w, height: 56)

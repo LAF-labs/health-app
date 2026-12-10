@@ -1,4 +1,5 @@
 import SwiftUI
+import HaruCore
 
 struct WalkScreen: View {
     @Environment(AppStore.self) private var store
@@ -21,7 +22,7 @@ struct WalkScreen: View {
         GeometryReader { geo in
             let s = min(geo.size.width / 354, geo.size.height / 340)
             ZStack(alignment: .topLeading) {
-                Ellipse().fill(Color(hex: 0x2F9F7A)).frame(width: 200 * s, height: 220 * s).blur(radius: 70 * s).opacity(0.14)
+                Ellipse().fill(Theme.walkBloom).frame(width: 200 * s, height: 220 * s).blur(radius: 70 * s).opacity(0.14)
                     .position(x: 177 * s, y: 170 * s)
                 ForEach(0..<8, id: \.self) { i in
                     let side: Double = i % 2 == 1 ? 1 : -1
@@ -29,9 +30,9 @@ struct WalkScreen: View {
                     let k = max(0, min(1, lit - Double(i)))
                     let rot = atan2(cos(Double(i) * 0.62) * 46 * 0.62, 38) * 180 / .pi + side * 7
                     Footprint()
-                        .fill(k > 0 ? Color(hex: 0xB5F0D6) : Color(hex: 0xB7CCFF))
+                        .fill(k > 0 ? Theme.stepLit : Theme.stepDim)
                         .frame(width: 26 * s, height: 37 * s)
-                        .shadow(color: k > 0 ? Color(hex: 0x5FD3A3, alpha: 0xAA) : .clear, radius: (4 + 8 * k) * s / 2)
+                        .shadow(color: k > 0 ? Theme.stepGlow : .clear, radius: (4 + 8 * k) * s / 2)
                         .opacity(k > 0 ? 0.35 + 0.65 * k : 0.1)
                         .rotationEffect(.degrees(rot))
                         .scaleEffect(bump == i ? 1.18 : 1)

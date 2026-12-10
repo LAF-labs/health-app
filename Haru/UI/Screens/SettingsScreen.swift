@@ -1,4 +1,5 @@
 import SwiftUI
+import HaruCore
 import UserNotifications
 
 /// Full-screen settings: list of routines with on/off → per-routine detail.
@@ -10,7 +11,7 @@ struct SettingsScreen: View {
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
-            RadialGradient(colors: [Color(hex: 0x14223D, alpha: 0x66), .clear], center: UnitPoint(x: 0.5, y: 0.3), startRadius: 0, endRadius: 320)
+            RadialGradient(colors: [Theme.settingsBloom, .clear], center: UnitPoint(x: 0.5, y: 0.3), startRadius: 0, endRadius: 320)
                 .scaleEffect(x: 1.6, y: 1).ignoresSafeArea().allowsHitTesting(false)
 
             list
@@ -19,7 +20,7 @@ struct SettingsScreen: View {
                 .allowsHitTesting(selected == nil)
 
             if let id = selected {
-                RoutineSettings(id: id, back: { withAnimation(Theme.ease) { selected = nil } })
+                RoutineDetail(id: id, back: { withAnimation(Theme.ease) { selected = nil } })
                     .transition(.move(edge: .trailing))
             }
         }
@@ -65,9 +66,9 @@ struct SettingsScreen: View {
                             GlassSwitch(isOn: Binding(
                                 get: { on },
                                 set: { v in
-                                    var next = store.settings.enabled
-                                    next[id] = v
-                                    if next.values.contains(true) { store.settings.enabled = next }
+                                    var next = store.settings
+                                    next[id].isOn = v
+                                    if !next.enabledIDs.isEmpty { store.settings = next }
                                     else { UIAccessibility.post(notification: .announcement, argument: "At least one routine stays on") }
                                 }), label: id.label)
                                 // The last routine left on cannot be switched off.
@@ -98,7 +99,7 @@ struct SettingsScreen: View {
 
 // MARK: Detail
 
-private struct RoutineSettings: View {
+private struct RoutineDetail: View {
     @Environment(AppStore.self) private var store
     let id: RoutineID
     var back: () -> Void
@@ -129,18 +130,18 @@ private struct RoutineSettings: View {
 
                     if id.usesHealth && HealthService.isAvailable {
                         row(icon: Glyph.sync, iconColor: Theme.muted, label: "Apple Health") {
-                            GlassSwitch(isOn: Binding(get: { store.settings.healthOn(id) }, set: { store.settings.health[id] = $0 }), label: "Apple Health")
+                            GlassSwitch(isOn: Binding(get: { store.settings.healthOn(id) }, set: { store.settings[id].useHealth = $0 }), label: "Apple Health")
                         }
                     }
 
                     row(icon: Glyph.bell, iconColor: Theme.muted, label: "Reminders") {
-                        GlassSwitch(isOn: Binding(get: { store.settings.remind[id] ?? false }, set: { on in
-                            if on && (store.settings.times[id] ?? []).isEmpty { store.settings.times[id] = [540] }
-                            store.settings.remind[id] = on
+                        GlassSwitch(isOn: Binding(get: { store.settings[id].remind }, set: { on in
+                            if on && store.settings[id].times.isEmpty { store.settings[id].times = [540] }
+                            store.settings[id].remind = on
                             if on { Reminders.mayAsk = true }
                         }), label: "Reminders")
                     }
-                    if store.settings.remind[id] ?? false {
+                    if store.settings[id].remind {
                         timeChips.padding(.top, 4)
                         if notificationsOff {
                             Button {
@@ -273,7 +274,7 @@ private struct RoutineSettings: View {
         VStack(spacing: 0) {
             ForEach(store.settings.habits) { h in
                 HStack(spacing: 14) {
-                    Circle().strokeBorder(Color(hex: 0xC3D6FF, alpha: 0x59), lineWidth: 1.5).frame(width: 18, height: 18).frame(width: 24)
+                    Circle().strokeBorder(Theme.checkRing, lineWidth: 1.5).frame(width: 18, height: 18).frame(width: 24)
                     Text(h.name).bodyStyle().lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
                     RoundButton(icon: Glyph.minus, color: Theme.soft, label: "Remove \(h.name)") {
                         withAnimation(Theme.ease) { store.settings.habits.removeAll { $0.id == h.id } }
@@ -317,7 +318,7 @@ private struct RoutineSettings: View {
     // MARK: Reminders
 
     private var timeChips: some View {
-        let times = store.settings.times[id] ?? []
+        let times = store.settings[id].times
         return FlowLayout(spacing: 8) {
             ForEach(times.indices, id: \.self) { i in
                 let t = times[i], on = picking == i
@@ -350,9 +351,9 @@ private struct RoutineSettings: View {
 
     private func donePick() {
         guard let i = picking else { sheet = false; return }
-        var times = store.settings.times[id] ?? []
+        var times = store.settings[id].times
         if i < times.count { times[i] = pickValue } else { times.append(pickValue) }
-        store.settings.times[id] = Array(Set(times)).sorted()
+        store.settings[id].times = Array(Set(times)).sorted()
         Haptics.success()
         picking = nil; sheet = false
     }
@@ -363,10 +364,10 @@ private struct RoutineSettings: View {
 
     private func removePick() {
         guard let i = picking else { return }
-        var times = store.settings.times[id] ?? []
+        var times = store.settings[id].times
         if i < times.count { times.remove(at: i) }
-        store.settings.times[id] = times
-        if times.isEmpty { store.settings.remind[id] = false }
+        store.settings[id].times = times
+        if times.isEmpty { store.settings[id].remind = false }
         picking = nil; sheet = false
     }
 

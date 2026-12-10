@@ -47,7 +47,7 @@ struct TimeWheel: View {
 
     /// The 24-hour hour after the hour drum moves to `idx` (0 = "1" … 11 = "12").
     /// Like the system picker, rolling past 11 ↔ 12 flips AM and PM, so 11 PM → 12 → 1 is 1 AM.
-    static func hour(from h24: Int, toIndex idx: Int) -> Int {
+    nonisolated static func hour(from h24: Int, toIndex idx: Int) -> Int {
         let old = (h24 % 12 + 11) % 12
         var pm = h24 >= 12
         let forward = (idx - old + 12) % 12

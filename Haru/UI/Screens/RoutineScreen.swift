@@ -1,4 +1,5 @@
 import SwiftUI
+import HaruCore
 
 struct RoutineScreen: View {
     @Environment(AppStore.self) private var store
@@ -64,9 +65,9 @@ struct RoutineScreen: View {
                     } label: {
                         HStack(spacing: 14) {
                             ZStack {
-                                Circle().fill(on ? Color(hex: 0xEEF4FF) : .clear)
-                                    .shadow(color: on ? Color(hex: 0xD5E5FF, alpha: 0x66) : .clear, radius: 4)
-                                if !on { Circle().strokeBorder(Color(hex: 0xC3D6FF, alpha: 0x59), lineWidth: 1.5) }
+                                Circle().fill(on ? Theme.checkFill : .clear)
+                                    .shadow(color: on ? Theme.checkGlow : .clear, radius: 4)
+                                if !on { Circle().strokeBorder(Theme.checkRing, lineWidth: 1.5) }
                                 Icon(d: Glyph.checkBold, size: 17, color: Theme.inkOnLight, width: 2.2).opacity(on ? 1 : 0)
                             }
                             .frame(width: 28, height: 28)
@@ -101,7 +102,7 @@ struct RoutineScreen: View {
     private func remove(_ h: Habit) {
         guard let i = store.settings.habits.firstIndex(where: { $0.id == h.id }) else { return }
         Haptics.tap()
-        withAnimation(Theme.ease) { store.settings.habits.remove(at: i) }
+        withAnimation(Theme.ease) { _ = store.settings.habits.remove(at: i) }
         toast = ToastItem(text: "Routine deleted") { [store] in
             guard !store.settings.habits.contains(where: { $0.id == h.id }),
                   store.settings.habits.count < AppSettings.maxHabits else { return }
@@ -136,7 +137,7 @@ struct RoutineScreen: View {
         let cal = Calendar.current
         var best = 0
         for h in store.settings.habits {
-            let days = store.logs.filter { $0.value.habitsDone.contains(h.id) }.keys.compactMap { DayKey.date($0) }.sorted()
+            let days = store.logs.filter { $0.value.habitsDone.contains(h.id) }.keys.map { $0.start() }.sorted()
             var run = 0
             var prev: Date? = nil
             for d in days {

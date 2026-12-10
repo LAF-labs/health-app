@@ -1,4 +1,5 @@
 import SwiftUI
+import HaruCore
 
 struct SleepScreen: View {
     @Environment(AppStore.self) private var store
@@ -53,7 +54,7 @@ struct SleepScreen: View {
         let today = store.today
         // Wall-clock times, so a daylight-saving night is not off by an hour.
         var end = cal.at(minutes: wake, on: today)
-        if end > .now { end = .now }
+        if end > store.clock.now { end = store.clock.now }
         var start = cal.at(minutes: bed, on: today)
         if start >= end { start = cal.at(minutes: bed, on: cal.adding(.day, -1, to: today)) }
         let before = store.log(today).sleep

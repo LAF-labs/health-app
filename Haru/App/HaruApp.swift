@@ -1,4 +1,5 @@
 import SwiftUI
+import HaruCore
 import UserNotifications
 
 @main
@@ -10,16 +11,14 @@ struct HaruApp: App {
 
     init() {
         Fonts.register()
-        let args = ProcessInfo.processInfo.arguments
-        // Hosting unit tests: no saved state, Apple Health or reminders.
-        let hostingTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-        let store = AppStore(inMemory: hostingTests || args.contains("-uiTesting") || args.contains("-demoData"))
-        if ProcessInfo.processInfo.arguments.contains("-demoData") { DemoData.fill(store) }
+        let store = AppStore(inMemory: Launch.isolated, clock: Launch.clock)
+        if Launch.demoData { DemoData.fill(store) }
         _store = State(initialValue: store)
         _health = State(initialValue: HealthService(store: store))
         // Demo data stands in for Apple Health: keep refreshes and write-backs from replacing it.
-        if args.contains("-demoData") { store.healthService = nil }
-        if !args.contains("-demoData") && !hostingTests {
+        if Launch.isolated { store.healthService = nil }
+        if !Launch.isolated {
+            Diagnostics.shared.start()
             let resync = { [weak store] in
                 guard let store else { return }
                 Reminders.sync(store)
@@ -42,13 +41,12 @@ struct HaruApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(health: ProcessInfo.processInfo.arguments.contains("-demoData") ? nil : health)
+            RootView(health: Launch.isolated ? nil : health)
                 .environment(store)
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .task {
                     Haptics.prepare()
-                    if !ProcessInfo.processInfo.arguments.contains("-demoData")
-                        && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+                    if !Launch.isolated {
                         let launchedBefore = UserDefaults.standard.bool(forKey: "launchedBefore")
                         UserDefaults.standard.set(true, forKey: "launchedBefore")
                         await health.start()
@@ -59,19 +57,43 @@ struct HaruApp: App {
     }
 }
 
+/// How this launch was started: normally, hosting unit tests, for UI tests, or with demo data.
+enum Launch {
+    static let arguments = ProcessInfo.processInfo.arguments
+    static let hostingTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    static let uiTesting = arguments.contains("-uiTesting")
+    static let demoData = arguments.contains("-demoData")
+    /// No saved state, Apple Health, reminders or notification prompt.
+    static var isolated: Bool { hostingTests || uiTesting || demoData }
+
+    /// `-fixedDate 2026-03-14T09:41:00` (local time) pins the app clock for repeatable screens.
+    static var clock: AppClock {
+        guard let raw = UserDefaults.standard.string(forKey: "fixedDate") else { return .system }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+        guard let date = f.date(from: raw) else {
+            Log.diagnostics.error("ignoring -fixedDate \(raw): expected yyyy-MM-ddTHH:mm:ss")
+            return .system
+        }
+        return .starting(at: date)
+    }
+}
+
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
         return true
     }
 
-    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    // The notification center calls these off the main actor; only a Sendable routine id crosses over.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         if let raw = response.notification.request.content.userInfo["routine"] as? String, let id = RoutineID(rawValue: raw) {
             await MainActor.run { NotificationCenter.default.post(name: .openRoutine, object: id) }
         }
     }
 
-    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         [.banner, .sound]
     }
 }

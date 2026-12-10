@@ -1,21 +1,9 @@
 import SwiftUI
+import HaruCore
 
-enum RoutineID: String, CaseIterable, Codable, Identifiable, Hashable {
-    case water, sleep, walk, run, workout, routine
-
-    var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .water: "Water"
-        case .sleep: "Sleep"
-        case .walk: "Walking"
-        case .run: "Running"
-        case .workout: "Workout"
-        case .routine: "Routine"
-        }
-    }
-
+/// How each routine looks: its hue, the bloom behind its hero, and its icon.
+/// Kept out of HaruCore so the model never imports SwiftUI.
+extension RoutineID {
     var hue: Color {
         switch self {
         case .water: Color(hex: 0x7FA8FF)
@@ -48,7 +36,4 @@ enum RoutineID: String, CaseIterable, Codable, Identifiable, Hashable {
         case .routine: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM8.3 12.2l2.6 2.6 4.8-5.2"
         }
     }
-
-    /// Whether the data can come from Apple Health.
-    var usesHealth: Bool { [.sleep, .walk, .run, .workout].contains(self) }
 }

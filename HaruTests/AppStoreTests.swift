@@ -1,13 +1,24 @@
 import XCTest
+import HaruCore
 @testable import Haru
+
+/// A clock the test moves by hand.
+final class TestTime: @unchecked Sendable {
+    var now: Date
+    init(_ now: Date) { self.now = now }
+    var clock: AppClock { AppClock { [unowned self] in self.now } }
+}
 
 @MainActor
 final class AppStoreTests: XCTestCase {
     private var store: AppStore!
+    private var time: TestTime!
     private let cal = Calendar.current
 
     override func setUp() async throws {
-        store = AppStore(inMemory: true)
+        // 10:00 on a fixed day, so nothing depends on when the tests run.
+        time = TestTime(cal.date(from: DateComponents(year: 2026, month: 3, day: 14, hour: 10))!)
+        store = AppStore(inMemory: true, clock: time.clock)
     }
 
     private func day(_ offset: Int) -> Date { cal.date(byAdding: .day, value: offset, to: store.today)! }
@@ -25,14 +36,14 @@ final class AppStoreTests: XCTestCase {
 
     func testRemovingUnknownWaterIsHarmless() {
         store.addWater(250)
-        store.removeWater(WaterEntry(ml: 999, date: .now))
+        store.removeWater(WaterEntry(ml: 999, date: time.now))
         XCTAssertEqual(store.waterML(store.today), 250)
     }
 
     // MARK: Runs and workouts
 
     func testAddAndRemoveRun() {
-        let run = store.addRun(km: 5, seconds: 1800, at: .now)
+        let run = store.addRun(km: 5, seconds: 1800, at: time.now)
         XCTAssertEqual(store.runKm(store.today), 5, accuracy: 0.0001)
         XCTAssertEqual(store.runSeconds(store.today), 1800, accuracy: 0.0001)
         store.removeRun(run)
@@ -40,19 +51,42 @@ final class AppStoreTests: XCTestCase {
     }
 
     func testRunLoggedOnEarlierDayIsRemovedFromThatDay() {
-        let yesterday = cal.date(byAdding: .hour, value: -20, to: .now)!
+        let yesterday = cal.date(byAdding: .hour, value: -20, to: time.now)!
         let run = store.addRun(km: 3, seconds: 900, at: yesterday)
         XCTAssertEqual(store.runKm(yesterday), 3, accuracy: 0.0001)
         store.removeRun(run)
         XCTAssertEqual(store.runKm(yesterday), 0, accuracy: 0.0001)
     }
 
-    func testWorkoutUndoNeverGoesBelowZero() {
-        store.addWorkout(minutes: 30)
-        store.addWorkout(minutes: -30)
-        XCTAssertEqual(store.workoutMinutes(store.today), 0)
-        store.addWorkout(minutes: -45)
-        XCTAssertEqual(store.workoutMinutes(store.today), 0)
+    func testWorkoutUndoRemovesThatLogOnly() {
+        let a = store.addWorkout(minutes: 30)
+        let b = store.addWorkout(minutes: 15)
+        XCTAssertEqual(store.workoutMinutes(store.today), 45)
+        store.removeWorkout(a)
+        XCTAssertEqual(store.workoutMinutes(store.today), 15)
+        XCTAssertEqual(store.log(store.today).workouts.map(\.id), [b.id])
+        store.removeWorkout(a)
+        XCTAssertEqual(store.workoutMinutes(store.today), 15, "a second undo of the same log does nothing")
+    }
+
+    func testUndoAfterMidnightRemovesFromTheDayItWasLogged() {
+        time.now = cal.date(bySettingHour: 23, minute: 59, second: 0, of: time.now)!
+        let w = store.addWater(250)
+        let k = store.addWorkout(minutes: 30)
+        let before = store.today
+        time.now = time.now.addingTimeInterval(120)
+        store.refreshToday()
+        XCTAssertNotEqual(store.today, before, "the day rolled over")
+        store.removeWater(w)
+        store.removeWorkout(k)
+        XCTAssertEqual(store.waterML(before), 0)
+        XCTAssertEqual(store.workoutMinutes(before), 0)
+    }
+
+    func testLogsLandOnTheClocksDay() {
+        let entry = store.addWater(250)
+        XCTAssertEqual(entry.date, time.now)
+        XCTAssertEqual(Day(store.today), Day(time.now))
     }
 
     // MARK: Progress and levels
@@ -63,12 +97,12 @@ final class AppStoreTests: XCTestCase {
     }
 
     func testLevels() {
-        XCTAssertEqual(store.level(.water, store.today), 0)
+        XCTAssertEqual(store.level(.water, store.today), .none)
         store.addWater(100)
-        XCTAssertEqual(store.level(.water, store.today), 1)
+        XCTAssertEqual(store.level(.water, store.today), .some)
         store.addWater(store.settings.goals.waterML)
-        XCTAssertEqual(store.level(.water, store.today), 2)
-        XCTAssertEqual(store.level(.water, day(1)), -1, "future days have no level")
+        XCTAssertEqual(store.level(.water, store.today), .met)
+        XCTAssertEqual(store.level(.water, day(1)), .future, "future days have no level")
     }
 
     func testRoutineGoalUsesHabitCount() {
@@ -86,7 +120,7 @@ final class AppStoreTests: XCTestCase {
     }
 
     func testEnabledIDsIsNeverEmpty() {
-        for id in RoutineID.allCases { store.settings.enabled[id] = false }
+        for id in RoutineID.allCases { store.settings[id].isOn = false }
         XCTAssertEqual(store.enabledIDs, [.water])
     }
 
@@ -96,7 +130,7 @@ final class AppStoreTests: XCTestCase {
         let end = cal.date(bySettingHour: 7, minute: 0, second: 0, of: store.today)!
         let start = cal.date(byAdding: .minute, value: -450, to: end)!
         var h = HealthDay(); h.sleepMinutes = 300
-        store.setHealth([DayKey.of(store.today): h])
+        store.setHealth([Day(store.today): h])
         XCTAssertEqual(store.sleepMinutes(store.today), 300)
         store.setSleep(SleepWindow(start: start, end: end), for: store.today)
         XCTAssertEqual(store.sleepMinutes(store.today), 450, accuracy: 0.001)
@@ -105,8 +139,8 @@ final class AppStoreTests: XCTestCase {
 
     func testHealthSleepIgnoredWhenHealthOff() {
         var h = HealthDay(); h.sleepMinutes = 300
-        store.setHealth([DayKey.of(store.today): h])
-        store.settings.health[.sleep] = false
+        store.setHealth([Day(store.today): h])
+        store.settings[.sleep].useHealth = false
         XCTAssertEqual(store.sleepMinutes(store.today), 0)
     }
 
@@ -115,12 +149,7 @@ final class AppStoreTests: XCTestCase {
         XCTAssertEqual(SleepWindow(start: now, end: now.addingTimeInterval(-60)).minutes, 0)
     }
 
-    // MARK: Day keys and night bounds
-
-    func testDayKeyFormat() {
-        let d = cal.date(from: DateComponents(year: 2026, month: 3, day: 7, hour: 23, minute: 59))!
-        XCTAssertEqual(DayKey.of(d), "2026-03-07")
-    }
+    // MARK: Night bounds
 
     func testNightBoundsRunFrom6PMTo6PM() {
         let morning = cal.date(from: DateComponents(year: 2026, month: 3, day: 7, hour: 7))!
@@ -134,51 +163,7 @@ final class AppStoreTests: XCTestCase {
         }
     }
 
-    // MARK: Saved state
-
-    func testStateRoundTrips() throws {
-        var state = PersistedState()
-        state.settings.goals.waterML = 2500
-        state.settings.enabled[.run] = false
-        var log = DayLog(); log.water = [WaterEntry(ml: 300, date: Date(timeIntervalSince1970: 1_000_000))]
-        state.logs["2026-03-07"] = log
-        let back = try JSONDecoder().decode(PersistedState.self, from: JSONEncoder().encode(state))
-        XCTAssertEqual(back.settings, state.settings)
-        XCTAssertEqual(back.logs, state.logs)
-    }
-
-    func testOldStateMissingFieldsKeepsDefaults() throws {
-        let json = #"{"settings":{"goals":{"waterML":3000}},"logs":{"2026-03-07":{"workoutMinutes":20}}}"#
-        let s = try JSONDecoder().decode(PersistedState.self, from: Data(json.utf8))
-        XCTAssertEqual(s.settings.goals.waterML, 3000)
-        XCTAssertEqual(s.settings.goals.steps, Goals().steps)
-        XCTAssertEqual(s.settings.waterAmount, AppSettings().waterAmount)
-        XCTAssertEqual(s.settings.habits.count, AppSettings().habits.count)
-        XCTAssertEqual(s.logs["2026-03-07"]?.workoutMinutes, 20)
-        XCTAssertEqual(s.logs["2026-03-07"]?.water, [])
-        XCTAssertEqual(s.health, [:])
-    }
-
-    func testBadFieldFallsBackInsteadOfLosingEverything() throws {
-        let json = #"{"settings":{"waterAmount":"lots","goals":{"steps":"many","waterML":1800}},"logs":{}}"#
-        let s = try JSONDecoder().decode(PersistedState.self, from: Data(json.utf8))
-        XCTAssertEqual(s.settings.waterAmount, AppSettings().waterAmount)
-        XCTAssertEqual(s.settings.goals.steps, Goals().steps)
-        XCTAssertEqual(s.settings.goals.waterML, 1800)
-    }
-
-    func testEmptyObjectDecodesToDefaults() throws {
-        let s = try JSONDecoder().decode(PersistedState.self, from: Data("{}".utf8))
-        XCTAssertEqual(s.settings, AppSettings(habits: s.settings.habits))
-        XCTAssertTrue(s.logs.isEmpty)
-    }
-
-    func testHabitLimitIsShared() {
-        XCTAssertEqual(AppSettings.maxHabits, 8)
-    }
-
     func testRemovedHabitNoLongerCountsAsDone() {
-        let store = AppStore(inMemory: true)
         let h = store.settings.habits[0]
         store.toggleHabit(h, on: store.today)
         XCTAssertEqual(store.habitsDone(store.today), 1)
@@ -187,9 +172,8 @@ final class AppStoreTests: XCTestCase {
     }
 
     func testNoHabitsMeansNoProgressNotDivideByZero() {
-        let store = AppStore(inMemory: true)
         store.settings.habits = []
         XCTAssertEqual(store.progress(.routine, store.today), 0)
-        XCTAssertEqual(store.level(.routine, store.today), 0)
+        XCTAssertEqual(store.level(.routine, store.today), .none)
     }
 }
