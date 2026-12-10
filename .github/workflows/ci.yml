@@ -17,8 +17,9 @@ jobs:
     timeout-minutes: 45
     env:
       DESTINATION: platform=iOS Simulator,name=iPhone 17 Pro,OS=latest
-      # Simulator builds need no signing; warnings fail the build.
-      XCODE_FLAGS: CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
+      # Simulator builds need no signing. Warnings fail the build: SWIFT_TREAT_WARNINGS_AS_ERRORS
+      # is set on the app and test targets (not here, where it would clash with the package build).
+      XCODE_FLAGS: CODE_SIGNING_ALLOWED=NO
     steps:
       - uses: actions/checkout@v4
 
