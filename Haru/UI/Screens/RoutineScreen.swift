@@ -65,9 +65,9 @@ struct RoutineScreen: View {
                     } label: {
                         HStack(spacing: 14) {
                             ZStack {
-                                Circle().fill(on ? Color(hex: 0xEEF4FF) : .clear)
-                                    .shadow(color: on ? Color(hex: 0xD5E5FF, alpha: 0x66) : .clear, radius: 4)
-                                if !on { Circle().strokeBorder(Color(hex: 0xC3D6FF, alpha: 0x59), lineWidth: 1.5) }
+                                Circle().fill(on ? Theme.checkFill : .clear)
+                                    .shadow(color: on ? Theme.checkGlow : .clear, radius: 4)
+                                if !on { Circle().strokeBorder(Theme.checkRing, lineWidth: 1.5) }
                                 Icon(d: Glyph.checkBold, size: 17, color: Theme.inkOnLight, width: 2.2).opacity(on ? 1 : 0)
                             }
                             .frame(width: 28, height: 28)

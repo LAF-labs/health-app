@@ -13,8 +13,12 @@ enum Theme {
     static let inkOnLight = Color(hex: 0x0B1730)
     static let switchOn = Color(hex: 0x748ECF)
 
-    /// Screen side margin used everywhere (24pt), stat row uses 32pt.
+    /// Screen side margin used everywhere (24pt).
     static let margin: CGFloat = 24
+    /// The stat row above each hero sits a little further in, as in the design canvas.
+    static let statMargin: CGFloat = 32
+    /// Floating sheets keep this gap to the screen edges.
+    static let sheetInset: CGFloat = 10
 
     /// Light primary button gradient ("Add water").
     static let primary = LinearGradient(
@@ -27,6 +31,67 @@ enum Theme {
     static let glass = LinearGradient(
         colors: [Color(hex: 0xC1D0FF, alpha: 0x16), Color(hex: 0xC1D0FF, alpha: 0x06)],
         startPoint: .topLeading, endPoint: .bottomTrailing)
+
+    // MARK: Component colors (values from the design canvas; the lint allows Color(hex:) only here)
+
+    // Controls
+    static let primaryGlowNear = Color(hex: 0x8BADFF)
+    static let primaryGlowFar = Color(hex: 0xA4BFFF)
+    static let glassRim = Color(hex: 0xC5D4FF, alpha: 0x12)
+    static let switchOff = Color(hex: 0xA4B6DA, alpha: 0x25)
+    static let switchRim = Color(hex: 0xDCE7FF, alpha: 0x22)
+    static let switchKnobShade = Color(hex: 0xD8E3FF)
+    static let scrim = Color(hex: 0x020409, alpha: 0xA6)
+    static let insightsScrim = Color(hex: 0x030713, alpha: 0x66)
+    static let sheetGlow = Color(hex: 0x182133, alpha: 0x80)
+    static let toast = Color(hex: 0x1C2C46)
+    static let undo = Color(hex: 0xA9C4FF)
+    static let wheelTrack = Color(hex: 0xC9D8FF, alpha: 0x2B)
+    static let wheelDot = Color(hex: 0x293244)
+
+    // Tracks, rings and checks
+    static let track = Color(hex: 0xB7CCFF, alpha: 0x14)
+    static let ringTrack = Color(hex: 0xB7CCFF, alpha: 0x1C)
+    static let chartColumn = Color(hex: 0xB7CCFF, alpha: 0x0F)
+    static let emptyDot = Color(hex: 0xB7CCFF, alpha: 0x40)
+    static let goalLine = Color(hex: 0xDCE8FF, alpha: 0x40)
+    static let selectedDay = Color(hex: 0xDCE8FF, alpha: 0x24)
+    static let allRoutines = Color(hex: 0xDCE8FF)
+    static let checkFill = Color(hex: 0xEEF4FF)
+    static let checkGlow = Color(hex: 0xD5E5FF, alpha: 0x66)
+    static let checkGlowSoft = Color(hex: 0xD5E5FF, alpha: 0x55)
+    static let checkRing = Color(hex: 0xC3D6FF, alpha: 0x59)
+    static let checkRingFaint = Color(hex: 0xC3D6FF, alpha: 0x47)
+
+    // Screens
+    static let settingsBloom = Color(hex: 0x14223D, alpha: 0x66)
+    static let waterBloom = Color(hex: 0x194CA6)
+    static let presetWaterOn = Color(hex: 0x95C5FF, alpha: 0x69)
+    static let presetWaterOff = Color(hex: 0x8BB1FF, alpha: 0x33)
+    static let presetOutline = Color(hex: 0xDCE8FF)
+    static let presetLineOn = Color(hex: 0xE5F3FF)
+    static let presetLineOff = Color(hex: 0xD6E6FF, alpha: 0x96)
+    static let presetTileOn = Color(hex: 0x151C2B)
+    static let presetGlow = Color(hex: 0x7FA8FF, alpha: 0x30)
+    static let presetRim = Color(hex: 0x7FA8FF, alpha: 0x3D)
+    static let walkBloom = Color(hex: 0x2F9F7A)
+    static let stepLit = Color(hex: 0xB5F0D6)
+    static let stepDim = Color(hex: 0xB7CCFF)
+    static let stepGlow = Color(hex: 0x5FD3A3, alpha: 0xAA)
+    static let runBloom = Color(hex: 0x1A8FB0)
+    static let route = Color(hex: 0xD2F5FB)
+    static let heartRing = Color(hex: 0xFF8F9C, alpha: 0x40)
+    static let heartGlow = Color(hex: 0xE8485C, alpha: 0x66)
+
+    /// Insights bar fills, top to bottom.
+    enum Chart {
+        static let water = LinearGradient(colors: [Color(hex: 0xBCD2FF), Color(hex: 0x5F8EF2)], startPoint: .top, endPoint: .bottom)
+        static let sleep = LinearGradient(colors: [Color(hex: 0x5A50C4), Color(hex: 0xBDB4FF)], startPoint: .top, endPoint: .bottom)
+        static let walk = LinearGradient(colors: [Color(hex: 0xC9F5E2), Color(hex: 0x4FBF96)], startPoint: .top, endPoint: .bottom)
+        static let run = LinearGradient(colors: [Color(hex: 0xD2F5FB), Color(hex: 0x3FB4D0)], startPoint: .top, endPoint: .bottom)
+        /// The heart bubble's radial stops, light to dark.
+        static let heart = [Color(hex: 0xFFF1F1), Color(hex: 0xFFA3AB), Color(hex: 0xE8485C), Color(hex: 0x8A1A2C)]
+    }
 
     static let ease = Animation.timingCurve(0.22, 0.9, 0.25, 1, duration: 0.45)
 }

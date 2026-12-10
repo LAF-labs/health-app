@@ -15,8 +15,8 @@ struct PrimaryButton<Label: View>: View {
                 .frame(maxWidth: .infinity).frame(height: 56)
                 .background(Capsule().fill(Theme.primary))
                 .overlay(Capsule().strokeBorder(Color.white, lineWidth: 1).mask(LinearGradient(colors: [.white, .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.08))))
-                .shadow(color: Color(hex: 0x8BADFF).opacity(0.10), radius: 3.5, y: 2)
-                .shadow(color: Color(hex: 0xA4BFFF).opacity(0.22), radius: 7, y: 10)
+                .shadow(color: Theme.primaryGlowNear.opacity(0.10), radius: 3.5, y: 2)
+                .shadow(color: Theme.primaryGlowFar.opacity(0.22), radius: 7, y: 10)
         }
         .buttonStyle(PressStyle())
     }
@@ -72,7 +72,7 @@ struct GlassRim<S: InsettableShape>: View {
     var shape: S
     var body: some View {
         ZStack {
-            shape.strokeBorder(Color(hex: 0xC5D4FF, alpha: 0x12), lineWidth: 1)
+            shape.strokeBorder(Theme.glassRim, lineWidth: 1)
             TopHighlight(shape: shape, opacity: 0.08)
         }
         .allowsHitTesting(false)
@@ -112,9 +112,9 @@ struct GlassSwitch: View {
             if isOn != was { Haptics.tap() } else { Haptics.soft(0.4) }
         } label: {
             ZStack(alignment: isOn ? .trailing : .leading) {
-                Capsule().fill(isOn ? Theme.switchOn : Color(hex: 0xA4B6DA, alpha: 0x25))
-                    .overlay(Capsule().strokeBorder(Color(hex: 0xDCE7FF, alpha: 0x22), lineWidth: 1))
-                Circle().fill(LinearGradient(colors: [.white, Color(hex: 0xD8E3FF)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                Capsule().fill(isOn ? Theme.switchOn : Theme.switchOff)
+                    .overlay(Capsule().strokeBorder(Theme.switchRim, lineWidth: 1))
+                Circle().fill(LinearGradient(colors: [.white, Theme.switchKnobShade], startPoint: .topLeading, endPoint: .bottomTrailing))
                     .shadow(color: .black.opacity(0.27), radius: 2, y: 1)
                     .frame(width: 25, height: 25)
                     .padding(3)
@@ -143,7 +143,7 @@ struct FloatingSheet<Content: View>: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             if isPresented {
-                Color(hex: 0x020409, alpha: 0xA6)
+                Theme.scrim
                     .background(.ultraThinMaterial.opacity(0.35))
                     .ignoresSafeArea()
                     .transition(.opacity)
@@ -163,7 +163,7 @@ struct FloatingSheet<Content: View>: View {
                         RoundedRectangle(cornerRadius: 48, style: .continuous).fill(.ultraThinMaterial)
                         RoundedRectangle(cornerRadius: 48, style: .continuous).fill(Theme.sheet)
                         RoundedRectangle(cornerRadius: 48, style: .continuous)
-                            .fill(RadialGradient(colors: [Color(hex: 0x182133, alpha: 0x80), .clear], center: .top, startRadius: 0, endRadius: 260))
+                            .fill(RadialGradient(colors: [Theme.sheetGlow, .clear], center: .top, startRadius: 0, endRadius: 260))
                     }
                 )
                 .overlay(
@@ -173,8 +173,8 @@ struct FloatingSheet<Content: View>: View {
                     }
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 48, style: .continuous))
-                .padding(.horizontal, 10)
-                .padding(.bottom, 10)
+                .padding(.horizontal, Theme.sheetInset)
+                .padding(.bottom, Theme.sheetInset)
                 .offset(y: max(0, drag))
                 .gesture(DragGesture()
                     .updating($drag) { v, s, _ in s = v.translation.height }
@@ -229,7 +229,7 @@ struct Toast: View {
             if let undo {
                 Spacer(minLength: 8)
                 Button { Haptics.tap(); undo() } label: {
-                    Text("Undo").font(Fonts.body(16, .medium)).foregroundStyle(Color(hex: 0xA9C4FF))
+                    Text("Undo").font(Fonts.body(16, .medium)).foregroundStyle(Theme.undo)
                         .padding(.horizontal, 12).frame(minHeight: 48).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -237,7 +237,7 @@ struct Toast: View {
         }
         .padding(.leading, 18).padding(.trailing, undo == nil ? 18 : 6).padding(.vertical, undo == nil ? 14 : 4)
         .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color(hex: 0x1C2C46)))
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.toast))
         .overlay(TopHighlight(shape: RoundedRectangle(cornerRadius: 22, style: .continuous), opacity: 0.15))
         .shadow(color: .black.opacity(0.27), radius: 15, y: 4)
         .padding(.horizontal, Theme.margin)

@@ -1,0 +1,62 @@
+# Archives a release build by hand (Actions tab → Release → Run workflow). Never runs on its own.
+# Uploading to App Store Connect happens only when `upload` is ticked, and needs these secrets:
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (an App Store Connect API key with App Manager access).
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: Build number (must be higher than the last one uploaded)
+        required: true
+      upload:
+        description: Upload to App Store Connect (TestFlight)
+        type: boolean
+        default: false
+
+jobs:
+  archive:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: scripts/select-xcode.sh
+
+      - name: API key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          test -n "$ASC_KEY_P8" || { echo "::error::ASC_KEY_P8 secret is not set"; exit 1; }
+          mkdir -p ~/.appstoreconnect
+          printf '%s' "$ASC_KEY_P8" > ~/.appstoreconnect/key.p8
+
+      - name: Archive
+        run: |
+          set -o pipefail
+          xcodebuild archive -project Haru.xcodeproj -scheme Haru -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/Haru.xcarchive \
+            CURRENT_PROJECT_VERSION=${{ inputs.build_number }} \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/key.p8 \
+            -authenticationKeyID ${{ secrets.ASC_KEY_ID }} \
+            -authenticationKeyIssuerID ${{ secrets.ASC_ISSUER_ID }} | xcbeautify
+
+      - name: Export${{ inputs.upload && ' and upload' || '' }}
+        run: |
+          set -o pipefail
+          sed "s/__DESTINATION__/${{ inputs.upload && 'upload' || 'export' }}/" scripts/ExportOptions.plist > build/ExportOptions.plist
+          xcodebuild -exportArchive -archivePath build/Haru.xcarchive -exportPath build/export \
+            -exportOptionsPlist build/ExportOptions.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/key.p8 \
+            -authenticationKeyID ${{ secrets.ASC_KEY_ID }} \
+            -authenticationKeyIssuerID ${{ secrets.ASC_ISSUER_ID }} | xcbeautify
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Haru-${{ inputs.build_number }}
+          path: |
+            build/export
+            build/Haru.xcarchive/dSYMs

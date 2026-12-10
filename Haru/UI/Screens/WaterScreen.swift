@@ -28,7 +28,7 @@ struct WaterScreen: View {
                                         action: count > 0 ? { list = true } : nil),
                 hero: {
                     ZStack {
-                        Ellipse().fill(Color(hex: 0x194CA6)).frame(width: 200, height: 170).blur(radius: 55).opacity(0.18).offset(y: 82)
+                        Ellipse().fill(Theme.waterBloom).frame(width: 200, height: 170).blur(radius: 55).opacity(0.18).offset(y: 82)
                         WaterGlass(fill: Double(total) / Double(max(1, goal)))
                             .aspectRatio(1, contentMode: .fit)
                     }
@@ -79,22 +79,22 @@ struct WaterScreen: View {
         } label: {
             VStack(spacing: 8) {
                 ZStack {
-                    SVGPath(data: p.water, viewBox: 48).fill(sel ? Color(hex: 0x95C5FF, alpha: 0x69) : Color(hex: 0x8BB1FF, alpha: 0x33))
-                    SVGPath(data: p.outline, viewBox: 48).stroke(Color(hex: 0xDCE8FF), style: StrokeStyle(lineWidth: 1.25 * 42 / 48, lineCap: .round, lineJoin: .round))
-                    SVGPath(data: p.line, viewBox: 48).stroke(sel ? Color(hex: 0xE5F3FF) : Color(hex: 0xD6E6FF, alpha: 0x96), style: StrokeStyle(lineWidth: 42 / 48, lineCap: .round))
+                    SVGPath(data: p.water, viewBox: 48).fill(sel ? Theme.presetWaterOn : Theme.presetWaterOff)
+                    SVGPath(data: p.outline, viewBox: 48).stroke(Theme.presetOutline, style: StrokeStyle(lineWidth: 1.25 * 42 / 48, lineCap: .round, lineJoin: .round))
+                    SVGPath(data: p.line, viewBox: 48).stroke(sel ? Theme.presetLineOn : Theme.presetLineOff, style: StrokeStyle(lineWidth: 42 / 48, lineCap: .round))
                 }
                 .frame(width: 42, height: 42)
                 Text(Format.liters(p.ml)).bodyStyle()
             }
             .frame(maxWidth: .infinity).frame(height: 112)
             .background(
-                RoundedRectangle(cornerRadius: 28, style: .continuous).fill(sel ? Color(hex: 0x151C2B) : Theme.tile)
-                    .overlay(sel ? RadialGradient(colors: [Color(hex: 0x7FA8FF, alpha: 0x30), .clear], center: UnitPoint(x: 0.5, y: 0.38), startRadius: 0, endRadius: 60) : nil)
+                RoundedRectangle(cornerRadius: 28, style: .continuous).fill(sel ? Theme.presetTileOn : Theme.tile)
+                    .overlay(sel ? RadialGradient(colors: [Theme.presetGlow, .clear], center: UnitPoint(x: 0.5, y: 0.38), startRadius: 0, endRadius: 60) : nil)
                     .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
             )
             .overlay(
                 ZStack {
-                    if sel { RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Color(hex: 0x7FA8FF, alpha: 0x3D), lineWidth: 1) }
+                    if sel { RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Theme.presetRim, lineWidth: 1) }
                     TopHighlight(shape: RoundedRectangle(cornerRadius: 28, style: .continuous), opacity: sel ? 0.09 : 0.045)
                 }
             )

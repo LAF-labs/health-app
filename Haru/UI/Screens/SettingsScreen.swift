@@ -11,7 +11,7 @@ struct SettingsScreen: View {
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
-            RadialGradient(colors: [Color(hex: 0x14223D, alpha: 0x66), .clear], center: UnitPoint(x: 0.5, y: 0.3), startRadius: 0, endRadius: 320)
+            RadialGradient(colors: [Theme.settingsBloom, .clear], center: UnitPoint(x: 0.5, y: 0.3), startRadius: 0, endRadius: 320)
                 .scaleEffect(x: 1.6, y: 1).ignoresSafeArea().allowsHitTesting(false)
 
             list
@@ -274,7 +274,7 @@ private struct RoutineSettings: View {
         VStack(spacing: 0) {
             ForEach(store.settings.habits) { h in
                 HStack(spacing: 14) {
-                    Circle().strokeBorder(Color(hex: 0xC3D6FF, alpha: 0x59), lineWidth: 1.5).frame(width: 18, height: 18).frame(width: 24)
+                    Circle().strokeBorder(Theme.checkRing, lineWidth: 1.5).frame(width: 18, height: 18).frame(width: 24)
                     Text(h.name).bodyStyle().lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
                     RoundButton(icon: Glyph.minus, color: Theme.soft, label: "Remove \(h.name)") {
                         withAnimation(Theme.ease) { store.settings.habits.removeAll { $0.id == h.id } }

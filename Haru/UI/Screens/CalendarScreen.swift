@@ -70,7 +70,7 @@ struct CalendarScreen: View {
 
     private func content(month: Date, ids: [RoutineID]) -> some View {
         let shown = filter.map { [$0] } ?? ids
-        let hue = filter?.hue ?? Color(hex: 0xDCE8FF)
+        let hue = filter?.hue ?? Theme.allRoutines
         let days = (cal.range(of: .day, in: .month, for: month)?.count ?? 30)
         let firstCol = (cal.component(.weekday, from: month) + 5) % 7      // Monday first
         let perfect = (1...days).filter { d in
@@ -127,8 +127,8 @@ struct CalendarScreen: View {
             Haptics.soft(0.5)
         } label: {
             ZStack {
-                Circle().fill(selected ? Color(hex: 0xDCE8FF, alpha: 0x24) : full ? hue.opacity(0.18) : .clear)
-                Circle().stroke(past ? Color(hex: 0xB7CCFF, alpha: 0x1C) : .clear, lineWidth: 3)
+                Circle().fill(selected ? Theme.selectedDay : full ? hue.opacity(0.18) : .clear)
+                Circle().stroke(past ? Theme.ringTrack : .clear, lineWidth: 3)
                 Circle().trim(from: 0, to: frac)
                     .stroke(hue, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                     .rotationEffect(.degrees(-90))
@@ -174,7 +174,7 @@ struct CalendarScreen: View {
                     }
                     GeometryReader { g in
                         ZStack(alignment: .leading) {
-                            Capsule().fill(Color(hex: 0xB7CCFF, alpha: 0x14))
+                            Capsule().fill(Theme.track)
                             Capsule().fill(id.hue).frame(width: g.size.width * pct)
                                 .shadow(color: id.hue.opacity(0.4), radius: 5)
                         }
@@ -264,7 +264,7 @@ struct DayDetail: View {
                         Text(id.label).bodyStyle().frame(maxWidth: .infinity, alignment: .leading)
                         Text(value(id)).bodyStyle(lv == .met ? Theme.text : Theme.muted).monospacedDigit()
                         ZStack(alignment: .leading) {
-                            Capsule().fill(Color(hex: 0xB7CCFF, alpha: 0x14))
+                            Capsule().fill(Theme.track)
                             Capsule().fill(id.hue).frame(width: 44 * store.progress(id, day))
                         }
                         .frame(width: 44, height: 6)
