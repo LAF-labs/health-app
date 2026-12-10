@@ -109,7 +109,8 @@ extension Color {
 // MARK: - Fonts
 
 enum Fonts {
-    private static var names: [String: String] = [:]
+    /// Written once by `register()` at launch, before any view reads it; read-only afterwards.
+    nonisolated(unsafe) private static var names: [String: String] = [:]
 
     /// Registers the bundled Inter files and remembers their PostScript names.
     static func register() {

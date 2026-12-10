@@ -155,7 +155,8 @@ struct RouteView: View {
 struct RouteHead: ViewModifier, Animatable {
     var path: Path
     var progress: Double
-    var animatableData: Double {
+    // Animatable is not main-actor isolated; progress is a plain Double, safe from any thread.
+    nonisolated var animatableData: Double {
         get { progress }
         set { progress = newValue }
     }

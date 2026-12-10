@@ -2,33 +2,37 @@ import CoreMotion
 import SwiftUI
 
 /// Shared device tilt, used by the water glass and the moon parallax.
-final class Motion {
+/// Read from render closures as well as views, so its state sits behind a lock.
+final class Motion: @unchecked Sendable {
     static let shared = Motion()
     private let manager = CMMotionManager()
+    private let lock = NSLock()
     private var users = 0
     private var origin: Double?
+    private var current: (x: Double, y: Double)?
 
     /// x: left/right tilt (radians), y: forward/back relative to how the phone was first held.
-    private(set) var tilt: (x: Double, y: Double)? = nil
+    var tilt: (x: Double, y: Double)? { lock.withLock { current } }
 
     func start() {
-        users += 1
-        guard users == 1, manager.isDeviceMotionAvailable else { return }
+        let first = lock.withLock { users += 1; return users == 1 }
+        guard first, manager.isDeviceMotionAvailable else { return }
         manager.deviceMotionUpdateInterval = 1 / 60
         manager.startDeviceMotionUpdates(to: .main) { [weak self] m, _ in
             guard let self, let m else { return }
             let roll = m.attitude.roll, pitch = m.attitude.pitch
-            if self.origin == nil { self.origin = pitch }
-            self.tilt = (roll, pitch - (self.origin ?? 0))
+            self.lock.withLock {
+                if self.origin == nil { self.origin = pitch }
+                self.current = (roll, pitch - (self.origin ?? 0))
+            }
         }
     }
 
     func stop() {
-        users = max(0, users - 1)
-        guard users == 0 else { return }
+        let last = lock.withLock { users = max(0, users - 1); return users == 0 }
+        guard last else { return }
         manager.stopDeviceMotionUpdates()
-        tilt = nil
-        origin = nil
+        lock.withLock { current = nil; origin = nil }
     }
 }
 

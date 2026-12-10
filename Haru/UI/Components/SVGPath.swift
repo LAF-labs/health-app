@@ -13,7 +13,8 @@ struct SVGPath: Shape {
         return base.applying(t)
     }
 
-    private static var cache: [String: Path] = [:]
+    /// Guarded by `lock`.
+    nonisolated(unsafe) private static var cache: [String: Path] = [:]
     private static let lock = NSLock()
 
     static func parse(_ d: String) -> Path {
