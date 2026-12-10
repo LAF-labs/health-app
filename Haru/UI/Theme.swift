@@ -29,7 +29,6 @@ enum Theme {
         startPoint: .topLeading, endPoint: .bottomTrailing)
 
     static let ease = Animation.timingCurve(0.22, 0.9, 0.25, 1, duration: 0.45)
-    static let springy = Animation.timingCurve(0.3, 1.35, 0.4, 1, duration: 0.5)
 }
 
 extension Color {

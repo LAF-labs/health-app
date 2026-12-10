@@ -169,7 +169,6 @@ struct Icon: View {
 
 enum Glyph {
     static let chevronDown = "m6 9 6 6 6-6"
-    static let chevronUp = "m6 15 6-6 6 6"
     static let back = "m14.5 6-6 6 6 6"
     static let sliders = "M5 8h8M17 8h2M5 16h2M11 16h8M15 6v4M9 14v4"
     static let plus = "M12 5v14M5 12h14"
