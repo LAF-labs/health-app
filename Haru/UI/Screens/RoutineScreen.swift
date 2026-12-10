@@ -102,7 +102,7 @@ struct RoutineScreen: View {
     private func remove(_ h: Habit) {
         guard let i = store.settings.habits.firstIndex(where: { $0.id == h.id }) else { return }
         Haptics.tap()
-        withAnimation(Theme.ease) { store.settings.habits.remove(at: i) }
+        withAnimation(Theme.ease) { _ = store.settings.habits.remove(at: i) }
         toast = ToastItem(text: "Routine deleted") { [store] in
             guard !store.settings.habits.contains(where: { $0.id == h.id }),
                   store.settings.habits.count < AppSettings.maxHabits else { return }

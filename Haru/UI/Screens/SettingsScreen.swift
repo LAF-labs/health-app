@@ -20,7 +20,7 @@ struct SettingsScreen: View {
                 .allowsHitTesting(selected == nil)
 
             if let id = selected {
-                RoutineSettings(id: id, back: { withAnimation(Theme.ease) { selected = nil } })
+                RoutineDetail(id: id, back: { withAnimation(Theme.ease) { selected = nil } })
                     .transition(.move(edge: .trailing))
             }
         }
@@ -99,7 +99,7 @@ struct SettingsScreen: View {
 
 // MARK: Detail
 
-private struct RoutineSettings: View {
+private struct RoutineDetail: View {
     @Environment(AppStore.self) private var store
     let id: RoutineID
     var back: () -> Void
