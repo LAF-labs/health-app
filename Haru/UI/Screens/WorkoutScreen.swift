@@ -1,4 +1,5 @@
 import SwiftUI
+import HaruCore
 
 struct WorkoutScreen: View {
     @Environment(AppStore.self) private var store
@@ -9,7 +10,8 @@ struct WorkoutScreen: View {
     var body: some View {
         let mins = store.workoutMinutes(store.today), goal = Double(store.settings.goals.workoutMinutes)
         let amt = store.settings.workoutAmount
-        let byHand = Int(store.log(store.today).workoutMinutes.rounded())
+        let entries = store.log(store.today).workouts
+        let byHand = entries.reduce(0) { $0 + $1.minutes }
         ZStack {
         PageLayout(
             bloom: RoutineID.workout.bloom,
@@ -40,8 +42,8 @@ struct WorkoutScreen: View {
             FloatingSheet(isPresented: $list) {
                 VStack(alignment: .leading, spacing: 0) {
                     SheetTitle(title: "Today") { list = false }
-                    EntryList(rows: [.init(id: 0, title: "\(byHand) min", date: nil)]) { _ in
-                        store.addWorkout(minutes: -Double(byHand))
+                    EntryList(rows: entries.reversed().map { .init(id: $0.id, title: "\($0.minutes) min", date: $0.date) }) { id in
+                        if let e = entries.first(where: { $0.id == id }) { store.removeWorkout(e) }
                     }
                     .padding(.top, 24)
                 }
@@ -53,11 +55,11 @@ struct WorkoutScreen: View {
 
     private func log() {
         let before = store.workoutMinutes(store.today), goal = Double(store.settings.goals.workoutMinutes)
-        let amt = Double(store.settings.workoutAmount)
-        store.addWorkout(minutes: amt)
+        let amt = store.settings.workoutAmount
+        let entry = store.addWorkout(minutes: amt)
         pulse += 1
-        let reached = before < goal && before + amt >= goal
-        toast = ToastItem(text: reached ? "Daily goal reached" : "\(Int(amt)) min logged") { [store] in store.addWorkout(minutes: -amt) }
+        let reached = before < goal && before + Double(amt) >= goal
+        toast = ToastItem(text: reached ? "Daily goal reached" : "\(amt) min logged") { [store] in store.removeWorkout(entry) }
         if reached {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { Haptics.goal() }
         } else {

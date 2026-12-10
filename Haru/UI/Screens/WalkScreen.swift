@@ -1,4 +1,5 @@
 import SwiftUI
+import HaruCore
 
 struct WalkScreen: View {
     @Environment(AppStore.self) private var store

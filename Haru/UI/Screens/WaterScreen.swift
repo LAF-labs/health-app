@@ -1,4 +1,5 @@
 import SwiftUI
+import HaruCore
 
 struct WaterScreen: View {
     @Environment(AppStore.self) private var store

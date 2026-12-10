@@ -1,4 +1,5 @@
 import SwiftUI
+import HaruCore
 
 struct RunScreen: View {
     @Environment(AppStore.self) private var store
@@ -80,7 +81,7 @@ struct RunScreen: View {
 
     private func save() {
         let before = store.runKm(store.today), goal = store.settings.goals.runKm
-        let run = store.addRun(km: addKm, seconds: Double(addMin * 60), at: .now)
+        let run = store.addRun(km: addKm, seconds: Double(addMin * 60), at: store.clock.now)
         sheet = false
         let reached = before < goal && before + addKm >= goal
         toast = ToastItem(text: reached ? "Daily goal reached" : "\(Format.km(addKm)) km added") { [store] in store.removeRun(run) }

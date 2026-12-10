@@ -1,4 +1,5 @@
 import SwiftUI
+import HaruCore
 
 struct RoutineScreen: View {
     @Environment(AppStore.self) private var store
@@ -136,7 +137,7 @@ struct RoutineScreen: View {
         let cal = Calendar.current
         var best = 0
         for h in store.settings.habits {
-            let days = store.logs.filter { $0.value.habitsDone.contains(h.id) }.keys.compactMap { DayKey.date($0) }.sorted()
+            let days = store.logs.filter { $0.value.habitsDone.contains(h.id) }.keys.map { $0.start() }.sorted()
             var run = 0
             var prev: Date? = nil
             for d in days {

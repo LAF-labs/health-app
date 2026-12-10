@@ -1,4 +1,5 @@
 import SwiftUI
+import HaruCore
 
 /// Per-routine insights in a floating sheet; swipe sideways to move between routines.
 struct InsightsSheet: View {
@@ -209,7 +210,7 @@ struct InsightPage: View {
                     HStack {
                         Text("30 days")
                         Spacer()
-                        Text("\(month.filter { $0 == 2 }.count) on goal")
+                        Text("\(month.filter { $0 == .met }.count) on goal")
                     }
                     .font(Fonts.body(13)).foregroundStyle(Theme.muted)
                     .frame(width: W)
@@ -244,7 +245,7 @@ struct InsightPage: View {
         .accessibilityLabel("\(id.label), last seven days")
     }
 
-    private var month: [Int] {
+    private var month: [Level] {
         (0..<30).map { store.level(id, cal.adding(.day, $0 - 29, to: store.today)) }
     }
 
@@ -253,14 +254,14 @@ struct InsightPage: View {
         return ZStack(alignment: .topLeading) {
             ForEach(0..<30, id: \.self) { i in
                 RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .fill(lv[i] == 2 ? id.hue : lv[i] == 1 ? id.hue.opacity(0.35) : Color(hex: 0xB7CCFF, alpha: 0x14))
+                    .fill(lv[i] == .met ? id.hue : lv[i] == .some ? id.hue.opacity(0.35) : Color(hex: 0xB7CCFF, alpha: 0x14))
                     .frame(width: 8, height: 24)
                     .offset(x: CGFloat(i) * (W - 8) / 29)
             }
         }
         .frame(width: W, height: 24, alignment: .leading)
         .accessibilityElement()
-        .accessibilityLabel("Last 30 days, \(lv.filter { $0 == 2 }.count) on goal")
+        .accessibilityLabel("Last 30 days, \(lv.filter { $0 == .met }.count) on goal")
     }
 
     // MARK: Data
@@ -365,7 +366,7 @@ struct InsightPage: View {
             let top = max(17, 200 - CGFloat(n) * rowH + (rowH - 22) / 2)
             return PageData(
                 hero: "\(pct)", unit: "%", sub: "done this week", goalY: nil,
-                stats: [("\(days.filter { store.level(.routine, $0) == 2 }.count) of 7", "Perfect days"), (streak() == 1 ? "1 day" : "\(streak()) days", "Perfect streak"), (most?.name ?? "–", "Most kept")],
+                stats: [("\(days.filter { store.level(.routine, $0) == .met }.count) of 7", "Perfect days"), (streak() == 1 ? "1 day" : "\(streak()) days", "Perfect streak"), (most?.name ?? "–", "Most kept")],
                 marks: { cw in
                     days.indices.flatMap { i in
                         habits.indices.map { k in
@@ -377,20 +378,12 @@ struct InsightPage: View {
         }
     }
 
-    private func avg(_ a: [Double]) -> Double { a.isEmpty ? 0 : a.reduce(0, +) / Double(a.count) }
+    private func avg(_ a: [Double]) -> Double { Stats.mean(a) }
 
-    private func clock(_ hoursFromMidnight: Double) -> String {
-        let t = Int(((hoursFromMidnight + 24).truncatingRemainder(dividingBy: 24) * 60).rounded())
-        let h = t / 60 % 12 == 0 ? 12 : t / 60 % 12
-        return "\(h):\(String(format: "%02d", t % 60)) \(t / 60 < 12 ? "AM" : "PM")"
-    }
+    private func clock(_ hoursFromMidnight: Double) -> String { Stats.clockLabel(hoursFromMidnight: hoursFromMidnight) }
 
     /// Days in a row the goal was met, counting back from today (or yesterday if today is still open).
     private func streak() -> Int {
-        var d = store.today
-        if store.level(id, d) != 2 { d = cal.adding(.day, -1, to: d) }
-        var n = 0
-        while store.level(id, d) == 2 && n < 3650 { n += 1; d = cal.adding(.day, -1, to: d) }
-        return n
+        Stats.streak(today: store.today, calendar: cal) { store.level(id, $0) == .met }
     }
 }

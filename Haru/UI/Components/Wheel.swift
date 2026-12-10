@@ -1,4 +1,5 @@
 import SwiftUI
+import HaruCore
 
 /// The curved routine wheel. Resting, it is a hair-thin arc with one colored dot per routine.
 /// Touching it swells it open like a volume slider: slide to switch, and tap the current

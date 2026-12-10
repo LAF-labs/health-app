@@ -1,4 +1,5 @@
 import Foundation
+import HaruCore
 import Observation
 import UIKit
 
@@ -7,11 +8,14 @@ import UIKit
 @Observable
 final class AppStore {
     var settings: AppSettings { didSet { save(); onSettingsChange?() } }
-    private(set) var logs: [String: DayLog] { didSet { save(); onDataChange?() } }
-    private(set) var health: [String: HealthDay] { didSet { save(); onDataChange?() } }
+    private(set) var logs: [Day: DayLog] { didSet { save(); onDataChange?() } }
+    private(set) var health: [Day: HealthDay] { didSet { save(); onDataChange?() } }
+
+    /// Where "now" comes from: the system clock, or a pinned one for tests and screenshots.
+    @ObservationIgnored let clock: AppClock
 
     /// Bumps when the calendar day rolls over so views recompute "today".
-    var today = Calendar.current.startOfDay(for: .now)
+    var today: Date
 
     @ObservationIgnored var onSettingsChange: (() -> Void)?
     @ObservationIgnored var onDataChange: (() -> Void)?
@@ -26,11 +30,17 @@ final class AppStore {
     /// the empty state in memory never overwrites the person's history.
     @ObservationIgnored private(set) var storageBlocked = false
 
-    init(inMemory: Bool = false) {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    init(inMemory: Bool = false, clock: AppClock = .system) {
+        let dir = URL.applicationSupportDirectory
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        } catch {
+            Log.storage.error("cannot create the app support folder: \(error)")
+        }
         url = dir.appendingPathComponent("haru-state.json")
         self.inMemory = inMemory
+        self.clock = clock
+        today = Calendar.current.startOfDay(for: clock.now)
         var state = PersistedState()
         var blocked = false
         if !inMemory {
@@ -56,12 +66,27 @@ final class AppStore {
 
     private static func load(_ url: URL) -> Loaded {
         guard FileManager.default.fileExists(atPath: url.path) else { return .missing }
-        guard let data = try? Data(contentsOf: url) else { return .unreadable }
-        if let decoded = try? JSONDecoder().decode(PersistedState.self, from: data) { return .loaded(decoded) }
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch {
+            // Expected before the first unlock after a restart; retried when protected data arrives.
+            Log.storage.notice("saved state not readable yet: \(error)")
+            return .unreadable
+        }
+        do {
+            return .loaded(try JSONDecoder().decode(PersistedState.self, from: data))
+        } catch {
+            Log.storage.fault("saved state does not decode, keeping a backup: \(error)")
+        }
         // Keep the undecodable file rather than overwrite it on the next save.
         let backup = url.deletingLastPathComponent()
             .appendingPathComponent("haru-state-\(Int(Date().timeIntervalSince1970)).broken.json")
-        try? FileManager.default.copyItem(at: url, to: backup)
+        do {
+            try FileManager.default.copyItem(at: url, to: backup)
+        } catch {
+            Log.storage.fault("cannot back up the undecodable state: \(error)")
+        }
         return .missing
     }
 
@@ -88,9 +113,16 @@ final class AppStore {
         saveTask = Task.detached(priority: .utility) {
             try? await Task.sleep(nanoseconds: 300_000_000)
             if Task.isCancelled { return }
-            if let data = try? JSONEncoder().encode(snapshot) {
-                try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-            }
+            Self.write(snapshot, to: url)
+        }
+    }
+
+    nonisolated private static func write(_ snapshot: PersistedState, to url: URL) {
+        do {
+            let data = try JSONEncoder().encode(snapshot)
+            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        } catch {
+            Log.storage.error("save failed: \(error)")
         }
     }
 
@@ -100,10 +132,7 @@ final class AppStore {
         if inMemory || storageBlocked { return }
         saveTask?.cancel()
         saveTask = nil
-        let snapshot = PersistedState(settings: settings, logs: logs, health: health)
-        if let data = try? JSONEncoder().encode(snapshot) {
-            try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        }
+        Self.write(PersistedState(settings: settings, logs: logs, health: health), to: url)
     }
 
     // MARK: Days
@@ -111,22 +140,22 @@ final class AppStore {
     var calendar: Calendar { Calendar.current }
 
     func refreshToday() {
-        let d = calendar.startOfDay(for: .now)
+        let d = calendar.startOfDay(for: clock.now)
         if d != today { today = d; onDataChange?() }
     }
 
-    func log(_ day: Date) -> DayLog { logs[DayKey.of(day)] ?? DayLog() }
-    func healthDay(_ day: Date) -> HealthDay { health[DayKey.of(day)] ?? HealthDay() }
+    func log(_ day: Date) -> DayLog { logs[Day(day)] ?? DayLog() }
+    func healthDay(_ day: Date) -> HealthDay { health[Day(day)] ?? HealthDay() }
 
     private func mutate(_ day: Date, _ body: (inout DayLog) -> Void) {
-        let key = DayKey.of(day)
+        let key = Day(day)
         var l = logs[key] ?? DayLog()
         body(&l)
         logs[key] = l
         onHandLog?()
     }
 
-    func setHealth(_ days: [String: HealthDay]) {
+    func setHealth(_ days: [Day: HealthDay]) {
         var next = health
         for (k, v) in days { next[k] = v }
         if next != health { health = next }
@@ -134,7 +163,7 @@ final class AppStore {
 
     /// Never empty: the wheel and pager need at least one routine.
     var enabledIDs: [RoutineID] {
-        let on = RoutineID.allCases.filter { settings.isOn($0) }
+        let on = settings.enabledIDs
         return on.isEmpty ? [.water] : on
     }
 
@@ -142,8 +171,9 @@ final class AppStore {
 
     @discardableResult
     func addWater(_ ml: Int) -> WaterEntry {
+        assert(ml > 0, "water amounts are positive")
         refreshToday()
-        let entry = WaterEntry(ml: ml, date: .now)
+        let entry = WaterEntry(ml: ml, date: clock.now)
         mutate(today) { $0.water.append(entry) }
         healthService?.saveWater(entry)
         return entry
@@ -162,16 +192,25 @@ final class AppStore {
 
     @discardableResult
     func addRun(km: Double, seconds: Double, at date: Date) -> RunEntry {
+        assert(km > 0 && seconds > 0, "a run has a distance and a time")
         let entry = RunEntry(km: km, seconds: seconds, date: date)
         mutate(date) { $0.runs.append(entry) }
         if settings.healthOn(.run) { healthService?.saveRun(entry) }
         return entry
     }
 
-    /// Negative minutes undo an earlier log.
-    func addWorkout(minutes: Double) {
-        if minutes > 0 { refreshToday() }
-        mutate(today) { $0.workoutMinutes = max(0, $0.workoutMinutes + minutes) }
+    @discardableResult
+    func addWorkout(minutes: Int) -> WorkoutEntry {
+        assert(minutes > 0, "workout minutes are positive")
+        refreshToday()
+        let entry = WorkoutEntry(minutes: minutes, date: clock.now)
+        mutate(today) { $0.workouts.append(entry) }
+        return entry
+    }
+
+    /// Removes one specific log, even if the day has rolled over since.
+    func removeWorkout(_ entry: WorkoutEntry) {
+        mutate(entry.date) { $0.workouts.removeAll { $0.id == entry.id } }
     }
 
     func removeRun(_ run: RunEntry) {
@@ -186,6 +225,7 @@ final class AppStore {
     }
 
     func setSleep(_ window: SleepWindow, for day: Date) {
+        assert(window.end > window.start, "a night ends after it starts")
         mutate(day) { $0.sleep = window }
         if settings.healthOn(.sleep) { healthService?.saveSleep(window) }
     }
@@ -255,14 +295,12 @@ final class AppStore {
     }
 
     func progress(_ id: RoutineID, _ day: Date) -> Double {
-        min(1, value(id, day) / max(0.0001, goal(id)))
+        let g = goal(id)
+        assert(g > 0, "goals are positive")
+        return min(1, value(id, day) / max(0.0001, g))
     }
 
-    /// 0 nothing, 1 some, 2 goal met. Days in the future return -1.
-    func level(_ id: RoutineID, _ day: Date) -> Int {
-        if day > today { return -1 }
-        let v = value(id, day)
-        if v <= 0 { return 0 }
-        return v >= goal(id) - 0.0001 ? 2 : 1
+    func level(_ id: RoutineID, _ day: Date) -> Level {
+        Level(value: day > today ? 0 : value(id, day), goal: goal(id), isFuture: day > today)
     }
 }
