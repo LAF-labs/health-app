@@ -8,6 +8,8 @@ struct Wheel: View {
     let ids: [RoutineID]
     @Binding var active: RoutineID
     var onInsights: (RoutineID) -> Void
+    /// Stays open, for the first-run hint that asks for the second tap.
+    var holdOpen = false
 
     @State private var open = false
     @State private var wasOpen = false
@@ -81,6 +83,9 @@ struct Wheel: View {
             .animation(.timingCurve(0.22, 0.9, 0.25, 1, duration: 0.32), value: active)
         }
         .frame(height: Wheel.height)
+        .onChange(of: holdOpen, initial: true) { _, hold in
+            if hold { open = true } else if !touching { open = false }
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Routines")
         .accessibilityValue(active.name)
@@ -173,7 +178,7 @@ struct Wheel: View {
                 }
                 closeTask = Task { @MainActor in
                     try? await Task.sleep(nanoseconds: 1_400_000_000)
-                    if !Task.isCancelled { open = false }
+                    if !Task.isCancelled, !holdOpen { open = false }
                 }
             }
     }

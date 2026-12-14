@@ -270,6 +270,7 @@ private struct ToastHost: ViewModifier {
                 }
             }
             .animation(.easeOut(duration: 0.25), value: item)
+            .preference(key: ToastShowingKey.self, value: item != nil)
             .onChange(of: item) { _, new in
                 hideTask?.cancel()
                 guard let new else { return }
@@ -282,6 +283,12 @@ private struct ToastHost: ViewModifier {
                 }
             }
     }
+}
+
+/// A toast is up; the onboarding hints wait for it, since they share its place.
+struct ToastShowingKey: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
 extension View {

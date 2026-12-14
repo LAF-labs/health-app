@@ -71,7 +71,8 @@ struct HaruApp: App {
                     if !Launch.isolated {
                         let launchedBefore = UserDefaults.standard.bool(forKey: "launchedBefore")
                         UserDefaults.standard.set(true, forKey: "launchedBefore")
-                        await health.start()
+                        // On first launch, onboarding asks for Apple Health when it explains why.
+                        if !Onboarding.needed { await health.start() }
                         if launchedBefore { Reminders.mayAsk = true }
                     }
                 }

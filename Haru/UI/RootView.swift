@@ -13,6 +13,9 @@ struct RootView: View {
     @State private var insights = false
     @State private var settings = false
     @State private var sheetOpen = false
+    @State private var onboarding = Onboarding.needed
+    @State private var coach: Coach? = nil
+    @State private var toastShowing = false
 
     var body: some View {
         let ids = store.enabledIDs
@@ -53,6 +56,7 @@ struct RootView: View {
                 .allowsHitTesting(!calendar)
                 .accessibilityHidden(calendar || insights || settings)
                 .onPreferenceChange(SheetOpenKey.self) { sheetOpen = $0 }
+                .onPreferenceChange(ToastShowingKey.self) { toastShowing = $0 }
 
                 // Month calendar
                 if calendar {
@@ -72,19 +76,29 @@ struct RootView: View {
                 // Wheel
                 VStack {
                     Spacer()
-                    Wheel(ids: ids, active: $active, onInsights: { id in active = id; insights = true })
+                    Wheel(ids: ids, active: $active, onInsights: { id in active = id; insights = true },
+                          holdOpen: coach == .insights && !insights)
                         .id(lang)
                         .padding(.horizontal, Theme.margin)
                 }
-                .opacity(sheetOpen || insights || calendar ? 0 : 1)
-                .offset(y: calendar ? 150 : 0)
-                .allowsHitTesting(!(sheetOpen || insights || calendar))
+                .opacity(sheetOpen || insights || calendar || coach == .water ? 0 : 1)
+                .offset(y: calendar || coach == .water ? 150 : 0)
+                .allowsHitTesting(!(sheetOpen || insights || calendar || coach == .water))
                 .accessibilityHidden(sheetOpen || insights || calendar || settings)
                 .animation(.timingCurve(0.3, 1.35, 0.4, 1, duration: 0.5), value: calendar)
+                .animation(.timingCurve(0.3, 1.35, 0.4, 1, duration: 0.8), value: coach == .water)
+
+                if let coach { whisper(coach) }
 
                 InsightsSheet(isPresented: $insights, active: $active)
                     .id(lang)
                     .accessibilityHidden(!insights || settings)
+
+                if onboarding {
+                    OnboardingScreen(health: health, finish: finishOnboarding)
+                        .transition(.opacity)
+                        .zIndex(20)
+                }
 
                 if settings {
                     SettingsScreen(close: { withAnimation(Theme.ease) { settings = false } })
@@ -139,6 +153,10 @@ struct RootView: View {
                     active = ids[((ids.firstIndex(of: active) ?? 0) + 1) % ids.count]
                 }
             }
+            // `-coach calendar` (or water, wheel, insights) starts the first-run hints there.
+            if let c = UserDefaults.standard.string(forKey: "coach") {
+                coach = ["water": .water, "wheel": .wheel, "insights": .insights, "calendar": .calendar][c]
+            }
             guard let screen = UserDefaults.standard.string(forKey: "screen") else { return }
             if screen == "calendar" { calendar = true; return }
             if screen == "settings" { settings = true; return }
@@ -149,12 +167,86 @@ struct RootView: View {
             }
         }
         #endif
+        .onChange(of: store.waterML(store.today)) { was, now in
+            guard coach == .water, now > was else { return }
+            after(1.9, if: .water) { store.enabledIDs.count > 1 ? .wheel : .insights }
+        }
+        .onChange(of: active) { _, _ in
+            if coach == .wheel { after(1.1, if: .wheel) { .insights } }
+        }
+        .onChange(of: insights) { _, open in
+            if !open, coach == .insights { after(0.4, if: .insights) { .calendar } }
+        }
+        .onChange(of: calendar) { _, open in
+            if open, coach == .calendar { withAnimation(Theme.ease) { coach = .calendarOpen } }
+            if !open, coach == .calendarOpen { withAnimation(Theme.ease) { coach = nil } }
+        }
         .onOpenURL { url in
             if let id = RoutineID(rawValue: url.host() ?? ""), store.settings.isOn(id) { active = id }
         }
         .onReceive(NotificationCenter.default.publisher(for: .openRoutine)) { n in
             if let id = n.object as? RoutineID, store.settings.isOn(id) { calendar = false; insights = false; active = id }
         }
+    }
+
+    private func finishOnboarding() {
+        Onboarding.markDone()
+        let ids = store.enabledIDs
+        active = ids.first ?? .water
+        withAnimation(.easeInOut(duration: 0.6)) {
+            onboarding = false
+            coach = ids.contains(.water) ? .water : ids.count > 1 ? .wheel : .insights
+        }
+    }
+
+    /// Moves the hints on from `step` after a beat, unless they were skipped or moved on meanwhile.
+    private func after(_ seconds: Double, if step: Coach, next: @escaping () -> Coach) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard coach == step else { return }
+            withAnimation(Theme.ease) { coach = next() }
+        }
+    }
+
+    /// One quiet line above the action, and in the month view the way out of the hints.
+    private func whisper(_ c: Coach) -> some View {
+        VStack(spacing: 18) {
+            Spacer()
+            Text(c.text)
+                .bodyStyle(Theme.text)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, Theme.margin)
+                .id(c)
+                .transition(.lift)
+                .accessibilityAddTraits(.updatesFrequently)
+            if c == .calendarOpen {
+                PrimaryButton(action: {
+                    Haptics.success()
+                    withAnimation(Theme.ease) { coach = nil; calendar = false }
+                }) { Text(L("Start your day")) }
+                .padding(.horizontal, Theme.margin)
+                .padding(.bottom, Wheel.height - 20)
+                .transition(.opacity.combined(with: .offset(y: 16)))
+            } else {
+                Color.clear.frame(height: Wheel.height + 18 + 56 + 2)
+            }
+        }
+        .background(alignment: .bottom) {
+            // The month's list scrolls under the last hint; the page's own dark lifts the words off it.
+            if c == .calendarOpen {
+                LinearGradient(stops: [.init(color: Theme.bg.opacity(0), location: 0), .init(color: Theme.bg, location: 0.35)],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(height: 300)
+                    .ignoresSafeArea()
+                    .transition(.opacity)
+            }
+        }
+        .allowsHitTesting(c == .calendarOpen)
+        .opacity(sheetOpen || insights || settings || toastShowing ? 0 : 1)
+        .animation(.easeOut(duration: 0.3), value: toastShowing)
+        .animation(.easeOut(duration: 0.3), value: c)
+        .onAppear { UIAccessibility.post(notification: .announcement, argument: c.text) }
+        .onChange(of: c) { _, v in UIAccessibility.post(notification: .announcement, argument: v.text) }
     }
 
     /// Pages are on screen and the app is in front: live visuals may animate.
@@ -195,8 +287,19 @@ struct RootView: View {
 
             Spacer()
 
-            RoundButton(icon: Glyph.sliders, label: "Settings") {
-                withAnimation(Theme.ease) { settings = true }
+            Group {
+                if coach != nil {
+                    Button { Haptics.tap(); withAnimation(Theme.ease) { coach = nil } } label: {
+                        Text(L("Skip")).bodyStyle(Theme.muted).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressStyle())
+                    .transition(.opacity)
+                } else {
+                    RoundButton(icon: Glyph.sliders, label: "Settings") {
+                        withAnimation(Theme.ease) { settings = true }
+                    }
+                    .transition(.opacity.combined(with: .scale(scale: 0.6)))
+                }
             }
             .padding(.trailing, -4)
         }
