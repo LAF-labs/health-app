@@ -96,7 +96,7 @@ struct WaterGlass: View {
 
     var body: some View {
         GeometryReader { geo in
-            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !active)) { ctx in
+            TimelineView(.animation(minimumInterval: Frames.interval, paused: !active)) { ctx in
                 let u = sim.step(at: ctx.date.timeIntervalSinceReferenceDate, tilt: Motion.shared.tilt)
                 Rectangle()
                     .fill(.white)

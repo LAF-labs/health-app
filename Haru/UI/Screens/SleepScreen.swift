@@ -27,7 +27,7 @@ struct SleepScreen: View {
                     : store.settings.healthOn(.sleep) ? .health(L("Logged automatically")) : nil,
                 hero: { MoonView(phase: mins / max(1, goal)) },
                 number: { HeroNumber(parts: [("\(t / 60)", false), (L("h"), true), (String(format: "%02d", t % 60), false), (L("m"), true)]) },
-                sub: { subLine(L("of "), Format.hm(goal).replacingOccurrences(of: L("h 00m"), with: L("h")), L(" goal")) },
+                sub: { subLine(L("of "), Format.wholeHours(goal), L(" goal")) },
                 action: { GlassButton(action: openSheet) { Text("Adjust times") } })
 
             FloatingSheet(isPresented: $sheet) {
@@ -44,7 +44,10 @@ struct SleepScreen: View {
             bed = cal.component(.hour, from: w.start) * 60 + cal.component(.minute, from: w.start)
             wake = cal.component(.hour, from: w.end) * 60 + cal.component(.minute, from: w.end)
         } else {
-            bed = 23 * 60 + 30; wake = 7 * 60
+            // Before 7 AM the night is not over yet: start the wake time at now, not in the future
+            // (a wake time after now would be cut back to now on save).
+            let now = cal.component(.hour, from: store.clock.now) * 60 + cal.component(.minute, from: store.clock.now)
+            bed = 23 * 60 + 30; wake = now < 7 * 60 ? now / 5 * 5 : 7 * 60
         }
         editing = 0
         sheet = true
@@ -101,7 +104,7 @@ private struct SleepTimesSheet: View {
                         .background(Capsule().fill(Theme.control))
                         .overlay(TopHighlight(shape: Capsule(), opacity: 0.05))
                 }.buttonStyle(PressStyle())
-                PrimaryButton(action: save) { Text("Done") }
+                PrimaryButton(haptic: false, action: save) { Text("Done") }
             }
             .padding(.top, 20)
         }

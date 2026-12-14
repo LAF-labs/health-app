@@ -4,11 +4,13 @@ import SwiftUI
 
 /// Light pill ("Add water"). 56pt tall.
 struct PrimaryButton<Label: View>: View {
+    /// Off where the action plays its own haptic (a log's success beat), so a tap never buzzes twice.
+    var haptic = true
     var action: () -> Void
     @ViewBuilder var label: () -> Label
 
     var body: some View {
-        Button(action: { Haptics.tap(); action() }) {
+        Button(action: { if haptic { Haptics.tap() }; action() }) {
             HStack(spacing: 10) { label() }
                 .font(Fonts.body(16, .medium)).tracking(-0.35)
                 .foregroundStyle(Theme.inkOnLight)
@@ -103,13 +105,17 @@ struct PressStyle: ButtonStyle {
 struct GlassSwitch: View {
     @Binding var isOn: Bool
     var label: String
+    @State private var refused = 0
 
     var body: some View {
         Button {
             let was = isOn
             withAnimation(.timingCurve(0.3, 1.35, 0.4, 1, duration: 0.35)) { isOn.toggle() }
-            // A refused change (the last routine left on) stays silent.
-            if isOn != was { Haptics.tap() } else { Haptics.soft(0.4) }
+            // A refused change (the last routine left on) answers with a small shake instead.
+            if isOn != was { Haptics.tap() } else {
+                Haptics.soft(0.4)
+                withAnimation(.linear(duration: 0.36)) { refused += 1 }
+            }
         } label: {
             ZStack(alignment: isOn ? .trailing : .leading) {
                 Capsule().fill(isOn ? Theme.switchOn : Theme.switchOff)
@@ -120,6 +126,7 @@ struct GlassSwitch: View {
                     .padding(3)
             }
             .frame(width: 51, height: 31)
+            .modifier(Shake(phase: CGFloat(refused)))
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
@@ -127,6 +134,31 @@ struct GlassSwitch: View {
         .accessibilityLabel(label)
         .accessibilityValue(isOn ? L("On") : L("Off"))
         .accessibilityAddTraits(.isToggle)
+    }
+}
+
+/// A short sideways shake, for a change that cannot be made.
+struct Shake: GeometryEffect {
+    var phase: CGFloat
+    nonisolated var animatableData: CGFloat {
+        get { phase }
+        set { phase = newValue }
+    }
+    nonisolated func effectValue(size: CGSize) -> ProjectionTransform {
+        ProjectionTransform(CGAffineTransform(translationX: 5 * sin(phase * .pi * 4), y: 0))
+    }
+}
+
+/// Fades a scrolling list out at its top edge instead of letting rows run under the status bar.
+struct TopFade: ViewModifier {
+    func body(content: Content) -> some View {
+        content.mask {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 14)
+                Color.black
+            }
+            .ignoresSafeArea(edges: .bottom)
+        }
     }
 }
 
@@ -272,19 +304,25 @@ struct ToastItem: Equatable {
 
 private struct ToastHost: ViewModifier {
     @Binding var item: ToastItem?
+    var bottom: CGFloat
     @State private var hideTask: Task<Void, Never>?
+    /// A sheet is open over this screen: the toast never floats over it (a tap meant for the sheet
+    /// could land on Undo).
+    @State private var sheetUp = false
 
     func body(content: Content) -> some View {
         content
+            .onPreferenceChange(SheetOpenKey.self) { sheetUp = $0 }
             .overlay(alignment: .bottom) {
-                if let item {
+                if let item, !sheetUp {
                     Toast(text: item.text, undo: item.undo.map { undo -> () -> Void in { undo(); self.item = nil } })
-                        .padding(.bottom, 188)
+                        .padding(.bottom, bottom)
                         .transition(.opacity.combined(with: .offset(y: 10)))
                         .allowsHitTesting(item.undo != nil)
                 }
             }
             .animation(.easeOut(duration: 0.25), value: item)
+            .animation(.easeOut(duration: 0.2), value: sheetUp)
             .onChange(of: item) { _, new in
                 hideTask?.cancel()
                 guard let new else { return }
@@ -300,5 +338,7 @@ private struct ToastHost: ViewModifier {
 }
 
 extension View {
-    func toast(_ item: Binding<ToastItem?>) -> some View { modifier(ToastHost(item: item)) }
+    /// `bottom`: above the action button and the wheel on routine pages; lower where neither is.
+    func toast(_ item: Binding<ToastItem?>, bottom: CGFloat = 188) -> some View { modifier(ToastHost(item: item, bottom: bottom)) }
+    func topFade() -> some View { modifier(TopFade()) }
 }

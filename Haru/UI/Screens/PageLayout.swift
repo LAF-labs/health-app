@@ -153,6 +153,15 @@ enum Format {
     static func hm(_ minutes: Double) -> String {
         let t = Int(minutes.rounded()); return L("\(t / 60)h \(String(format: "%02d", t % 60))m")
     }
+    /// "7h 30m", or "7h" / "7 h" / "7시간" for a whole number of hours, with the spacing of the
+    /// app's language (the part of "h 00m" before the zeros).
+    static func wholeHours(_ minutes: Double) -> String {
+        let full = hm(minutes), zeros = L("h 00m")
+        guard full.hasSuffix(zeros), let head = zeros.components(separatedBy: "00").first else { return full }
+        var unit = head
+        while unit.last == " " { unit.removeLast() }
+        return String(full.dropLast(zeros.count)) + unit
+    }
     static func clock(_ d: Date, ampm: Bool = true) -> String {
         // Formatters follow the current time zone at call time.
         let f = ampm ? clockFormatter : clockShortFormatter
@@ -189,8 +198,13 @@ enum Format {
         return t
     }
     static func km(_ v: Double) -> String { String(format: "%.1f", locale: locale, (v * 10).rounded() / 10) }
+    /// "250 ml" below a litre, else "1.25 L" / "2 L" with up to two decimals, in the app's language.
     static func liters(_ ml: Int) -> String {
-        ml >= 1000 ? (ml % 1000 == 0 ? "\(ml / 1000) L" : String(format: "%.2g L", locale: locale, Double(ml) / 1000)) : "\(int(Double(ml))) ml"
+        ml >= 1000 ? "\(decimal(Double(ml) / 1000, digits: 2)) L" : "\(int(Double(ml))) ml"
+    }
+    /// A number with up to `digits` decimals and no trailing zeros: "6", "6.5", "6,5" in German.
+    static func decimal(_ v: Double, digits: Int = 1) -> String {
+        v.formatted(.number.precision(.fractionLength(0...digits)).locale(locale))
     }
 }
 

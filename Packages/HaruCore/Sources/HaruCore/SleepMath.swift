@@ -28,12 +28,26 @@ public enum SleepMath {
         return merged
     }
 
-    /// One night from its samples: the window from first sleep to last wake, and the minutes asleep.
+    /// Wakes shorter than this stay inside one sleep; a longer gap starts a separate one (a nap).
+    public static let sessionGap: TimeInterval = 90 * 60
+
+    /// One night from its samples: the main sleep's window from first sleep to last wake, and its
+    /// minutes asleep. Sleep separated from it by more than `sessionGap` (an afternoon nap, a doze
+    /// on the evening sofa) is a different sleep and does not stretch the night or add to it.
     public static func night(_ intervals: [(start: Date, end: Date)]) -> (window: SleepWindow, minutes: Double)? {
         let merged = union(intervals)
-        guard let first = merged.first, let last = merged.last else { return nil }
-        let minutes = merged.reduce(0.0) { $0 + $1.end.timeIntervalSince($1.start) / 60 }
-        return (SleepWindow(start: first.start, end: last.end), minutes)
+        guard !merged.isEmpty else { return nil }
+        var sessions: [[(start: Date, end: Date)]] = []
+        for iv in merged {
+            if let last = sessions.last?.last, iv.start.timeIntervalSince(last.end) <= sessionGap {
+                sessions[sessions.count - 1].append(iv)
+            } else {
+                sessions.append([iv])
+            }
+        }
+        func asleep(_ s: [(start: Date, end: Date)]) -> Double { s.reduce(0.0) { $0 + $1.end.timeIntervalSince($1.start) / 60 } }
+        guard let main = sessions.max(by: { asleep($0) < asleep($1) }), let first = main.first, let last = main.last else { return nil }
+        return (SleepWindow(start: first.start, end: last.end), asleep(main))
     }
 
     /// Asleep intervals grouped into nights. A night with no asleep samples at all falls back to its

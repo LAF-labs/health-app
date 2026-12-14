@@ -97,4 +97,12 @@ final class SavedStateTests: XCTestCase {
     func testHabitLimitIsShared() {
         XCTAssertEqual(AppSettings.maxHabits, 8)
     }
+
+    /// Saved before exercise minutes existed: the field is absent and falls back to zero.
+    func testHealthDayWithoutExerciseMinutesDecodes() throws {
+        let s = try decode(#"{"health":{"2026-03-07":{"steps":5000,"workoutMinutes":20}}}"#)
+        let h = try XCTUnwrap(s.health[day("2026-03-07")])
+        XCTAssertEqual(h.exerciseMinutes, 0)
+        XCTAssertEqual(h.activeMinutes, 20)
+    }
 }

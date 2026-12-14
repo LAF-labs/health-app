@@ -40,9 +40,11 @@ struct RoutineScreen: View {
                         .submitLabel(.done)
                         .focused($focused)
                         .onSubmit(add)
+                        // Names stop at 40 characters while typing, not silently on save.
+                        .onChange(of: newName) { _, v in if v.count > 40 { newName = String(v.prefix(40)) } }
                         .frame(height: 64)
                         .padding(.top, 20)
-                    PrimaryButton(action: add) { Text("Add") }
+                    PrimaryButton(haptic: false, action: add) { Text("Add") }
                         .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
                         .opacity(newName.trimmingCharacters(in: .whitespaces).isEmpty ? 0.5 : 1)
                         .padding(.top, 20)

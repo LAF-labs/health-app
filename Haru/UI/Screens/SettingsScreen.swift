@@ -46,7 +46,7 @@ struct SettingsScreen: View {
 
             FloatingSheet(isPresented: $confirmErase) { eraseSheet }
         }
-        .toast($toast)
+        .toast($toast, bottom: 40)
         .animation(Theme.ease, value: page)
         // Edge swipe back. An invisible strip along the left edge owns the drag, so a swipe that
         // starts over a row never lifts as a tap on that row. The strip ends before the row icons.
@@ -97,7 +97,7 @@ struct SettingsScreen: View {
                 .padding(.top, Self.groupGap)
 
                 VStack(spacing: 0) {
-                    ShareLink(item: CSVExport(text: store.exportCSV()),
+                    ShareLink(item: CSVExport(store: store),
                               preview: SharePreview(CSVExport.fileName)) {
                         SettingsRowLabel(icon: Glyph.export, label: L("Export data"))
                     }
@@ -123,6 +123,7 @@ struct SettingsScreen: View {
             .padding(.horizontal, Theme.margin)
             .padding(.bottom, 60)
         }
+        .topFade()
     }
 
     /// Space between groups: the only thing that parts them (no dividers, no headings).
@@ -155,9 +156,8 @@ struct SettingsScreen: View {
                             if !next.enabledIDs.isEmpty { store.settings = next }
                             else { UIAccessibility.post(notification: .announcement, argument: L("At least one routine stays on")) }
                         }), label: id.name)
-                        // The last routine left on cannot be switched off.
+                        // The last routine left on cannot be switched off: it stays dim, and a tap shakes it.
                         .opacity(on && store.enabledIDs.count == 1 ? 0.35 : 1)
-                        .allowsHitTesting(!(on && store.enabledIDs.count == 1))
                 }
             }
         }
@@ -211,10 +211,10 @@ struct SettingsScreen: View {
     private func summary(_ id: RoutineID) -> String {
         let g = store.settings.goals
         switch id {
-        case .water: return String(format: g.waterML % 500 == 0 ? "%.1f L" : "%.2f L", locale: Format.locale, Double(g.waterML) / 1000)
+        case .water: return Format.liters(g.waterML)
         case .sleep: return Format.hm(Double(g.sleepMinutes))
         case .walk: return Format.int(Double(g.steps))
-        case .run: return "\(g.runKm.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(g.runKm)) : String(g.runKm)) km"
+        case .run: return "\(Format.decimal(g.runKm)) km"
         case .workout: return L("\(g.workoutMinutes) min")
         case .routine: return "\(store.settings.habits.count)"
         }
@@ -337,6 +337,7 @@ private struct LanguageDetail: View {
             .padding(.horizontal, Theme.margin)
             .padding(.bottom, 60)
         }
+        .topFade()
         .animation(.easeOut(duration: 0.2), value: store.language)
     }
 }
@@ -387,27 +388,32 @@ private struct HealthDetail: View {
             .padding(.horizontal, Theme.margin)
             .padding(.bottom, 60)
         }
+        .topFade()
     }
 }
 
 // MARK: Export and links
 
 /// Every day's numbers as a CSV file for the share sheet.
+/// Built only when the file is shared, not every time Settings redraws.
 struct CSVExport: Transferable {
-    let text: String
+    let store: AppStore
 
     static let fileName = "Haru.csv"
 
     static var transferRepresentation: some TransferRepresentation {
-        DataRepresentation(exportedContentType: .commaSeparatedText) { Data($0.text.utf8) }
-            .suggestedFileName(fileName)
+        DataRepresentation(exportedContentType: .commaSeparatedText) { export in
+            Data(await export.store.exportCSV().utf8)
+        }
+        .suggestedFileName(fileName)
     }
 }
 
 enum Links {
     static let appID = "6844395344"
     static let review = URL(string: "itms-apps://itunes.apple.com/app/id\(appID)?action=write-review")
-    static let support = URL(string: "https://github.com/LAF-labs/health-app/issues")
+    /// Answers to common questions and how to reach us, in a page anyone can read without an account.
+    static let support = URL(string: "https://laf-labs.github.io/health-app/support/")
     static let privacy = URL(string: "https://laf-labs.github.io/health-app/privacy/")
     static let health = URL(string: "x-apple-health://")
 
@@ -433,6 +439,7 @@ private struct RoutineDetail: View {
     @State private var newHabit = ""
     @FocusState private var habitFocus: Bool
     @State private var notificationsOff = false
+    @State private var toast: ToastItem? = nil
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -483,6 +490,7 @@ private struct RoutineDetail: View {
                 .padding(.horizontal, Theme.margin)
                 .padding(.bottom, 60)
             }
+            .topFade()
 
             FloatingSheet(isPresented: $sheet, onCancel: cancelPick) {
                 VStack(spacing: 0) {
@@ -498,12 +506,13 @@ private struct RoutineDetail: View {
                                 .overlay(TopHighlight(shape: Capsule(), opacity: 0.05))
                         }
                         .buttonStyle(PressStyle())
-                        PrimaryButton(action: donePick) { Text("Done") }
+                        PrimaryButton(haptic: false, action: donePick) { Text("Done") }
                     }
                     .padding(.top, 28)
                 }
             }
         }
+        .toast($toast, bottom: 40)
         .task(id: scenePhase) { await checkNotifications() }
     }
 
@@ -594,15 +603,25 @@ private struct RoutineDetail: View {
 
     private var habits: some View {
         VStack(spacing: 0) {
-            ForEach(store.settings.habits) { h in
+            ForEach(Array(store.settings.habits.enumerated()), id: \.element.id) { i, h in
                 HStack(spacing: 14) {
                     Circle().strokeBorder(Theme.checkRing, lineWidth: 1.5).frame(width: 18, height: 18).frame(width: 24)
-                    Text(h.displayName).bodyStyle().lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
-                    RoundButton(icon: Glyph.minus, color: Theme.soft, label: L("Remove \(h.displayName)")) {
-                        withAnimation(Theme.ease) { store.settings.habits.removeAll { $0.id == h.id } }
+                    // Tap the name to rename it in place.
+                    HabitNameField(habit: h) { name in
+                        guard let k = store.settings.habits.firstIndex(where: { $0.id == h.id }) else { return }
+                        store.settings.habits[k].name = name
                     }
+                    RoundButton(icon: Glyph.minus, color: Theme.soft, label: L("Remove \(h.displayName)")) { removeHabit(h) }
                 }
                 .frame(minHeight: 64)
+                .contentShape(Rectangle())
+                // Long-press to move a routine; the order here is the order on the Routine page.
+                .contextMenu {
+                    if i > 0 { Button { moveHabit(i, by: -1) } label: { Label(L("Move up"), systemImage: "arrow.up") } }
+                    if i < store.settings.habits.count - 1 { Button { moveHabit(i, by: 1) } label: { Label(L("Move down"), systemImage: "arrow.down") } }
+                }
+                .accessibilityAction(named: L("Move up")) { moveHabit(i, by: -1) }
+                .accessibilityAction(named: L("Move down")) { moveHabit(i, by: 1) }
             }
             if store.settings.habits.count < AppSettings.maxHabits {
                 HStack(spacing: 14) {
@@ -626,6 +645,24 @@ private struct RoutineDetail: View {
                 }
                 .frame(minHeight: 64)
             }
+        }
+    }
+
+    private func moveHabit(_ i: Int, by step: Int) {
+        let j = i + step
+        guard store.settings.habits.indices.contains(i), store.settings.habits.indices.contains(j) else { return }
+        Haptics.tick()
+        withAnimation(Theme.ease) { store.settings.habits.swapAt(i, j) }
+    }
+
+    /// Like on the Routine page: gone at once, back with Undo, history kept under the same id.
+    private func removeHabit(_ h: Habit) {
+        guard let i = store.settings.habits.firstIndex(where: { $0.id == h.id }) else { return }
+        withAnimation(Theme.ease) { _ = store.settings.habits.remove(at: i) }
+        toast = ToastItem(text: L("Routine deleted")) { [store] in
+            guard !store.settings.habits.contains(where: { $0.id == h.id }),
+                  store.settings.habits.count < AppSettings.maxHabits else { return }
+            withAnimation(Theme.ease) { store.settings.habits.insert(h, at: min(i, store.settings.habits.count)) }
         }
     }
 
@@ -728,5 +765,39 @@ struct FlowLayout: Layout {
             s.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(sz))
             x += sz.width + spacing; rowH = max(rowH, sz.height)
         }
+    }
+}
+
+/// A routine's name that edits in place: tap, type, return. An emptied name goes back to what it was,
+/// and a starter routine left as it is keeps following the app's language.
+private struct HabitNameField: View {
+    let habit: Habit
+    var save: (String) -> Void
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField("", text: $text, axis: .vertical)
+            .lineLimit(1...2)
+            .font(Fonts.body(16)).tracking(-0.3).foregroundStyle(Theme.text).tint(RoutineID.water.hue)
+            .submitLabel(.done)
+            .focused($focused)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .onAppear { text = habit.displayName }
+            .onChange(of: habit.name) { _, _ in if !focused { text = habit.displayName } }
+            .onChange(of: text) { _, v in
+                // Return ends editing (a vertical field would otherwise take it as a new line).
+                if v.contains("\n") { text = v.replacingOccurrences(of: "\n", with: ""); focused = false; return }
+                if v.count > 40 { text = String(v.prefix(40)) }
+            }
+            .onChange(of: focused) { _, on in if !on { commit() } }
+            .onSubmit(commit)
+            .accessibilityLabel(habit.displayName)
+    }
+
+    private func commit() {
+        let n = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !n.isEmpty else { text = habit.displayName; return }
+        if n != habit.displayName { save(n); Haptics.tap() }
     }
 }
