@@ -24,8 +24,7 @@ struct WaterScreen: View {
             PageLayout(
                 bloom: RoutineID.water.bloom,
                 statLeft: total >= goal ? L("Goal reached") : L("\(Format.int(Double(goal - total))) ml left"),
-                statRight: StatTrailing(icon: Glyph.clock, text: count == 1 ? L("1 drink") : L("\(count) drinks"),
-                                        action: count > 0 ? { list = true } : nil),
+                statRight: drinksStat(count),
                 hero: {
                     ZStack {
                         Ellipse().fill(Theme.waterBloom).frame(width: 200, height: 170).blur(radius: 55).opacity(0.18).offset(y: 82)
@@ -61,6 +60,12 @@ struct WaterScreen: View {
         }
         .toast($toast)
         .onChange(of: count) { _, n in if n == 0 { list = false } }
+    }
+
+    private func drinksStat(_ count: Int) -> StatTrailing {
+        var stat = StatTrailing(icon: Glyph.clock, text: count == 1 ? L("1 drink") : L("\(count) drinks"))
+        if count > 0 { stat.action = { list = true } }
+        return stat
     }
 
     private var drinks: some View {
