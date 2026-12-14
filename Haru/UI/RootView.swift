@@ -199,7 +199,8 @@ struct RootView: View {
     private var monthName: String {
         let cal = Calendar.current
         let d = cal.monthStart(monthOffset, from: store.today)
-        return d.formatted(.dateTime.month(.wide).locale(Format.locale))
+        let m = d.formatted(.dateTime.month(.wide).locale(Format.locale))
+        return m.prefix(1).uppercased(with: Format.locale) + m.dropFirst()
     }
 
     private func pageSwipe(W: CGFloat, ids: [RoutineID], idx: Int) -> some Gesture {

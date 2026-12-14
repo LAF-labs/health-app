@@ -31,11 +31,14 @@ extension Habit {
 }
 
 extension Format {
-    /// "7:30 AM" in English, "오전 7:30" in Korean, for an hour (0–23) and minute.
+    /// A wall-clock time for an hour (0–23) and minute in the app's language: "7:30 AM", "오전 7:30", "07:30".
     static func ampm(_ hour: Int, _ minute: Int) -> String {
+        if uses24Hour { return String(format: "%02d:%02d", hour % 24, minute) }
         let h12 = hour % 12 == 0 ? 12 : hour % 12
         let time = "\(h12):\(String(format: "%02d", minute))"
         let pm = (hour % 24) >= 12
-        return isKorean ? "\(pm ? "오후" : "오전") \(time)" : "\(time) \(pm ? "PM" : "AM")"
+        let word = pm ? L("PM") : L("AM")
+        // Korean, Japanese and Chinese put 오전/午前/上午 before the time.
+        return ["ko", "ja", "zh"].contains(locale.language.languageCode?.identifier ?? "") ? "\(word) \(time)" : "\(time) \(word)"
     }
 }

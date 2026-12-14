@@ -8,6 +8,48 @@
             "state": "translated",
             "value": "Haru"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haru"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haru"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haru"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haru"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haru"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haru"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haru"
+          }
         }
       }
     },
@@ -18,6 +60,48 @@
             "state": "translated",
             "value": "Apple 건강의 수면, 걸음 수, 러닝, 운동 기록을 읽어 따로 기록하지 않아도 하루에 보여 드려요."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ヘルスケアの睡眠、歩数、ラン、ワークアウトを読み込み、記録しなくても一日の画面に表示します。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取「健康」中的睡眠、步數、跑步與運動紀錄，不必手動記錄也能顯示在今天的畫面。"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haru liest Schlaf, Schritte, Läufe und Trainings aus Apple Health, damit dein Tag ohne Eintippen erscheint."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haru lit le sommeil, les pas, les courses et les entraînements dans Apple Santé pour afficher votre journée sans saisie."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haru lee el sueño, los pasos, las carreras y los entrenos de Apple Salud para mostrar tu día sin que tengas que anotarlos."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haru legge sonno, passi, corse e allenamenti da Apple Salute per mostrare la tua giornata senza doverli inserire."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Haru lê sono, passos, corridas e treinos do Apple Saúde para mostrar seu dia sem que você precise registrá-los."
+          }
         }
       }
     },
@@ -27,6 +111,48 @@
           "stringUnit": {
             "state": "translated",
             "value": "여기서 추가한 물, 러닝, 수면 시간을 Apple 건강에 저장해요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここで追加した水分、ラン、睡眠時間をヘルスケアに保存します。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將你在這裡新增的喝水、跑步與睡眠時間儲存到「健康」。"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haru speichert Wasser, Läufe und Schlafzeiten, die du hier einträgst, in Apple Health."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haru enregistre dans Apple Santé l’eau, les courses et les heures de sommeil que vous ajoutez ici."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haru guarda en Apple Salud el agua, las carreras y las horas de sueño que añades aquí."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haru salva in Apple Salute l’acqua, le corse e gli orari di sonno che aggiungi qui."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Haru salva no Apple Saúde a água, as corridas e os horários de sono que você adiciona aqui."
           }
         }
       }

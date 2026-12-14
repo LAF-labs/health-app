@@ -87,7 +87,7 @@ struct SettingsScreen: View {
     private func summary(_ id: RoutineID) -> String {
         let g = store.settings.goals
         switch id {
-        case .water: return String(format: g.waterML % 500 == 0 ? "%.1f L" : "%.2f L", Double(g.waterML) / 1000)
+        case .water: return String(format: g.waterML % 500 == 0 ? "%.1f L" : "%.2f L", locale: Format.locale, Double(g.waterML) / 1000)
         case .sleep: return Format.hm(Double(g.sleepMinutes))
         case .walk: return Format.int(Double(g.steps))
         case .run: return "\(g.runKm.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(g.runKm)) : String(g.runKm)) km"
@@ -224,10 +224,10 @@ private struct RoutineDetail: View {
     private var goalText: (String, String) {
         let v = goalValue
         switch id {
-        case .water: return (String(format: Int(v) % 500 == 0 ? "%.1f" : "%.2f", v / 1000), "L")
+        case .water: return (String(format: Int(v) % 500 == 0 ? "%.1f" : "%.2f", locale: Format.locale, v / 1000), "L")
         case .sleep: return ("\(Int(v) / 60):\(String(format: "%02d", Int(v) % 60))", L("h"))
         case .walk: return (Format.int(v), "")
-        case .run: return (v.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(v)) : String(format: "%.1f", v), "km")
+        case .run: return (v.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(v)) : String(format: "%.1f", locale: Format.locale, v), "km")
         default: return ("\(Int(v))", L("min"))
         }
     }

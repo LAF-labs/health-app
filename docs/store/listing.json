@@ -1,0 +1,100 @@
+{
+  "en-US": {
+    "name": "Haru: Daily Health",
+    "subtitle": "Water, sleep & steps tracker",
+    "promo": "Your day's health in one calm screen. Water fills a real glass, last night's sleep lights the moon, and your steps glow as you walk. No account, no ads.",
+    "keywords": "water,hydration,sleep,steps,walking,running,workout,habit,routine,tracker,minimal,reminder",
+    "description": "Haru shows what matters about your health today, one beautiful screen at a time.\n\nWATER: Tap once and a real glass fills. Gentle reminders help you keep drinking through the day.\nSLEEP: Last night's sleep appears as a moon that lights up as you get closer to your goal.\nSTEPS: Footprints glow as you walk toward your daily goal.\nRUNNING: Your run draws its own route.\nWORKOUT: A glass heart fills with every minute you move.\nROUTINES: Stretch, read, meditate. Check off your own habits with a single tap.\n\nSleep, steps, runs and workouts come from Apple Health on their own, so you never start a timer or type a number.\n\nSlide along the curved wheel to move between routines. Tap Today to see a month of rings, and open insights for your week and the last 30 days.\n\nPRIVATE BY DESIGN\nNo account. No ads. No tracking. Your data stays on your iPhone and in Apple Health.\n\nOne price, no subscription."
+  },
+  "ko": {
+    "name": "Haru: 하루 건강",
+    "subtitle": "물, 수면, 걸음을 한눈에",
+    "promo": "오늘의 건강을 한 화면에 차분하게. 물은 진짜 유리잔에 차오르고, 지난밤 잠은 달로 떠오르고, 걸음은 발자국으로 빛나요. 계정도 광고도 없어요.",
+    "keywords": "물마시기,수분,수면,걸음수,만보기,러닝,운동,습관,루틴,기록,알림,미니멀,헬스,건강관리",
+    "description": "Haru는 오늘 꼭 필요한 건강 정보만, 한 번에 한 화면씩 아름답게 보여 줘요.\n\n물: 한 번 탭하면 진짜 유리잔에 물이 차올라요. 부드러운 알림이 하루 종일 물 마시기를 도와줘요.\n수면: 지난밤 잠이 달로 떠올라, 목표에 가까울수록 환하게 빛나요.\n걸음: 걸을수록 발자국이 하나씩 빛나요.\n러닝: 달린 길이 그대로 그려져요.\n운동: 움직인 만큼 유리 하트가 차올라요.\n루틴: 스트레칭, 독서, 명상처럼 나만의 습관을 한 번의 탭으로 체크해요.\n\n수면, 걸음, 러닝, 운동은 Apple 건강에서 알아서 가져와요. 타이머를 켜거나 숫자를 입력할 필요가 없어요.\n\n곡선 휠을 밀어 루틴 사이를 오가고, 오늘을 누르면 한 달 기록이 고리로 보여요. 인사이트에서는 한 주와 최근 30일의 흐름을 볼 수 있어요.\n\n처음부터 프라이버시 우선\n계정, 광고, 추적이 없어요. 데이터는 내 iPhone과 Apple 건강에만 남아요.\n\n한 번 구매로 끝, 구독 없음."
+  },
+  "ja": {
+    "name": "Haru: 毎日の健康",
+    "subtitle": "水分・睡眠・歩数をひと目で",
+    "promo": "今日の健康を、静かなひと画面に。水はグラスに満ち、昨夜の眠りは月に、歩数は足あとになって光ります。アカウントも広告もありません。",
+    "keywords": "水分補給,水,睡眠,歩数,万歩計,ランニング,ワークアウト,習慣,ルーティン,記録,リマインダー,シンプル",
+    "description": "Haruは、今日の健康で大切なことだけを、ひと画面ずつ美しく見せます。\n\n水分：タップするだけで本物のグラスに水が満ちます。やさしいリマインダーが一日の水分補給を支えます。\n睡眠：昨夜の眠りが月になり、目標に近づくほど明るく輝きます。\n歩数：歩くたびに足あとが光ります。\nランニング：走った道がそのまま描かれます。\nワークアウト：動いた分だけガラスのハートが満ちていきます。\nルーティン：ストレッチ、読書、瞑想。自分の習慣をワンタップでチェック。\n\n睡眠、歩数、ラン、ワークアウトはヘルスケアから自動で届きます。タイマーを押したり数字を入力したりする必要はありません。\n\nカーブしたホイールをスライドして項目を切り替え、「今日」をタップするとひと月のリングが見られます。インサイトでは一週間と過去30日の流れを確認できます。\n\nプライバシーを最優先に\nアカウント、広告、トラッキングはありません。データはあなたのiPhoneとヘルスケアの中だけに残ります。\n\n買い切り、サブスクリプションなし。"
+  },
+  "zh-Hant": {
+    "name": "Haru：每日健康",
+    "subtitle": "喝水、睡眠、步數一眼看清",
+    "promo": "把今天的健康，安靜地放在一個畫面裡。水會注滿真實的玻璃杯，昨晚的睡眠化成月亮，步數化成發光的腳印。不需帳號，沒有廣告。",
+    "keywords": "喝水,補水,睡眠,步數,計步器,跑步,運動,習慣,打卡,紀錄,提醒,極簡,健康",
+    "description": "Haru 只把今天最重要的健康資訊，一次一個畫面，美美地呈現給你。\n\n喝水：輕點一下，真實的玻璃杯就會注滿水。溫柔的提醒陪你整天記得喝水。\n睡眠：昨晚的睡眠化成一輪月亮，越接近目標越明亮。\n步數：每走一步，腳印就亮起來。\n跑步：跑過的路線會自動畫出來。\n運動：動得越多，玻璃愛心就越滿。\n習慣：伸展、閱讀、冥想，自己的好習慣一點就打卡。\n\n睡眠、步數、跑步與運動會自動從「健康」App 取得，不用按計時器，也不用輸入數字。\n\n滑動弧形轉盤切換項目，點「今天」就能看到整個月的圓環；在洞察裡查看一週與過去 30 天的變化。\n\n從設計開始就重視隱私\n不需帳號、沒有廣告、不做追蹤。資料只留在你的 iPhone 與「健康」App 中。\n\n一次購買，沒有訂閱。"
+  },
+  "de-DE": {
+    "name": "Haru: Täglich gesund",
+    "subtitle": "Wasser, Schlaf & Schritte",
+    "promo": "Deine Gesundheit von heute auf einem ruhigen Bildschirm. Wasser füllt ein echtes Glas, dein Schlaf wird zum Mond, deine Schritte leuchten. Kein Konto, keine Werbung.",
+    "keywords": "trinken,wasser,schlaf,schrittzähler,laufen,training,gewohnheit,routine,tracker,erinnerung,minimal",
+    "description": "Haru zeigt dir, was heute für deine Gesundheit zählt, ein schöner Bildschirm nach dem anderen.\n\nWASSER: Ein Tipp, und ein echtes Glas füllt sich. Sanfte Erinnerungen helfen dir, über den Tag genug zu trinken.\nSCHLAF: Deine letzte Nacht erscheint als Mond, der heller wird, je näher du deinem Ziel kommst.\nSCHRITTE: Fußspuren leuchten auf, während du gehst.\nLAUFEN: Dein Lauf zeichnet seine eigene Route.\nTRAINING: Ein gläsernes Herz füllt sich mit jeder Minute Bewegung.\nROUTINEN: Dehnen, lesen, meditieren. Hake deine Gewohnheiten mit einem Tipp ab.\n\nSchlaf, Schritte, Läufe und Trainings kommen von selbst aus Apple Health. Du startest keinen Timer und tippst keine Zahlen ein.\n\nWische über das gebogene Rad, um zwischen den Bereichen zu wechseln. Tippe auf „Heute“ für einen Monat voller Ringe und öffne die Einblicke für deine Woche und die letzten 30 Tage.\n\nPRIVATSPHÄRE VON ANFANG AN\nKein Konto. Keine Werbung. Kein Tracking. Deine Daten bleiben auf deinem iPhone und in Apple Health.\n\nEinmal kaufen, kein Abo."
+  },
+  "fr-FR": {
+    "name": "Haru : Santé au quotidien",
+    "subtitle": "Suivi eau, sommeil et pas",
+    "promo": "Votre santé du jour sur un seul écran apaisé. L’eau remplit un vrai verre, votre nuit devient une lune, vos pas s’illuminent. Sans compte, sans publicité.",
+    "keywords": "eau,hydratation,boire,sommeil,podomètre,pas,course,entraînement,habitude,routine,rappel,minimal",
+    "description": "Haru affiche l’essentiel de votre santé du jour, un bel écran à la fois.\n\nEAU : un geste, et un vrai verre se remplit. Des rappels discrets vous aident à boire tout au long de la journée.\nSOMMEIL : votre nuit apparaît sous forme de lune, plus lumineuse à mesure que vous approchez de votre objectif.\nPAS : des empreintes s’allument à mesure que vous marchez.\nCOURSE : votre course dessine son propre tracé.\nENTRAÎNEMENT : un cœur de verre se remplit à chaque minute d’effort.\nROUTINES : étirements, lecture, méditation. Cochez vos habitudes d’un seul geste.\n\nSommeil, pas, courses et entraînements arrivent tout seuls depuis Apple Santé : aucun chrono à lancer, aucun chiffre à saisir.\n\nFaites glisser la roue incurvée pour passer d’une routine à l’autre. Touchez « Aujourd’hui » pour voir un mois d’anneaux, et ouvrez les tendances de la semaine et des 30 derniers jours.\n\nLA CONFIDENTIALITÉ D’ABORD\nPas de compte. Pas de publicité. Aucun pistage. Vos données restent sur votre iPhone et dans Apple Santé.\n\nUn seul achat, sans abonnement."
+  },
+  "es-ES": {
+    "name": "Haru: Salud diaria",
+    "subtitle": "Agua, sueño y pasos al día",
+    "promo": "La salud de tu día en una sola pantalla tranquila. El agua llena un vaso de verdad, tu sueño se vuelve luna y tus pasos se iluminan. Sin cuenta ni anuncios.",
+    "keywords": "agua,hidratación,beber,sueño,podómetro,pasos,correr,entreno,hábitos,rutina,recordatorio,minimal",
+    "description": "Haru te muestra lo que importa de tu salud hoy, una pantalla bonita cada vez.\n\nAGUA: un toque y un vaso de verdad se llena. Recordatorios suaves te ayudan a beber durante el día.\nSUEÑO: tu noche aparece como una luna que brilla más cuanto más te acercas a tu meta.\nPASOS: las huellas se iluminan mientras caminas.\nCORRER: tu carrera dibuja su propia ruta.\nENTRENO: un corazón de cristal se llena con cada minuto que te mueves.\nRUTINAS: estirar, leer, meditar. Marca tus hábitos con un solo toque.\n\nEl sueño, los pasos, las carreras y los entrenos llegan solos desde Apple Salud: no tienes que iniciar un cronómetro ni escribir números.\n\nDesliza la rueda curva para cambiar de rutina. Toca «Hoy» para ver un mes de anillos y abre las tendencias de tu semana y los últimos 30 días.\n\nPRIVACIDAD DESDE EL DISEÑO\nSin cuenta. Sin anuncios. Sin rastreo. Tus datos se quedan en tu iPhone y en Apple Salud.\n\nUn solo pago, sin suscripción."
+  },
+  "it": {
+    "name": "Haru: Salute ogni giorno",
+    "subtitle": "Acqua, sonno e passi",
+    "promo": "La salute della tua giornata in un’unica schermata calma. L’acqua riempie un vero bicchiere, il sonno diventa luna, i passi si illuminano. Niente account né pubblicità.",
+    "keywords": "acqua,idratazione,bere,sonno,contapassi,passi,corsa,allenamento,abitudini,routine,promemoria",
+    "description": "Haru ti mostra ciò che conta oggi per la tua salute, una bella schermata alla volta.\n\nACQUA: un tocco e un vero bicchiere si riempie. Promemoria discreti ti aiutano a bere durante il giorno.\nSONNO: la notte appena passata diventa una luna che si illumina man mano che ti avvicini all’obiettivo.\nPASSI: le impronte si accendono mentre cammini.\nCORSA: la tua corsa disegna il suo percorso.\nALLENAMENTO: un cuore di vetro si riempie a ogni minuto di movimento.\nROUTINE: stretching, lettura, meditazione. Spunta le tue abitudini con un tocco.\n\nSonno, passi, corse e allenamenti arrivano da soli da Apple Salute: nessun timer da avviare, nessun numero da digitare.\n\nScorri la ruota curva per passare da una routine all’altra. Tocca «Oggi» per vedere un mese di anelli e apri l’andamento della settimana e degli ultimi 30 giorni.\n\nPRIVACY FIN DALL’INIZIO\nNessun account. Nessuna pubblicità. Nessun tracciamento. I tuoi dati restano sul tuo iPhone e in Apple Salute.\n\nUn solo acquisto, nessun abbonamento."
+  },
+  "pt-BR": {
+    "name": "Haru: Saúde diária",
+    "subtitle": "Água, sono e passos num olhar",
+    "promo": "A saúde do seu dia em uma única tela tranquila. A água enche um copo de verdade, seu sono vira lua e seus passos se iluminam. Sem conta e sem anúncios.",
+    "keywords": "água,hidratação,beber,sono,pedômetro,passos,corrida,treino,hábitos,rotina,lembrete,minimalista",
+    "description": "O Haru mostra o que importa na sua saúde hoje, uma tela bonita de cada vez.\n\nÁGUA: um toque e um copo de verdade se enche. Lembretes suaves ajudam você a beber água ao longo do dia.\nSONO: sua noite aparece como uma lua que brilha mais conforme você chega perto da meta.\nPASSOS: pegadas se acendem enquanto você caminha.\nCORRIDA: sua corrida desenha o próprio trajeto.\nTREINO: um coração de vidro se enche a cada minuto em movimento.\nROTINAS: alongar, ler, meditar. Marque seus hábitos com um só toque.\n\nSono, passos, corridas e treinos chegam sozinhos do Apple Saúde: nada de iniciar cronômetro ou digitar números.\n\nDeslize a roda curva para trocar de rotina. Toque em \"Hoje\" para ver um mês de anéis e abra as tendências da semana e dos últimos 30 dias.\n\nPRIVACIDADE DESDE O INÍCIO\nSem conta. Sem anúncios. Sem rastreamento. Seus dados ficam no seu iPhone e no Apple Saúde.\n\nPagamento único, sem assinatura."
+  },
+  "en-GB": {
+    "name": "Haru: Daily Health",
+    "subtitle": "Water, sleep & steps tracker",
+    "promo": "Your day's health in one calm screen. Water fills a real glass, last night's sleep lights the moon, and your steps glow as you walk. No account, no ads.",
+    "keywords": "water,hydration,sleep,steps,walking,running,workout,habit,routine,tracker,minimal,reminder",
+    "description": "Haru shows what matters about your health today, one beautiful screen at a time.\n\nWATER: Tap once and a real glass fills. Gentle reminders help you keep drinking through the day.\nSLEEP: Last night's sleep appears as a moon that lights up as you get closer to your goal.\nSTEPS: Footprints glow as you walk toward your daily goal.\nRUNNING: Your run draws its own route.\nWORKOUT: A glass heart fills with every minute you move.\nROUTINES: Stretch, read, meditate. Check off your own habits with a single tap.\n\nSleep, steps, runs and workouts come from Apple Health on their own, so you never start a timer or type a number.\n\nSlide along the curved wheel to move between routines. Tap Today to see a month of rings, and open insights for your week and the last 30 days.\n\nPRIVATE BY DESIGN\nNo account. No ads. No tracking. Your data stays on your iPhone and in Apple Health.\n\nOne price, no subscription."
+  },
+  "en-AU": {
+    "name": "Haru: Daily Health",
+    "subtitle": "Water, sleep & steps tracker",
+    "promo": "Your day's health in one calm screen. Water fills a real glass, last night's sleep lights the moon, and your steps glow as you walk. No account, no ads.",
+    "keywords": "water,hydration,sleep,steps,walking,running,workout,habit,routine,tracker,minimal,reminder",
+    "description": "Haru shows what matters about your health today, one beautiful screen at a time.\n\nWATER: Tap once and a real glass fills. Gentle reminders help you keep drinking through the day.\nSLEEP: Last night's sleep appears as a moon that lights up as you get closer to your goal.\nSTEPS: Footprints glow as you walk toward your daily goal.\nRUNNING: Your run draws its own route.\nWORKOUT: A glass heart fills with every minute you move.\nROUTINES: Stretch, read, meditate. Check off your own habits with a single tap.\n\nSleep, steps, runs and workouts come from Apple Health on their own, so you never start a timer or type a number.\n\nSlide along the curved wheel to move between routines. Tap Today to see a month of rings, and open insights for your week and the last 30 days.\n\nPRIVATE BY DESIGN\nNo account. No ads. No tracking. Your data stays on your iPhone and in Apple Health.\n\nOne price, no subscription."
+  },
+  "en-CA": {
+    "name": "Haru: Daily Health",
+    "subtitle": "Water, sleep & steps tracker",
+    "promo": "Your day's health in one calm screen. Water fills a real glass, last night's sleep lights the moon, and your steps glow as you walk. No account, no ads.",
+    "keywords": "water,hydration,sleep,steps,walking,running,workout,habit,routine,tracker,minimal,reminder",
+    "description": "Haru shows what matters about your health today, one beautiful screen at a time.\n\nWATER: Tap once and a real glass fills. Gentle reminders help you keep drinking through the day.\nSLEEP: Last night's sleep appears as a moon that lights up as you get closer to your goal.\nSTEPS: Footprints glow as you walk toward your daily goal.\nRUNNING: Your run draws its own route.\nWORKOUT: A glass heart fills with every minute you move.\nROUTINES: Stretch, read, meditate. Check off your own habits with a single tap.\n\nSleep, steps, runs and workouts come from Apple Health on their own, so you never start a timer or type a number.\n\nSlide along the curved wheel to move between routines. Tap Today to see a month of rings, and open insights for your week and the last 30 days.\n\nPRIVATE BY DESIGN\nNo account. No ads. No tracking. Your data stays on your iPhone and in Apple Health.\n\nOne price, no subscription."
+  },
+  "es-MX": {
+    "name": "Haru: Salud diaria",
+    "subtitle": "Agua, sueño y pasos al día",
+    "promo": "La salud de tu día en una sola pantalla tranquila. El agua llena un vaso de verdad, tu sueño se vuelve luna y tus pasos se iluminan. Sin cuenta ni anuncios.",
+    "keywords": "agua,hidratación,beber,sueño,podómetro,pasos,correr,entreno,hábitos,rutina,recordatorio,minimal",
+    "description": "Haru te muestra lo que importa de tu salud hoy, una pantalla bonita cada vez.\n\nAGUA: un toque y un vaso de verdad se llena. Recordatorios suaves te ayudan a beber durante el día.\nSUEÑO: tu noche aparece como una luna que brilla más cuanto más te acercas a tu meta.\nPASOS: las huellas se iluminan mientras caminas.\nCORRER: tu carrera dibuja su propia ruta.\nENTRENO: un corazón de cristal se llena con cada minuto que te mueves.\nRUTINAS: estirar, leer, meditar. Marca tus hábitos con un solo toque.\n\nEl sueño, los pasos, las carreras y los entrenos llegan solos desde Apple Salud: no tienes que iniciar un cronómetro ni escribir números.\n\nDesliza la rueda curva para cambiar de rutina. Toca \"Hoy\" para ver un mes de anillos y abre las tendencias de tu semana y los últimos 30 días.\n\nPRIVACIDAD DESDE EL DISEÑO\nSin cuenta. Sin anuncios. Sin rastreo. Tus datos se quedan en tu iPhone y en Apple Salud.\n\nUn solo pago, sin suscripción."
+  },
+  "fr-CA": {
+    "name": "Haru : Santé au quotidien",
+    "subtitle": "Suivi eau, sommeil et pas",
+    "promo": "Votre santé du jour sur un seul écran apaisé. L’eau remplit un vrai verre, votre nuit devient une lune, vos pas s’illuminent. Sans compte, sans publicité.",
+    "keywords": "eau,hydratation,boire,sommeil,podomètre,pas,course,entraînement,habitude,routine,rappel,minimal",
+    "description": "Haru affiche l’essentiel de votre santé du jour, un bel écran à la fois.\n\nEAU : un geste, et un vrai verre se remplit. Des rappels discrets vous aident à boire tout au long de la journée.\nSOMMEIL : votre nuit apparaît sous forme de lune, plus lumineuse à mesure que vous approchez de votre objectif.\nPAS : des empreintes s’allument à mesure que vous marchez.\nCOURSE : votre course dessine son propre tracé.\nENTRAÎNEMENT : un cœur de verre se remplit à chaque minute d’effort.\nROUTINES : étirements, lecture, méditation. Cochez vos habitudes d’un seul geste.\n\nSommeil, pas, courses et entraînements arrivent tout seuls depuis Apple Santé : aucun chrono à lancer, aucun chiffre à saisir.\n\nFaites glisser la roue incurvée pour passer d’une routine à l’autre. Touchez « Aujourd’hui » pour voir un mois d’anneaux, et ouvrez les tendances de la semaine et des 30 derniers jours.\n\nLA CONFIDENTIALITÉ D’ABORD\nPas de compte. Pas de publicité. Aucun pistage. Vos données restent sur votre iPhone et dans Apple Santé.\n\nUn seul achat, sans abonnement."
+  }
+}

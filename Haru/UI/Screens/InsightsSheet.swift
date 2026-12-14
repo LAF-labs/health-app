@@ -291,8 +291,8 @@ struct InsightPage: View {
             let v = days.map { Double(store.waterML($0)) / 1000 }
             let g = goal / 1000, top = max(g * 1.2, v.max() ?? 0)
             return PageData(
-                hero: String(format: "%.1f", avg(v)), unit: "L", sub: L("a day this week"), goalY: 200 - g / top * 200,
-                stats: [(L("\(v.filter { $0 >= g }.count) of 7"), L("Goal met")), (streak() == 1 ? L("1 day") : L("\(streak()) days"), L("Streak")), (String(format: "%.1f L", v.max() ?? 0), L("Best day"))],
+                hero: String(format: "%.1f", locale: Format.locale, avg(v)), unit: "L", sub: L("a day this week"), goalY: 200 - g / top * 200,
+                stats: [(L("\(v.filter { $0 >= g }.count) of 7"), L("Goal met")), (streak() == 1 ? L("1 day") : L("\(streak()) days"), L("Streak")), (String(format: "%.1f L", locale: Format.locale, v.max() ?? 0), L("Best day"))],
                 marks: { cw in
                     days.indices.map { i in Mark(x: cx(i, cw), y: 0, w: 30, h: 200, style: AnyShapeStyle(Theme.chartColumn)) } +
                     days.indices.filter { v[$0] > 0 }.map { i in

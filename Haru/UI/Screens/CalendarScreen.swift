@@ -5,7 +5,12 @@ import HaruCore
 /// swipe sideways for other months, tap a day for its details.
 struct CalendarScreen: View {
     /// Monday first, in the app's language.
-    static let weekdayLetters: [String] = Format.isKorean ? ["월", "화", "수", "목", "금", "토", "일"] : ["M", "T", "W", "T", "F", "S", "S"]
+    /// Monday first, in the app's language: M T W… or 월 화 수….
+    static let weekdayLetters: [String] = {
+        var c = Calendar(identifier: .gregorian); c.locale = Format.locale
+        let s = c.veryShortStandaloneWeekdaySymbols
+        return Array(s[1...] + s[..<1])
+    }()
     @Environment(AppStore.self) private var store
     @Binding var monthOffset: Int
     @State private var filter: RoutineID? = nil
@@ -299,7 +304,7 @@ struct DayDetail: View {
         let v = store.value(id, day)
         if v <= 0 { return "–" }
         switch id {
-        case .water: return String(format: "%.2g L", v / 1000)
+        case .water: return String(format: "%.2g L", locale: Format.locale, v / 1000)
         case .sleep: return Format.hm(v)
         case .walk: return Format.int(v)
         case .run: return "\(Format.km(v)) km"

@@ -41,6 +41,19 @@ struct HaruApp: App {
 
     var body: some Scene {
         WindowGroup {
+            #if DEBUG
+            if let art = UserDefaults.standard.string(forKey: "iconArt") {
+                IconStage(art: art)
+            } else {
+                root
+            }
+            #else
+            root
+            #endif
+        }
+    }
+
+    private var root: some View {
             RootView(health: Launch.isolated ? nil : health)
                 .environment(store)
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
@@ -53,7 +66,6 @@ struct HaruApp: App {
                         if launchedBefore { Reminders.mayAsk = true }
                     }
                 }
-        }
     }
 }
 

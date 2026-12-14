@@ -35,7 +35,7 @@ struct RunScreen: View {
             FloatingSheet(isPresented: $sheet) {
                 VStack(alignment: .leading, spacing: 0) {
                     SheetTitle(title: L("Add run")) { sheet = false }
-                    stepper(String(format: "%.1f km", addKm), less: { addKm = max(0.5, addKm - 0.5) }, more: { addKm = min(60, addKm + 0.5) }, what: L("distance"))
+                    stepper(String(format: "%.1f km", locale: Format.locale, addKm), less: { addKm = max(0.5, addKm - 0.5) }, more: { addKm = min(60, addKm + 0.5) }, what: L("distance"))
                         .padding(.top, 10)
                     stepper(L("\(addMin) min"), less: { addMin = max(5, addMin - 5) }, more: { addMin = min(600, addMin + 5) }, what: L("time"))
                     Text("\(Format.pace(Double(addMin * 60), addKm)) /km")

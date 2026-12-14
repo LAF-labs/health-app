@@ -112,18 +112,27 @@ func subLine(_ pre: String, _ bright: String, _ post: String) -> Text {
 }
 
 enum Format {
-    /// The language the app is showing (Korean or English), not the region: dates and numbers match the words.
-    static let locale = Locale(identifier: Bundle.main.preferredLocalizations.first == "ko" ? "ko_KR" : "en_US")
+    /// The language the app is showing, not the region: dates and numbers match the words.
+    static let locale: Locale = {
+        let ids = ["ko": "ko_KR", "ja": "ja_JP", "zh-Hant": "zh_Hant_TW", "de": "de_DE", "fr": "fr_FR",
+                   "es": "es_ES", "it": "it_IT", "pt-BR": "pt_BR"]
+        return Locale(identifier: ids[Bundle.main.preferredLocalizations.first ?? "en"] ?? "en_US")
+    }()
     static var isKorean: Bool { locale.language.languageCode == "ko" }
+    static var isEnglish: Bool { locale.language.languageCode == "en" }
+    /// True where clocks read 23:58 rather than 11:58 PM.
+    static let uses24Hour = (DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: locale) ?? "").contains("H")
     private static let intFormatter: NumberFormatter = {
         let f = NumberFormatter(); f.numberStyle = .decimal; f.maximumFractionDigits = 0
         f.locale = Format.locale; return f
     }()
     private static let clockFormatter: DateFormatter = {
-        let f = DateFormatter(); f.locale = Format.locale; f.setLocalizedDateFormatFromTemplate("hmma"); return f
+        let f = DateFormatter(); f.locale = Format.locale; f.setLocalizedDateFormatFromTemplate("jmm"); return f
     }()
     private static let clockShortFormatter: DateFormatter = {
-        let f = DateFormatter(); f.locale = Format.locale; f.dateFormat = "h:mm"; return f
+        let f = DateFormatter(); f.locale = Format.locale
+        if Format.uses24Hour { f.setLocalizedDateFormatFromTemplate("Hmm") } else { f.dateFormat = "h:mm" }
+        return f
     }()
     static func int(_ v: Double) -> String {
         intFormatter.string(from: NSNumber(value: v.rounded())) ?? "\(Int(v))"
@@ -150,6 +159,7 @@ enum Format {
     /// "73 %" → "73 percent". Plain text passes through.
     static func spoken(_ s: String) -> String {
         if isKorean { return s.replacingOccurrences(of: "–", with: "없음") }
+        if !isEnglish { return s }
         var t = s
         let rules: [(String, String)] = [
             (#"(\d+)’(\d+)”"#, "$1 minutes $2 seconds"),
@@ -165,9 +175,9 @@ enum Format {
         for (p, w) in rules { t = t.replacingOccurrences(of: p, with: w, options: .regularExpression) }
         return t
     }
-    static func km(_ v: Double) -> String { String(format: "%.1f", (v * 10).rounded() / 10) }
+    static func km(_ v: Double) -> String { String(format: "%.1f", locale: locale, (v * 10).rounded() / 10) }
     static func liters(_ ml: Int) -> String {
-        ml >= 1000 ? (ml % 1000 == 0 ? "\(ml / 1000) L" : String(format: "%.2g L", Double(ml) / 1000)) : "\(int(Double(ml))) ml"
+        ml >= 1000 ? (ml % 1000 == 0 ? "\(ml / 1000) L" : String(format: "%.2g L", locale: locale, Double(ml) / 1000)) : "\(int(Double(ml))) ml"
     }
 }
 
