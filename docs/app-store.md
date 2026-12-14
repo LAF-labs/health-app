@@ -7,7 +7,7 @@
 **Category:** Health & Fitness
 **Price:** ₩5,000 (paid, Korea base price; 175 territories)
 **Age rating:** 4+
-**Privacy policy URL:** https://github.com/LAF-labs/health-app/blob/main/docs/privacy.md
+**Privacy policy URL:** https://laf-labs.github.io/health-app/privacy/
 **App Privacy (nutrition label):** Data Not Collected
 
 **Description**
