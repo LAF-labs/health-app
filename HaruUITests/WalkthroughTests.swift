@@ -75,6 +75,9 @@ final class WalkthroughTests: XCTestCase {
         tap("Erase all records")
         shot("13-settings-erase")
         tap("Cancel")
+        // Let the sheet finish closing, or the swipe lands on it and the list never moves.
+        Thread.sleep(forTimeInterval: 1)
+        app.swipeUp()
         app.swipeUp()
         shot("14-settings-bottom")
         app.swipeDown()
@@ -105,6 +108,20 @@ final class WalkthroughTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Language"].waitForExistence(timeout: 3), "back to English")
         tap("Back")
         XCTAssertTrue(app.staticTexts["Water"].exists)
+    }
+
+    /// An edge swipe that starts over a row goes back; it never opens that row.
+    func testEdgeSwipeOverARowGoesBack() {
+        XCTAssertTrue(app.buttons["Show month calendar"].waitForExistence(timeout: 10))
+        tap("Settings")
+        let walking = app.buttons["Walking settings"].firstMatch
+        XCTAssertTrue(walking.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.8)
+        let y = walking.frame.midY / app.frame.height
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: y))
+        start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: y)))
+        XCTAssertTrue(app.buttons["Show month calendar"].waitForExistence(timeout: 3), "back on the pages")
+        XCTAssertFalse(app.staticTexts["Walking"].isHittable && app.buttons["Lower goal"].exists, "the Walking page did not open")
     }
 
     func testWorkoutLogAndUndo() {

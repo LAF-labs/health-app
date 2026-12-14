@@ -19,6 +19,7 @@ struct SettingsScreen: View {
     @State private var page: SettingsPage? = nil
     @State private var confirmErase = false
     @State private var healthAsked = false
+    @State private var toast: ToastItem? = nil
 
     var body: some View {
         ZStack {
@@ -45,13 +46,24 @@ struct SettingsScreen: View {
 
             FloatingSheet(isPresented: $confirmErase) { eraseSheet }
         }
+        .toast($toast)
         .animation(Theme.ease, value: page)
-        .gesture(DragGesture(minimumDistance: 20).onEnded { v in
-            // Edge swipe back
-            guard !confirmErase, v.startLocation.x < 40, v.translation.width > 80 else { return }
-            Haptics.soft(0.5)
-            if page != nil { page = nil } else { close() }
-        })
+        // Edge swipe back. An invisible strip along the left edge owns the drag, so a swipe that
+        // starts over a row never lifts as a tap on that row. The strip ends before the row icons.
+        .overlay(alignment: .leading) {
+            if !confirmErase {
+                Color.clear
+                    .frame(width: 16)
+                    .contentShape(Rectangle())
+                    .ignoresSafeArea()
+                    .gesture(DragGesture(minimumDistance: 10, coordinateSpace: .global).onEnded { v in
+                        guard v.translation.width > 60 || v.predictedEndTranslation.width > 160 else { return }
+                        Haptics.soft(0.5)
+                        if page != nil { back() } else { close() }
+                    })
+                    .accessibilityHidden(true)
+            }
+        }
         .task { healthAsked = await store.healthService?.hasAsked() ?? false }
     }
 
@@ -180,6 +192,7 @@ struct SettingsScreen: View {
                     Haptics.goal()
                     store.eraseHistory()
                     confirmErase = false
+                    toast = ToastItem(text: L("Records erased"))
                 } label: {
                     Text("Erase").font(Fonts.body(16, .medium)).tracking(-0.35).foregroundStyle(Theme.destructive)
                         .frame(maxWidth: .infinity).frame(height: 56)

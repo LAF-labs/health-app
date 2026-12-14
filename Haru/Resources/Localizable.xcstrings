@@ -1354,6 +1354,17 @@
         }
       }
     },
+    "Records erased": {
+      "extractionState": "manual",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기록을 지웠어요"
+          }
+        }
+      }
+    },
     "Reminder at %@": {
       "extractionState": "manual",
       "localizations": {
