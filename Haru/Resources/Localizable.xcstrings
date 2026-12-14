@@ -1091,7 +1091,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld min notées"
+            "value": "%lld min enregistrées"
           }
         },
         "es": {
@@ -1450,7 +1450,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "完美的一天 %lld 天"
+            "value": "完美日 %lld 天"
           }
         },
         "de": {
@@ -2033,7 +2033,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "完美的一天 1 天"
+            "value": "完美日 1 天"
           }
         },
         "de": {
@@ -3211,7 +3211,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Endormi"
+            "value": "Coucher"
           }
         },
         "es": {
@@ -3370,7 +3370,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Réveillé"
+            "value": "Réveil"
           }
         },
         "es": {
@@ -4218,7 +4218,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Effacer tous les relevés"
+            "value": "Effacer toutes les données"
           }
         },
         "es": {
@@ -4271,7 +4271,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Effacer tous les relevés ?"
+            "value": "Effacer toutes les données ?"
           }
         },
         "es": {
@@ -5119,7 +5119,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noter %lld min"
+            "value": "Enregistrer %lld min"
           }
         },
         "es": {
@@ -5172,7 +5172,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noté automatiquement"
+            "value": "Enregistré automatiquement"
           }
         },
         "es": {
@@ -5484,13 +5484,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Am häufigsten"
+            "value": "Am häufigsten erledigt"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La plus tenue"
+            "value": "La plus suivie"
           }
         },
         "es": {
@@ -5908,31 +5908,31 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch kein Schlaf"
+            "value": "Noch kein Schlaf erfasst"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pas encore de sommeil"
+            "value": "Aucun sommeil enregistré"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay sueño"
+            "value": "Aún no hay sueño registrado"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessun sonno per ora"
+            "value": "Nessun sonno registrato"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nenhum sono ainda"
+            "value": "Nenhum sono registrado"
           }
         }
       }
@@ -6132,19 +6132,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No"
+            "value": "Desactivado"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "No"
+            "value": "Disattivato"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não"
+            "value": "Desativado"
           }
         }
       }
@@ -6185,19 +6185,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sí"
+            "value": "Activado"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sì"
+            "value": "Attivato"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sim"
+            "value": "Ativado"
           }
         }
       }
@@ -6379,7 +6379,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "完美的一天"
+            "value": "完美日"
           }
         },
         "de": {
@@ -6432,7 +6432,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "完美連續"
+            "value": "完美日連續"
           }
         },
         "de": {
@@ -6479,7 +6479,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "最初の一杯を注いでみましょう"
+            "value": "まずは一杯、注いでみましょう"
           }
         },
         "zh-Hant": {
@@ -6921,25 +6921,25 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prêt pour une course ?"
+            "value": "On va courir ?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Listo para correr?"
+            "value": "¿Salimos a correr?"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pronto per una corsa?"
+            "value": "Si va a correre?"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pronto para correr?"
+            "value": "Que tal uma corrida?"
           }
         }
       }
@@ -6992,7 +6992,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Registra sozinho"
+            "value": "Registrado automaticamente"
           }
         }
       }
@@ -7027,7 +7027,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Relevés effacés"
+            "value": "Données effacées"
           }
         },
         "es": {
@@ -7975,7 +7975,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tippe noch einmal auf dasselbe"
+            "value": "Tippe noch einmal auf denselben Eintrag"
           }
         },
         "fr": {
@@ -8016,7 +8016,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "「今日」をタップすると1か月が見えます"
+            "value": "「今日」をタップすると月表示になります"
           }
         },
         "zh-Hant": {
@@ -8558,7 +8558,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Was möchtest du pflegen?"
+            "value": "Worauf willst du achten?"
           }
         },
         "fr": {
@@ -8576,13 +8576,13 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cosa vuoi curare?"
+            "value": "Di cosa vuoi prenderti cura?"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O que você quer cuidar?"
+            "value": "Do que você quer cuidar?"
           }
         }
       }
