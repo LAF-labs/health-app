@@ -57,7 +57,9 @@ final class ReminderPlanTests: XCTestCase {
         let specs = ReminderPlan.plan(s, met: Set(RoutineID.allCases), now: now, calendar: cal)
         XCTAssertLessThanOrEqual(specs.count, 64)
         XCTAssertEqual(Set(specs.map(\.identifier)).count, specs.count, "identifiers are unique")
-        XCTAssertTrue(fires(specs, from: now, to: date(9, 0)).isEmpty)
+        // Only sleep still reminds today: last night's sleep says nothing about tonight.
+        XCTAssertTrue(fires(specs, from: now, to: date(9, 0)).allSatisfy { $0.0 == .sleep })
+        XCTAssertEqual(fires(specs, from: now, to: date(9, 0)).count, 6)
         XCTAssertEqual(fires(specs, from: date(9, 0), to: date(10, 0)).count, 36)
     }
 
