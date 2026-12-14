@@ -334,7 +334,7 @@ struct DayDetail: View {
                 .accessibilityAddTraits(editable ? .isButton : [])
                 if editing == id {
                     editor(id)
-                        .padding(.leading, 38)
+                        .padding(.leading, 24 + 14) // under the name: icon width + spacing
                         .padding(.bottom, 10)
                         .transition(.opacity)
                 }
