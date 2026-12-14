@@ -87,6 +87,7 @@ struct RoutineWidget: Widget {
 
 struct RoutineWidgetView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var renderingMode
     var entry: RoutineEntry
     private var d: RoutineDisplay { entry.display }
 
@@ -112,11 +113,7 @@ struct RoutineWidgetView: View {
                 Spacer(minLength: 0)
                 if d.id == .water && d.on {
                     Button(intent: AddWaterIntent(ml: entry.waterStep)) {
-                        ZStack {
-                            Circle().fill(Theme.primary)
-                            Icon(d: Glyph.plus, size: 20, color: Theme.inkOnLight, width: 2.2)
-                        }
-                        .frame(width: 42, height: 42)
+                        plusButton.frame(width: 42, height: 42)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("Add water"))
@@ -133,6 +130,22 @@ struct RoutineWidgetView: View {
         }
         .haruBackground(d.id.bloom)
         .accessibilityElement(children: .contain)
+    }
+
+    /// The light button of the app; on tinted and clear home screens, an outline the system can tint.
+    @ViewBuilder private var plusButton: some View {
+        if renderingMode == .fullColor {
+            ZStack {
+                Circle().fill(Theme.primary)
+                Icon(d: Glyph.plus, size: 20, color: Theme.inkOnLight, width: 2.2)
+            }
+        } else {
+            ZStack {
+                Circle().stroke(Color.white.opacity(0.45), lineWidth: 1.5)
+                Icon(d: Glyph.plus, size: 20, color: .white, width: 2.2)
+            }
+            .widgetAccentable()
+        }
     }
 
     private var circular: some View {
@@ -172,7 +185,7 @@ struct RoutineWidgetView: View {
     /// Lock screen numbers use the system font: tinted, small and in every script.
     private func parts(size: CGFloat) -> some View {
         d.parts.reduce(Text("")) { text, p in
-            text + Text(p.small ? " \(p.text)" : p.text)
+            text + Text(WidgetNumber.spaced(p, last: p == d.parts.last))
                 .font(.system(size: p.small ? size * 0.5 : size, weight: p.small ? .medium : .light, design: .rounded))
         }
         .monospacedDigit()

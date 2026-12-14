@@ -82,7 +82,7 @@ struct WidgetNumber: View {
 
     var body: some View {
         parts.enumerated().reduce(Text("")) { text, p in
-            text + Text(p.element.small ? " \(p.element.text)" : p.element.text)
+            text + Text(Self.spaced(p.element, last: p.offset == parts.count - 1))
                 .font(p.element.small ? Fonts.body(max(11, size * 0.36), .medium) : Fonts.display(size, .light))
                 .foregroundColor(p.element.small ? Theme.muted : Theme.text)
         }
@@ -90,6 +90,13 @@ struct WidgetNumber: View {
         .monospacedDigit()
         .lineLimit(1)
         .minimumScaleFactor(0.6)
+    }
+
+    /// "73 %" and "5.2 km", but "7時間 05分": Latin units sit a space after the number, CJK units touch it.
+    static func spaced(_ p: WidgetSnapshot.Part, last: Bool) -> String {
+        guard p.small else { return p.text }
+        let cjk = p.text.unicodeScalars.first.map { $0.value > 0x2E80 } ?? false
+        return cjk ? p.text + (last ? "" : " ") : " " + p.text
     }
 }
 
