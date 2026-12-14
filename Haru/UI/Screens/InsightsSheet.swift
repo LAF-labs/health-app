@@ -8,6 +8,8 @@ struct InsightsSheet: View {
     @Binding var active: RoutineID
     @State private var dx: CGFloat = 0
     @State private var dy: CGFloat = 0
+    /// Which way the current drag goes, fixed by its first movement so a slow drag never flips axis.
+    @State private var horizontal: Bool?
 
     var body: some View {
         let ids = store.enabledIDs
@@ -57,16 +59,21 @@ struct InsightsSheet: View {
                     .clipShape(RoundedRectangle(cornerRadius: 48, style: .continuous))
                     .overlay(alignment: .top) { Capsule().fill(Color.white.opacity(0.15)).frame(width: 36, height: 5).padding(.top, 13) }
                     .contentShape(Rectangle())
-                    .gesture(DragGesture(minimumDistance: 10)
+                    // Global space: the sheet moves under the finger, so local translations would feed
+                    // back into themselves and shake on a slow drag.
+                    .gesture(DragGesture(minimumDistance: 10, coordinateSpace: .global)
                         .onChanged { v in
-                            if abs(v.translation.width) > abs(v.translation.height) {
+                            if horizontal == nil { horizontal = abs(v.translation.width) > abs(v.translation.height) }
+                            if horizontal == true {
                                 let edge = (v.translation.width > 0 && idx == 0) || (v.translation.width < 0 && idx == ids.count - 1)
                                 dx = v.translation.width * (edge ? 0.3 : 1)
                             } else { dy = max(0, v.translation.height) }
                         }
                         .onEnded { v in
                             let w = v.translation.width
-                            if abs(w) > abs(v.translation.height) {
+                            let wasHorizontal = horizontal ?? (abs(w) > abs(v.translation.height))
+                            horizontal = nil
+                            if wasHorizontal {
                                 var next = idx
                                 if w < -60 || v.predictedEndTranslation.width < -200 { next = min(ids.count - 1, idx + 1) }
                                 else if w > 60 || v.predictedEndTranslation.width > 200 { next = max(0, idx - 1) }

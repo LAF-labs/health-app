@@ -281,7 +281,7 @@ struct DayDetail: View {
         .transition(.opacity)
         .offset(x: drag)
         .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance: 10)
+        .gesture(DragGesture(minimumDistance: 10, coordinateSpace: .global)
             .onChanged { v in if abs(v.translation.width) > abs(v.translation.height) { drag = v.translation.width } }
             .onEnded { v in
                 let w = v.translation.width

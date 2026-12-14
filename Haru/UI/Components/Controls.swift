@@ -138,7 +138,7 @@ struct FloatingSheet<Content: View>: View {
     @Binding var isPresented: Bool
     var onCancel: (() -> Void)? = nil
     @ViewBuilder var content: () -> Content
-    @GestureState private var drag: CGFloat = 0
+    @GestureState(resetTransaction: Transaction(animation: Theme.ease)) private var drag: CGFloat = 0
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -176,7 +176,8 @@ struct FloatingSheet<Content: View>: View {
                 .padding(.horizontal, Theme.sheetInset)
                 .padding(.bottom, Theme.sheetInset)
                 .offset(y: max(0, drag))
-                .gesture(DragGesture()
+                // Global space: the sheet moves under the finger, so local translations would shake.
+                .gesture(DragGesture(coordinateSpace: .global)
                     .updating($drag) { v, s, _ in s = v.translation.height }
                     .onEnded { v in if v.translation.height > 90 || v.predictedEndTranslation.height > 240 { dismiss() } })
                 .transition(.move(edge: .bottom))
