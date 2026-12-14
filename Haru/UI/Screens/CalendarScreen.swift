@@ -72,7 +72,7 @@ struct CalendarScreen: View {
             .accessibilityAction(named: "Previous month") { stepMonth(-1) }
             .accessibilityAction(named: "Next month") { stepMonth(1) }
 
-            FloatingSheet(isPresented: $daySheet) {
+            FloatingSheet(isPresented: $daySheet, dragFromContent: true) {
                 if let d = selectedDay { DayDetail(day: d, ids: ids, step: stepDay) }
             }
         }
@@ -276,11 +276,13 @@ struct DayDetail: View {
             }
             // Short enough, it sits as it is; an open editor on a small phone scrolls instead of
             // pushing the sheet off the screen.
-            ViewThatFits(in: .vertical) {
-                rows
-                ScrollView(showsIndicators: false) { rows }.scrollBounceBehavior(.basedOnSize)
+            // The sheet hugs the rows; only past the cap does it stop growing and scroll.
+            CappedHeight(max: UIScreen.main.bounds.height * 0.66) {
+                ViewThatFits(in: .vertical) {
+                    rows
+                    ScrollView(showsIndicators: false) { rows }.scrollBounceBehavior(.basedOnSize)
+                }
             }
-            .frame(maxHeight: UIScreen.main.bounds.height * 0.66)
             .padding(.top, 14)
         }
         .id(day)
@@ -306,7 +308,8 @@ struct DayDetail: View {
         VStack(spacing: 0) {
             ForEach(ids) { id in
                 let lv = store.level(id, day)
-                let editable = Self.editable.contains(id)
+                // A run that only came from Apple Health has nothing to take away here.
+                let editable = Self.editable.contains(id) && (id != .run || !store.log(day).runs.isEmpty)
                 Button {
                     guard editable, tapAllowed else { return }
                     Haptics.tap()
@@ -441,5 +444,18 @@ struct DayDetail: View {
         case .workout: return L("\(Int(v)) min")
         case .routine: return "\(Int(v))/\(store.settings.habits.count)"
         }
+    }
+}
+
+/// Offers its content at most `max` points of height and takes only the height the content uses,
+/// so a short list hugs it and a long one gets the capped height to scroll in.
+private struct CappedHeight: Layout {
+    var max: CGFloat
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let height = min(proposal.height ?? max, max)
+        return subviews.first?.sizeThatFits(ProposedViewSize(width: proposal.width, height: height)) ?? .zero
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }

@@ -169,6 +169,9 @@ struct TopFade: ViewModifier {
 struct FloatingSheet<Content: View>: View {
     @Binding var isPresented: Bool
     var onCancel: (() -> Void)? = nil
+    /// The content has a drag of its own (the day sheet's sideways swipe), which would otherwise win
+    /// over the sheet's: a downward drag anywhere on it still pulls the sheet down.
+    var dragFromContent = false
     @ViewBuilder var content: () -> Content
     @GestureState(resetTransaction: Transaction(animation: Theme.ease)) private var drag: CGFloat = 0
     /// How far the keyboard reaches up from the bottom of the screen, so the sheet rides above it
@@ -212,9 +215,8 @@ struct FloatingSheet<Content: View>: View {
                 .padding(.bottom, Theme.sheetInset + keyboard)
                 .offset(y: max(0, drag))
                 // Global space: the sheet moves under the finger, so local translations would shake.
-                .gesture(DragGesture(coordinateSpace: .global)
-                    .updating($drag) { v, s, _ in s = v.translation.height }
-                    .onEnded { v in if v.translation.height > 90 || v.predictedEndTranslation.height > 240 { dismiss() } })
+                .gesture(pull, including: dragFromContent ? .none : .all)
+                .simultaneousGesture(pull, including: dragFromContent ? .all : .none)
                 .transition(.move(edge: .bottom))
                 .accessibilityElement(children: .contain)
                 .accessibilityAddTraits(.isModal)
@@ -236,6 +238,18 @@ struct FloatingSheet<Content: View>: View {
             let duration = (n.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double) ?? 0.25
             withAnimation(.easeOut(duration: duration)) { keyboard = 0 }
         }
+    }
+
+    private var pull: some Gesture {
+        DragGesture(coordinateSpace: .global)
+            // Alongside the content's own drag only a mostly-downward drag moves the sheet.
+            .updating($drag) { v, s, _ in
+                s = !dragFromContent || abs(v.translation.height) > abs(v.translation.width) ? v.translation.height : 0
+            }
+            .onEnded { v in
+                guard !dragFromContent || abs(v.translation.height) > abs(v.translation.width) else { return }
+                if v.translation.height > 90 || v.predictedEndTranslation.height > 240 { dismiss() }
+            }
     }
 
     private func dismiss() {
