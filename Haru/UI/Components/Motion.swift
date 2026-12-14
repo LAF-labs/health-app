@@ -11,7 +11,9 @@ final class Motion: @unchecked Sendable {
     private var origin: Double?
     private var current: (x: Double, y: Double)?
 
-    /// x: left/right tilt (radians), y: forward/back relative to how the phone was first held.
+    /// x: left/right tilt (radians, positive when the right edge is lower), from gravity so it holds
+    /// however upright the phone is (Euler roll flips near vertical); y: forward/back relative to how
+    /// the phone was first held.
     var tilt: (x: Double, y: Double)? { lock.withLock { current } }
 
     func start() {
@@ -20,7 +22,7 @@ final class Motion: @unchecked Sendable {
         manager.deviceMotionUpdateInterval = 1 / 60
         manager.startDeviceMotionUpdates(to: .main) { [weak self] m, _ in
             guard let self, let m else { return }
-            let roll = m.attitude.roll, pitch = m.attitude.pitch
+            let roll = asin(max(-1, min(1, m.gravity.x))), pitch = m.attitude.pitch
             self.lock.withLock {
                 if self.origin == nil { self.origin = pitch }
                 self.current = (roll, pitch - (self.origin ?? 0))
