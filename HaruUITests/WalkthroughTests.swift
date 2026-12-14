@@ -102,7 +102,7 @@ final class WalkthroughTests: XCTestCase {
         XCTAssertTrue(app.buttons["월간 달력 보기"].waitForExistence(timeout: 3), "pages in Korean")
         shot("17-water-korean")
 
-        tap("Settings")
+        tap("설정") // the settings button is read out in the app's language too
         tap("언어")
         tap("English")
         XCTAssertTrue(app.staticTexts["Language"].waitForExistence(timeout: 3), "back to English")
