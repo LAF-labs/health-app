@@ -555,10 +555,10 @@ private struct RoutineDetail: View {
     private var goalText: (String, String) {
         let v = goalValue
         switch id {
-        case .water: return (String(format: Int(v) % 500 == 0 ? "%.1f" : "%.2f", locale: Format.locale, v / 1000), "L")
+        case .water: return (Format.decimal(v / 1000, digits: 2), "L")
         case .sleep: return ("\(Int(v) / 60):\(String(format: "%02d", Int(v) % 60))", L("h"))
         case .walk: return (Format.int(v), "")
-        case .run: return (v.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(v)) : String(format: "%.1f", locale: Format.locale, v), "km")
+        case .run: return (Format.decimal(v, digits: 1), "km")
         default: return ("\(Int(v))", L("min"))
         }
     }

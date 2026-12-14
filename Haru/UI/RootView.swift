@@ -197,7 +197,7 @@ struct RootView: View {
 
             Spacer()
 
-            RoundButton(icon: Glyph.sliders, label: "Settings") {
+            RoundButton(icon: Glyph.sliders, label: L("Settings")) {
                 withAnimation(Theme.ease) { settings = true }
             }
             .padding(.trailing, -4)
