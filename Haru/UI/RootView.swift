@@ -23,12 +23,17 @@ struct RootView: View {
         // Settings → Language: everything behind Settings is rebuilt in the new language.
         let lang = store.language.code
         GeometryReader { geo in
-            let W = geo.size.width
+            // One phone-wide column, centred on wider screens (iPhone Duo opened).
+            let W = min(geo.size.width, Theme.maxColumn)
+            let side = (geo.size.width - W) / 2
+            // The gap keeps a neighbouring page off screen: past the side margins and any side inset
+            // (iPhone Duo's closed screen has its camera column on the right).
+            let gap = geo.safeAreaInsets.leading + geo.safeAreaInsets.trailing + side * 2
             ZStack(alignment: .top) {
                 Theme.bg.ignoresSafeArea()
 
                 // Pages
-                HStack(spacing: 0) {
+                HStack(spacing: gap) {
                     ForEach(Array(ids.enumerated()), id: \.element) { i, id in
                         // Only the visible page and its neighbours are built; the live shaders on the
                         // others would otherwise keep rendering off screen.
@@ -44,14 +49,19 @@ struct RootView: View {
                         .frame(width: W)
                             // Clip sideways only: a neighbour's bloom must not bleed in, but sheets and
                             // their scrims still reach under the status bar and home indicator.
-                            .mask { Rectangle().padding(.vertical, -2000) }
+                            // Each page's mask reaches its own side of the gap, to the screen's edge when settled.
+                            .mask {
+                                Rectangle().padding(.vertical, -2000)
+                                    .padding(.leading, -(side + geo.safeAreaInsets.leading))
+                                    .padding(.trailing, -(side + geo.safeAreaInsets.trailing))
+                            }
                             .contentShape(Rectangle())
                             .simultaneousGesture(pageSwipe(W: W, ids: ids, idx: idx))
                     }
                 }
                 .frame(width: W, alignment: .leading)
                 .id(lang)
-                .offset(x: -CGFloat(idx) * W + dragX)
+                .offset(x: -CGFloat(idx) * (W + gap) + dragX)
                 .opacity(calendar ? 0 : 1)
                 .allowsHitTesting(!calendar)
                 .accessibilityHidden(calendar || insights || settings)
@@ -102,14 +112,19 @@ struct RootView: View {
 
                 if settings {
                     SettingsScreen(close: { withAnimation(Theme.ease) { settings = false } })
-                        .transition(.move(edge: .trailing))
+                        // Slides in from past the screen's edge, its backdrop included.
+                        .transition(.offset(x: W + side * 2 + geo.safeAreaInsets.leading + geo.safeAreaInsets.trailing))
                         .zIndex(10)
                 }
             }
             .animation(.timingCurve(0.22, 0.9, 0.25, 1, duration: 0.4), value: calendar)
             .animation(.easeOut(duration: 0.3), value: sheetOpen)
             .animation(Theme.ease, value: idx)
+            .frame(width: W)
+            .frame(maxWidth: .infinity)
+            .environment(\.columnBleed, side + max(geo.safeAreaInsets.leading, geo.safeAreaInsets.trailing))
         }
+        .background(Theme.bg.ignoresSafeArea())
         .environment(\.locale, Lang.locale)
         .preferredColorScheme(.dark)
         .statusBarHidden(false)

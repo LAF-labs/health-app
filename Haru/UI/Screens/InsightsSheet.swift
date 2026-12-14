@@ -19,6 +19,7 @@ struct InsightsSheet: View {
                 Theme.insightsScrim
                     .background(.ultraThinMaterial.opacity(0.5))
                     .ignoresSafeArea()
+                    .bleedSideways()
                     .onTapGesture { close() }
                     .transition(.opacity)
                     .accessibilityHidden(true)

@@ -146,6 +146,7 @@ struct FloatingSheet<Content: View>: View {
                 Theme.scrim
                     .background(.ultraThinMaterial.opacity(0.35))
                     .ignoresSafeArea()
+                    .bleedSideways()
                     .transition(.opacity)
                     .onTapGesture { dismiss() }
                     .accessibilityHidden(true)
@@ -292,5 +293,18 @@ struct ToastShowingKey: PreferenceKey {
 }
 
 extension View {
+    /// A full-screen layer reaches past the app's centred column to the screen's sides (iPhone Duo opened).
+    func bleedSideways() -> some View { modifier(BleedSideways()) }
+
     func toast(_ item: Binding<ToastItem?>) -> some View { modifier(ToastHost(item: item)) }
+}
+
+/// How far beyond the app's column the screen reaches on each side; 0 on a phone.
+extension EnvironmentValues {
+    @Entry var columnBleed: CGFloat = 0
+}
+
+private struct BleedSideways: ViewModifier {
+    @Environment(\.columnBleed) private var bleed
+    func body(content: Content) -> some View { content.padding(.horizontal, -bleed) }
 }

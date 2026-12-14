@@ -15,6 +15,8 @@ enum Theme {
 
     /// Screen side margin used everywhere (24pt).
     static let margin: CGFloat = 24
+    /// Widest the app column grows; wider screens (iPhone Duo opened) centre it.
+    static let maxColumn: CGFloat = 440
     /// The stat row above each hero sits a little further in, as in the design canvas.
     static let statMargin: CGFloat = 32
     /// Floating sheets keep this gap to the screen edges.

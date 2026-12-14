@@ -23,9 +23,9 @@ struct SettingsScreen: View {
 
     var body: some View {
         ZStack {
-            Theme.bg.ignoresSafeArea()
+            Theme.bg.ignoresSafeArea().bleedSideways()
             RadialGradient(colors: [Theme.settingsBloom, .clear], center: UnitPoint(x: 0.5, y: 0.3), startRadius: 0, endRadius: 320)
-                .scaleEffect(x: 1.6, y: 1).ignoresSafeArea().allowsHitTesting(false)
+                .scaleEffect(x: 1.6, y: 1).ignoresSafeArea().bleedSideways().allowsHitTesting(false)
 
             list
                 .offset(x: page == nil ? 0 : -120)

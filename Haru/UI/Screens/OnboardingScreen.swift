@@ -22,7 +22,7 @@ struct OnboardingScreen: View {
 
     var body: some View {
         ZStack {
-            Theme.bg.ignoresSafeArea()
+            Theme.bg.ignoresSafeArea().bleedSideways()
             backdrop
 
             switch step {
@@ -189,6 +189,8 @@ struct OnboardingScreen: View {
         }
         return GeometryReader { geo in
             RadialGradient(colors: [hue, .clear], center: UnitPoint(x: 0.5, y: 0.36), startRadius: 0, endRadius: geo.size.width * 0.75)
+                .frame(width: geo.size.width * 3)
+                .frame(width: geo.size.width)
                 .scaleEffect(x: 1.8, y: 1, anchor: UnitPoint(x: 0.5, y: 0.36))
                 .animation(.easeInOut(duration: 0.7), value: step)
         }
