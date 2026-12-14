@@ -1,4 +1,0 @@
-module HaruCore {
-header "HaruCore-Swift.h"
-export *
-}
