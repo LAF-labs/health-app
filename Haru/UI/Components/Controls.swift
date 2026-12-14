@@ -125,7 +125,7 @@ struct GlassSwitch: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
-        .accessibilityValue(isOn ? "On" : "Off")
+        .accessibilityValue(isOn ? L("On") : L("Off"))
         .accessibilityAddTraits(.isToggle)
     }
 }
@@ -213,7 +213,7 @@ struct SheetTitle: View {
         HStack {
             Text(title).titleStyle().accessibilityAddTraits(.isHeader)
             Spacer()
-            RoundButton(icon: Glyph.close, solid: true, label: "Close", haptic: false) { Haptics.soft(0.5); close() }
+            RoundButton(icon: Glyph.close, solid: true, label: L("Close"), haptic: false) { Haptics.soft(0.5); close() }
         }
     }
 }

@@ -38,7 +38,7 @@ struct SettingsScreen: View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 12) {
-                    RoundButton(icon: Glyph.back, color: Theme.soft, label: "Back", action: close).padding(.leading, -4)
+                    RoundButton(icon: Glyph.back, color: Theme.soft, label: L("Back"), action: close).padding(.leading, -4)
                     Text("Settings").titleStyle().accessibilityAddTraits(.isHeader)
                 }
                 .frame(height: 44)
@@ -54,14 +54,14 @@ struct SettingsScreen: View {
                             } label: {
                                 HStack(spacing: 14) {
                                     Icon(d: id.icon, size: 24, color: on ? id.hue : Theme.muted, width: 1.7)
-                                    Text(id.label).bodyStyle(on ? Theme.text : Theme.muted).frame(maxWidth: .infinity, alignment: .leading)
+                                    Text(id.name).bodyStyle(on ? Theme.text : Theme.muted).frame(maxWidth: .infinity, alignment: .leading)
                                     Text(summary(id)).bodyStyle(Theme.muted).monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
                                 }
                                 .frame(minHeight: 64)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel("\(id.label) settings")
+                            .accessibilityLabel(L("\(id.name) settings"))
                             .accessibilityValue(summary(id))
                             GlassSwitch(isOn: Binding(
                                 get: { on },
@@ -69,8 +69,8 @@ struct SettingsScreen: View {
                                     var next = store.settings
                                     next[id].isOn = v
                                     if !next.enabledIDs.isEmpty { store.settings = next }
-                                    else { UIAccessibility.post(notification: .announcement, argument: "At least one routine stays on") }
-                                }), label: id.label)
+                                    else { UIAccessibility.post(notification: .announcement, argument: L("At least one routine stays on")) }
+                                }), label: id.name)
                                 // The last routine left on cannot be switched off.
                                 .opacity(on && store.enabledIDs.count == 1 ? 0.35 : 1)
                                 .allowsHitTesting(!(on && store.enabledIDs.count == 1))
@@ -91,7 +91,7 @@ struct SettingsScreen: View {
         case .sleep: return Format.hm(Double(g.sleepMinutes))
         case .walk: return Format.int(Double(g.steps))
         case .run: return "\(g.runKm.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(g.runKm)) : String(g.runKm)) km"
-        case .workout: return "\(g.workoutMinutes) min"
+        case .workout: return L("\(g.workoutMinutes) min")
         case .routine: return "\(store.settings.habits.count)"
         }
     }
@@ -118,8 +118,8 @@ private struct RoutineDetail: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 12) {
-                        RoundButton(icon: Glyph.back, color: Theme.soft, label: "Back", action: back).padding(.leading, -4)
-                        Text(id.label).titleStyle().accessibilityAddTraits(.isHeader)
+                        RoundButton(icon: Glyph.back, color: Theme.soft, label: L("Back"), action: back).padding(.leading, -4)
+                        Text(id.name).titleStyle().accessibilityAddTraits(.isHeader)
                     }
                     .frame(height: 44)
                     .padding(.top, 15)
@@ -129,17 +129,17 @@ private struct RoutineDetail: View {
                     if id == .routine { habits }
 
                     if id.usesHealth && HealthService.isAvailable {
-                        row(icon: Glyph.sync, iconColor: Theme.muted, label: "Apple Health") {
-                            GlassSwitch(isOn: Binding(get: { store.settings.healthOn(id) }, set: { store.settings[id].useHealth = $0 }), label: "Apple Health")
+                        row(icon: Glyph.sync, iconColor: Theme.muted, label: L("Apple Health")) {
+                            GlassSwitch(isOn: Binding(get: { store.settings.healthOn(id) }, set: { store.settings[id].useHealth = $0 }), label: L("Apple Health"))
                         }
                     }
 
-                    row(icon: Glyph.bell, iconColor: Theme.muted, label: "Reminders") {
+                    row(icon: Glyph.bell, iconColor: Theme.muted, label: L("Reminders")) {
                         GlassSwitch(isOn: Binding(get: { store.settings[id].remind }, set: { on in
                             if on && store.settings[id].times.isEmpty { store.settings[id].times = [540] }
                             store.settings[id].remind = on
                             if on { Reminders.mayAsk = true }
-                        }), label: "Reminders")
+                        }), label: L("Reminders"))
                     }
                     if store.settings[id].remind {
                         timeChips.padding(.top, 4)
@@ -167,7 +167,7 @@ private struct RoutineDetail: View {
                     TimeWheel(minutes: $pickValue)
                     HStack(spacing: 12) {
                         if original != nil {
-                            RoundButton(icon: Glyph.trash, size: 56, iconSize: 21, color: Theme.soft, solid: true, label: "Delete this time") { removePick() }
+                            RoundButton(icon: Glyph.trash, size: 56, iconSize: 21, color: Theme.soft, solid: true, label: L("Delete this time")) { removePick() }
                         }
                         Button { Haptics.soft(0.5); cancelPick(); sheet = false } label: {
                             Text("Cancel").font(Fonts.body(16, .medium)).tracking(-0.35).foregroundStyle(Theme.text)
@@ -195,11 +195,11 @@ private struct RoutineDetail: View {
     private struct Spec { var step: Double; var min: Double; var max: Double; var caption: String }
     private var spec: Spec {
         switch id {
-        case .water: Spec(step: 250, min: 500, max: 5000, caption: "a day")
-        case .sleep: Spec(step: 15, min: 240, max: 720, caption: "a night")
-        case .walk: Spec(step: 500, min: 2000, max: 30000, caption: "steps a day")
-        case .run: Spec(step: 0.5, min: 1, max: 42, caption: "a day")
-        case .workout, .routine: Spec(step: 5, min: 10, max: 240, caption: "a day")
+        case .water: Spec(step: 250, min: 500, max: 5000, caption: L("a day"))
+        case .sleep: Spec(step: 15, min: 240, max: 720, caption: L("a night"))
+        case .walk: Spec(step: 500, min: 2000, max: 30000, caption: L("steps a day"))
+        case .run: Spec(step: 0.5, min: 1, max: 42, caption: L("a day"))
+        case .workout, .routine: Spec(step: 5, min: 10, max: 240, caption: L("a day"))
         }
     }
 
@@ -225,27 +225,27 @@ private struct RoutineDetail: View {
         let v = goalValue
         switch id {
         case .water: return (String(format: Int(v) % 500 == 0 ? "%.1f" : "%.2f", v / 1000), "L")
-        case .sleep: return ("\(Int(v) / 60):\(String(format: "%02d", Int(v) % 60))", "h")
+        case .sleep: return ("\(Int(v) / 60):\(String(format: "%02d", Int(v) % 60))", L("h"))
         case .walk: return (Format.int(v), "")
         case .run: return (v.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(v)) : String(format: "%.1f", v), "km")
-        default: return ("\(Int(v))", "min")
+        default: return ("\(Int(v))", L("min"))
         }
     }
 
     private var spokenGoal: String {
         let v = goalValue
         switch id {
-        case .sleep: return "\(Int(v) / 60) hours \(Int(v) % 60) minutes \(spec.caption)"
-        case .water: return "\(goalText.0) liters \(spec.caption)"
-        case .run: return "\(goalText.0) kilometers \(spec.caption)"
+        case .sleep: return L("\(Int(v) / 60) hours \(Int(v) % 60) minutes \(spec.caption)")
+        case .water: return L("\(goalText.0) liters \(spec.caption)")
+        case .run: return L("\(goalText.0) kilometers \(spec.caption)")
         case .walk: return "\(goalText.0) \(spec.caption)"
-        default: return "\(goalText.0) minutes \(spec.caption)"
+        default: return L("\(goalText.0) minutes \(spec.caption)")
         }
     }
 
     private var goal: some View {
         HStack {
-            RoundButton(icon: Glyph.minus, size: 44, iconSize: 20, color: Theme.text, label: "Lower goal", haptic: false) { setGoal(goalValue - spec.step) }
+            RoundButton(icon: Glyph.minus, size: 44, iconSize: 20, color: Theme.text, label: L("Lower goal"), haptic: false) { setGoal(goalValue - spec.step) }
                 .buttonRepeatBehavior(.enabled)
                 .disabled(goalValue <= spec.min).opacity(goalValue <= spec.min ? 0.35 : 1)
             Spacer()
@@ -262,7 +262,7 @@ private struct RoutineDetail: View {
             .accessibilityValue(spokenGoal)
             .accessibilityAdjustableAction { d in setGoal(goalValue + (d == .increment ? spec.step : -spec.step)) }
             Spacer()
-            RoundButton(icon: Glyph.plusSmall, size: 44, iconSize: 20, color: Theme.text, label: "Raise goal", haptic: false) { setGoal(goalValue + spec.step) }
+            RoundButton(icon: Glyph.plusSmall, size: 44, iconSize: 20, color: Theme.text, label: L("Raise goal"), haptic: false) { setGoal(goalValue + spec.step) }
                 .buttonRepeatBehavior(.enabled)
                 .disabled(goalValue >= spec.max).opacity(goalValue >= spec.max ? 0.35 : 1)
         }
@@ -275,8 +275,8 @@ private struct RoutineDetail: View {
             ForEach(store.settings.habits) { h in
                 HStack(spacing: 14) {
                     Circle().strokeBorder(Theme.checkRing, lineWidth: 1.5).frame(width: 18, height: 18).frame(width: 24)
-                    Text(h.name).bodyStyle().lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
-                    RoundButton(icon: Glyph.minus, color: Theme.soft, label: "Remove \(h.name)") {
+                    Text(h.displayName).bodyStyle().lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                    RoundButton(icon: Glyph.minus, color: Theme.soft, label: L("Remove \(h.displayName)")) {
                         withAnimation(Theme.ease) { store.settings.habits.removeAll { $0.id == h.id } }
                     }
                 }
@@ -328,7 +328,7 @@ private struct RoutineDetail: View {
                 } label: {
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
                         Text("\(t / 60 % 12 == 0 ? 12 : t / 60 % 12):\(String(format: "%02d", t % 60))").font(Fonts.body(16))
-                        Text(t < 720 ? "AM" : "PM").font(Fonts.body(12)).opacity(0.65)
+                        Text(t < 720 ? L("AM") : L("PM")).font(Fonts.body(12)).opacity(0.65)
                     }
                     .monospacedDigit()
                     .foregroundStyle(on ? Theme.inkOnLight : Theme.text)
@@ -337,10 +337,10 @@ private struct RoutineDetail: View {
                     .overlay(on ? nil : GlassRim(shape: Capsule()))
                 }
                 .buttonStyle(PressStyle())
-                .accessibilityLabel("Reminder at \(t / 60 % 12 == 0 ? 12 : t / 60 % 12):\(String(format: "%02d", t % 60)) \(t < 720 ? "AM" : "PM")")
+                .accessibilityLabel(L("Reminder at \(Format.ampm(t / 60, t % 60))"))
             }
             if times.count < 6 {
-                RoundButton(icon: Glyph.plus, size: 44, iconSize: 20, color: Theme.soft, label: "Add reminder time") {
+                RoundButton(icon: Glyph.plus, size: 44, iconSize: 20, color: Theme.soft, label: L("Add reminder time")) {
                     // Nothing is saved (or scheduled) until Done.
                     let t = times.last.map { min(1439, $0 + 120) } ?? 540
                     picking = times.count; original = nil; pickValue = t; sheet = true

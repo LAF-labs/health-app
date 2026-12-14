@@ -34,8 +34,8 @@ struct TimeWheel: View {
                                  startPoint: .top, endPoint: .bottom))
 
             HStack(spacing: 0) {
-                seg("AM", on: h24 < 12) { if h24 >= 12 { minutes -= 720 } }
-                seg("PM", on: h24 >= 12) { if h24 < 12 { minutes += 720 } }
+                seg(L("AM"), on: h24 < 12) { if h24 >= 12 { minutes -= 720 } }
+                seg(L("PM"), on: h24 >= 12) { if h24 < 12 { minutes += 720 } }
             }
             .padding(4)
             .frame(width: 128, height: 44)
@@ -142,7 +142,7 @@ private struct Drum: View {
             if dragStart == nil && glide == nil && ((Int(pos.rounded()) % count) + count) % count != v { pos = Double(v); lastDetent = v }
         }
         .accessibilityElement()
-        .accessibilityLabel(alignRight ? "Hour" : "Minute")
+        .accessibilityLabel(alignRight ? L("Hour") : L("Minute"))
         .accessibilityValue(label(value))
         .accessibilityAdjustableAction { dir in
             let n = Int(pos.rounded()) + (dir == .increment ? 1 : -1)

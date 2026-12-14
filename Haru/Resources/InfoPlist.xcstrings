@@ -1,0 +1,36 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleDisplayName": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haru"
+          }
+        }
+      }
+    },
+    "NSHealthShareUsageDescription": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 건강의 수면, 걸음 수, 러닝, 운동 기록을 읽어 따로 기록하지 않아도 하루에 보여 드려요."
+          }
+        }
+      }
+    },
+    "NSHealthUpdateUsageDescription": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여기서 추가한 물, 러닝, 수면 시간을 Apple 건강에 저장해요."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -23,8 +23,8 @@ struct WaterScreen: View {
         ZStack {
             PageLayout(
                 bloom: RoutineID.water.bloom,
-                statLeft: total >= goal ? "Goal reached" : "\(Format.int(Double(goal - total))) ml left",
-                statRight: StatTrailing(icon: Glyph.clock, text: "\(count) drink\(count == 1 ? "" : "s")",
+                statLeft: total >= goal ? L("Goal reached") : L("\(Format.int(Double(goal - total))) ml left"),
+                statRight: StatTrailing(icon: Glyph.clock, text: count == 1 ? L("1 drink") : L("\(count) drinks"),
                                         action: count > 0 ? { list = true } : nil),
                 hero: {
                     ZStack {
@@ -34,7 +34,7 @@ struct WaterScreen: View {
                     }
                 },
                 number: { HeroNumber(parts: [("\(Int((Double(total) / Double(max(1, goal)) * 100).rounded()))", false), ("%", true)]) },
-                sub: { subLine("", Format.int(Double(total)), " of \(Format.int(Double(goal))) ml") },
+                sub: { subLine("", Format.int(Double(total)), L(" of \(Format.int(Double(goal))) ml")) },
                 action: {
                     PrimaryButton(action: { sheet = true }) {
                         Icon(d: Glyph.plus, size: 21, color: Theme.inkOnLight)
@@ -44,7 +44,7 @@ struct WaterScreen: View {
 
             FloatingSheet(isPresented: $sheet) {
                 VStack(alignment: .leading, spacing: 0) {
-                    SheetTitle(title: "Add water") { sheet = false }
+                    SheetTitle(title: L("Add water")) { sheet = false }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
                         ForEach(presets, id: \.ml) { p in preset(p) }
                     }
@@ -54,7 +54,7 @@ struct WaterScreen: View {
 
             FloatingSheet(isPresented: $list) {
                 VStack(alignment: .leading, spacing: 0) {
-                    SheetTitle(title: "Today") { list = false }
+                    SheetTitle(title: L("Today")) { list = false }
                     drinks.padding(.top, 24)
                 }
             }
@@ -112,7 +112,7 @@ struct WaterScreen: View {
         sheet = false
         let reached = before < goal && before + amount >= goal
         if reached { Haptics.goal() } else { Haptics.success() }
-        toast = ToastItem(text: reached ? "Daily goal reached" : "\(Format.liters(amount)) added") { [store] in
+        toast = ToastItem(text: reached ? L("Daily goal reached") : L("\(Format.liters(amount)) added")) { [store] in
             store.removeWater(entry)
         }
     }

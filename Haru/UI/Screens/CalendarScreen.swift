@@ -4,6 +4,8 @@ import HaruCore
 /// Month summary: one achievement ring per day, routine filter rows below,
 /// swipe sideways for other months, tap a day for its details.
 struct CalendarScreen: View {
+    /// Monday first, in the app's language.
+    static let weekdayLetters: [String] = Format.isKorean ? ["월", "화", "수", "목", "금", "토", "일"] : ["M", "T", "W", "T", "F", "S", "S"]
     @Environment(AppStore.self) private var store
     @Binding var monthOffset: Int
     @State private var filter: RoutineID? = nil
@@ -82,14 +84,14 @@ struct CalendarScreen: View {
             HStack {
                 Text(String(cal.component(.year, from: month)))
                 Spacer()
-                Text("\(perfect) \(filter == nil ? "perfect" : "goal") day\(perfect == 1 ? "" : "s")")
+                Text(filter == nil ? (perfect == 1 ? L("1 perfect day") : L("\(perfect) perfect days")) : (perfect == 1 ? L("1 goal day") : L("\(perfect) goal days")))
             }
             .bodyStyle(Theme.muted)
             .frame(minHeight: 24)
 
             HStack(spacing: 0) {
-                ForEach(["M", "T", "W", "T", "F", "S", "S"].indices, id: \.self) { i in
-                    Text(["M", "T", "W", "T", "F", "S", "S"][i]).font(Fonts.body(13)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity)
+                ForEach(Self.weekdayLetters.indices, id: \.self) { i in
+                    Text(Self.weekdayLetters[i]).font(Fonts.body(13)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity)
                 }
             }
             .frame(height: 20)
@@ -147,8 +149,8 @@ struct CalendarScreen: View {
         // Not .disabled: that would dim the future numbers below the original's grey.
         .allowsHitTesting(past)
         .accessibilityRemoveTraits(past ? [] : .isButton)
-        .accessibilityLabel(date.formatted(.dateTime.weekday(.wide).month(.wide).day()) + (isToday ? ", today" : ""))
-        .accessibilityValue(past ? "\(Int(frac * 100)) percent" : "")
+        .accessibilityLabel(date.formatted(.dateTime.weekday(.wide).month(.wide).day().locale(Format.locale)) + (isToday ? L(", today") : ""))
+        .accessibilityValue(past ? L("\(Int(frac * 100)) percent") : "")
     }
 
     private func filterRow(_ id: RoutineID, month: Date, days: Int) -> some View {
@@ -168,7 +170,7 @@ struct CalendarScreen: View {
                 Icon(d: id.icon, size: 24, color: id.hue, width: 1.7)
                 VStack(spacing: 7) {
                     HStack {
-                        Text(id.label).bodyStyle()
+                        Text(id.name).bodyStyle()
                         Spacer()
                         Text("\(full) of \(last)").bodyStyle(Theme.muted).monospacedDigit()
                     }
@@ -187,8 +189,8 @@ struct CalendarScreen: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(id.label)
-        .accessibilityValue("\(full) of \(last) days on goal")
+        .accessibilityLabel(id.name)
+        .accessibilityValue(L("\(full) of \(last) days on goal"))
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
@@ -250,7 +252,7 @@ struct DayDetail: View {
         let met = ids.filter { store.level($0, day) == .met }.count
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
-                Text((isToday ? "Today" : day.formatted(.dateTime.weekday(.abbreviated))) + " · " + day.formatted(.dateTime.month(.abbreviated).day()))
+                Text((isToday ? L("Today") : day.formatted(.dateTime.weekday(.abbreviated).locale(Format.locale))) + " · " + day.formatted(.dateTime.month(.abbreviated).day().locale(Format.locale)))
                     .titleStyle()
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
@@ -261,7 +263,7 @@ struct DayDetail: View {
                     let lv = store.level(id, day)
                     HStack(spacing: 14) {
                         Icon(d: id.icon, size: 24, color: id.hue, width: 1.7)
-                        Text(id.label).bodyStyle().frame(maxWidth: .infinity, alignment: .leading)
+                        Text(id.name).bodyStyle().frame(maxWidth: .infinity, alignment: .leading)
                         Text(value(id)).bodyStyle(lv == .met ? Theme.text : Theme.muted).monospacedDigit()
                         ZStack(alignment: .leading) {
                             Capsule().fill(Theme.track)
@@ -271,7 +273,7 @@ struct DayDetail: View {
                     }
                     .frame(minHeight: 62)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(id.label)
+                    .accessibilityLabel(id.name)
                     .accessibilityValue(Format.spoken(value(id)))
                 }
             }
@@ -301,7 +303,7 @@ struct DayDetail: View {
         case .sleep: return Format.hm(v)
         case .walk: return Format.int(v)
         case .run: return "\(Format.km(v)) km"
-        case .workout: return "\(Int(v)) min"
+        case .workout: return L("\(Int(v)) min")
         case .routine: return "\(Int(v))/\(store.settings.habits.count)"
         }
     }

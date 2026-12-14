@@ -15,11 +15,11 @@ struct RoutineScreen: View {
         ZStack {
             PageLayout(
                 bloom: RoutineID.routine.bloom,
-                statLeft: n == 0 ? "" : done == n ? "All done" : "\(n - done) to go",
-                statRight: { let b = bestStreak(); return b > 0 ? StatTrailing(icon: nil, text: "Best streak \(Self.days(b))") : nil }(),
+                statLeft: n == 0 ? "" : done == n ? L("All done") : L("\(n - done) to go"),
+                statRight: { let b = bestStreak(); return b > 0 ? StatTrailing(icon: nil, text: L("Best streak \(Self.days(b))")) : nil }(),
                 hero: { list(day: day) },
                 // With no routines yet the page stays bare: only the New routine button speaks.
-                number: { HeroNumber(parts: n == 0 ? [] : [("\(done)", false), ("of \(n)", true)]) },
+                number: { HeroNumber(parts: n == 0 ? [] : [("\(done)", false), (L("of \(n)"), true)]) },
                 sub: { Text(n == 0 ? "" : "done today") },
                 action: {
                     GlassButton(action: { newName = ""; sheet = true }) {
@@ -32,7 +32,7 @@ struct RoutineScreen: View {
 
             FloatingSheet(isPresented: $sheet) {
                 VStack(alignment: .leading, spacing: 0) {
-                    SheetTitle(title: "New routine") { sheet = false }
+                    SheetTitle(title: L("New routine")) { sheet = false }
                     TextField("", text: $newName, prompt: Text("Name").foregroundColor(Theme.muted))
                         .font(Fonts.display(28)).tracking(-0.8)
                         .foregroundStyle(Theme.text)
@@ -72,7 +72,7 @@ struct RoutineScreen: View {
                             }
                             .frame(width: 28, height: 28)
                             .scaleEffect(on ? 1 : 0.86)
-                            Text(h.name).bodyStyle(on ? Theme.text : Theme.soft).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                            Text(h.displayName).bodyStyle(on ? Theme.text : Theme.soft).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
                             let n = streak(h)
                             if n > 0 {
                                 Text(Self.days(n)).font(Fonts.body(14)).monospacedDigit().foregroundStyle(Theme.muted)
@@ -83,8 +83,8 @@ struct RoutineScreen: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(h.name)
-                    .accessibilityValue((on ? "Done" : "Not done") + (streak(h) > 0 ? ", \(streak(h))-day streak" : ""))
+                    .accessibilityLabel(h.displayName)
+                    .accessibilityValue((on ? L("Done") : L("Not done")) + (streak(h) > 0 ? L(", \(streak(h))-day streak") : ""))
                     .accessibilityAddTraits(.isToggle)
                     .accessibilityAction(named: "Delete") { remove(h) }
                     .contextMenu {
@@ -103,7 +103,7 @@ struct RoutineScreen: View {
         guard let i = store.settings.habits.firstIndex(where: { $0.id == h.id }) else { return }
         Haptics.tap()
         withAnimation(Theme.ease) { _ = store.settings.habits.remove(at: i) }
-        toast = ToastItem(text: "Routine deleted") { [store] in
+        toast = ToastItem(text: L("Routine deleted")) { [store] in
             guard !store.settings.habits.contains(where: { $0.id == h.id }),
                   store.settings.habits.count < AppSettings.maxHabits else { return }
             withAnimation(Theme.ease) { store.settings.habits.insert(h, at: min(i, store.settings.habits.count)) }
@@ -118,7 +118,7 @@ struct RoutineScreen: View {
         sheet = false
     }
 
-    private static func days(_ n: Int) -> String { n == 1 ? "1 day" : "\(n) days" }
+    private static func days(_ n: Int) -> String { n == 1 ? L("1 day") : L("\(n) days") }
 
     /// Consecutive days up to today (today counts once it is done).
     private func streak(_ h: Habit) -> Int {

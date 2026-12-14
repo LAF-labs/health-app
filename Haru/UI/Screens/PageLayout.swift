@@ -75,12 +75,15 @@ struct PageLayout<Hero: View, Number: View, Sub: View, Action: View>: View {
     }
 }
 
+/// Localized text for String-typed UI. `Text("literal")` localizes itself; strings built in code go through here.
+func L(_ key: String.LocalizationValue) -> String { String(localized: key) }
+
 struct StatTrailing {
     var icon: String?
     var text: String
     /// Makes the trailing stat tappable, for example to open today's list.
     var action: (() -> Void)? = nil
-    static func health(_ text: String = "Apple Health") -> StatTrailing { StatTrailing(icon: Glyph.sync, text: text) }
+    static func health(_ text: String = L("Apple Health")) -> StatTrailing { StatTrailing(icon: Glyph.sync, text: text) }
 }
 
 /// "80 / 32" number with a small muted unit, like "6h 48m" or "5.2 km".
@@ -109,21 +112,24 @@ func subLine(_ pre: String, _ bright: String, _ post: String) -> Text {
 }
 
 enum Format {
+    /// The language the app is showing (Korean or English), not the region: dates and numbers match the words.
+    static let locale = Locale(identifier: Bundle.main.preferredLocalizations.first == "ko" ? "ko_KR" : "en_US")
+    static var isKorean: Bool { locale.language.languageCode == "ko" }
     private static let intFormatter: NumberFormatter = {
         let f = NumberFormatter(); f.numberStyle = .decimal; f.maximumFractionDigits = 0
-        f.locale = Locale(identifier: "en_US"); return f
+        f.locale = Format.locale; return f
     }()
     private static let clockFormatter: DateFormatter = {
-        let f = DateFormatter(); f.locale = Locale(identifier: "en_US"); f.dateFormat = "h:mm a"; return f
+        let f = DateFormatter(); f.locale = Format.locale; f.setLocalizedDateFormatFromTemplate("hmma"); return f
     }()
     private static let clockShortFormatter: DateFormatter = {
-        let f = DateFormatter(); f.locale = Locale(identifier: "en_US"); f.dateFormat = "h:mm"; return f
+        let f = DateFormatter(); f.locale = Format.locale; f.dateFormat = "h:mm"; return f
     }()
     static func int(_ v: Double) -> String {
         intFormatter.string(from: NSNumber(value: v.rounded())) ?? "\(Int(v))"
     }
     static func hm(_ minutes: Double) -> String {
-        let t = Int(minutes.rounded()); return "\(t / 60)h \(String(format: "%02d", t % 60))m"
+        let t = Int(minutes.rounded()); return L("\(t / 60)h \(String(format: "%02d", t % 60))m")
     }
     static func clock(_ d: Date, ampm: Bool = true) -> String {
         // Formatters follow the current time zone at call time.
@@ -143,6 +149,7 @@ enum Format {
     /// How VoiceOver should say a display string: "7h 05m" → "7 hours 5 minutes", "6’25”" → "6 minutes 25 seconds",
     /// "73 %" → "73 percent". Plain text passes through.
     static func spoken(_ s: String) -> String {
+        if isKorean { return s.replacingOccurrences(of: "–", with: "없음") }
         var t = s
         let rules: [(String, String)] = [
             (#"(\d+)’(\d+)”"#, "$1 minutes $2 seconds"),
@@ -189,7 +196,7 @@ struct EntryList<ID: Hashable>: View {
                         }
                         .buttonStyle(PressStyle())
                         .padding(.trailing, -13)
-                        .accessibilityLabel("Remove \(r.title)")
+                        .accessibilityLabel(L("Remove \(r.title)"))
                     }
                     .frame(minHeight: 56)
                     .transition(.opacity)

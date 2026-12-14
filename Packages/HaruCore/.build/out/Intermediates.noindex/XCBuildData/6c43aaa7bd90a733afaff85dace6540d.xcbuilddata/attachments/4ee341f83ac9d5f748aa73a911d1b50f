@@ -1,0 +1,69 @@
+{
+  "" : {
+    "diagnostics" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/HaruCoreTests-primary.dia",
+    "emit-module-dependencies" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/HaruCoreTests-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/HaruCoreTests-primary-emit-module.dia",
+    "pch" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/HaruCoreTests-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/HaruCoreTests-primary.swiftdeps"
+  },
+  "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/DerivedSources/test_entry_point.swift" : {
+    "const-values" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/test_entry_point.swiftconstvalues",
+    "dependencies" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/test_entry_point.d",
+    "diagnostics" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/test_entry_point.dia",
+    "index-unit-output-path" : "/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/test_entry_point.o",
+    "llvm-bc" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/test_entry_point.bc",
+    "object" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/test_entry_point.o",
+    "swift-dependencies" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/test_entry_point.swiftdeps",
+    "swiftmodule" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/test_entry_point~partial.swiftmodule"
+  },
+  "/Users/kibum/Developer/health-app-release/Packages/HaruCore/Tests/HaruCoreTests/DayTests.swift" : {
+    "const-values" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/DayTests.swiftconstvalues",
+    "dependencies" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/DayTests.d",
+    "diagnostics" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/DayTests.dia",
+    "index-unit-output-path" : "/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/DayTests.o",
+    "llvm-bc" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/DayTests.bc",
+    "object" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/DayTests.o",
+    "swift-dependencies" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/DayTests.swiftdeps",
+    "swiftmodule" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/DayTests~partial.swiftmodule"
+  },
+  "/Users/kibum/Developer/health-app-release/Packages/HaruCore/Tests/HaruCoreTests/MathTests.swift" : {
+    "const-values" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/MathTests.swiftconstvalues",
+    "dependencies" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/MathTests.d",
+    "diagnostics" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/MathTests.dia",
+    "index-unit-output-path" : "/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/MathTests.o",
+    "llvm-bc" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/MathTests.bc",
+    "object" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/MathTests.o",
+    "swift-dependencies" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/MathTests.swiftdeps",
+    "swiftmodule" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/MathTests~partial.swiftmodule"
+  },
+  "/Users/kibum/Developer/health-app-release/Packages/HaruCore/Tests/HaruCoreTests/PropertyTests.swift" : {
+    "const-values" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/PropertyTests.swiftconstvalues",
+    "dependencies" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/PropertyTests.d",
+    "diagnostics" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/PropertyTests.dia",
+    "index-unit-output-path" : "/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/PropertyTests.o",
+    "llvm-bc" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/PropertyTests.bc",
+    "object" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/PropertyTests.o",
+    "swift-dependencies" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/PropertyTests.swiftdeps",
+    "swiftmodule" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/PropertyTests~partial.swiftmodule"
+  },
+  "/Users/kibum/Developer/health-app-release/Packages/HaruCore/Tests/HaruCoreTests/ReminderPlanTests.swift" : {
+    "const-values" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/ReminderPlanTests.swiftconstvalues",
+    "dependencies" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/ReminderPlanTests.d",
+    "diagnostics" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/ReminderPlanTests.dia",
+    "index-unit-output-path" : "/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/ReminderPlanTests.o",
+    "llvm-bc" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/ReminderPlanTests.bc",
+    "object" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/ReminderPlanTests.o",
+    "swift-dependencies" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/ReminderPlanTests.swiftdeps",
+    "swiftmodule" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/ReminderPlanTests~partial.swiftmodule"
+  },
+  "/Users/kibum/Developer/health-app-release/Packages/HaruCore/Tests/HaruCoreTests/SavedStateTests.swift" : {
+    "const-values" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/SavedStateTests.swiftconstvalues",
+    "dependencies" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/SavedStateTests.d",
+    "diagnostics" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/SavedStateTests.dia",
+    "index-unit-output-path" : "/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/SavedStateTests.o",
+    "llvm-bc" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/SavedStateTests.bc",
+    "object" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/SavedStateTests.o",
+    "swift-dependencies" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/SavedStateTests.swiftdeps",
+    "swiftmodule" : "/Users/kibum/Developer/health-app-release/Packages/HaruCore/.build/out/Intermediates.noindex/HaruCore.build/Debug/HaruCoreTests-p.build/Objects-normal/arm64/SavedStateTests~partial.swiftmodule"
+  }
+}

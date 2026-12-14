@@ -64,7 +64,7 @@ struct Wheel: View {
                     HStack(spacing: 8) {
                         Icon(d: id.icon, size: 24, color: isActive ? id.hue : Theme.muted, width: isActive ? 1.9 : 1.65)
                         if isActive {
-                            Text(id.label).font(Fonts.body(15)).tracking(-0.3).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
+                            Text(id.name).font(Fonts.body(15)).tracking(-0.3).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
                         }
                     }
                     .frame(width: p.w, height: 56)
@@ -83,7 +83,7 @@ struct Wheel: View {
         .frame(height: Wheel.height)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Routines")
-        .accessibilityValue(active.label)
+        .accessibilityValue(active.name)
         .accessibilityAdjustableAction { dir in
             let i = ids.firstIndex(of: active) ?? 0
             let j = dir == .increment ? min(ids.count - 1, i + 1) : max(0, i - 1)

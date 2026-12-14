@@ -171,7 +171,7 @@ struct RootView: View {
                 calendar.toggle()
             } label: {
                 HStack(spacing: 8) {
-                    Text(calendar ? monthName : "Today")
+                    Text(calendar ? monthName : L("Today"))
                         .titleStyle()
                         .contentTransition(.opacity)
                     Icon(d: Glyph.chevronDown, size: 18, color: Theme.muted, width: 2)
@@ -182,7 +182,7 @@ struct RootView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(calendar ? "Back to today" : "Show month calendar")
+            .accessibilityLabel(calendar ? L("Back to today") : L("Show month calendar"))
 
             Spacer()
 
@@ -199,7 +199,7 @@ struct RootView: View {
     private var monthName: String {
         let cal = Calendar.current
         let d = cal.monthStart(monthOffset, from: store.today)
-        return d.formatted(.dateTime.month(.wide))
+        return d.formatted(.dateTime.month(.wide).locale(Format.locale))
     }
 
     private func pageSwipe(W: CGFloat, ids: [RoutineID], idx: Int) -> some Gesture {

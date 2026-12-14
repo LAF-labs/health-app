@@ -49,7 +49,7 @@ enum Reminders {
             // A newer sync has cleared the list: stop, or this one re-adds stale times.
             if Task.isCancelled { return }
             let content = UNMutableNotificationContent()
-            content.title = spec.routine.label
+            content.title = spec.routine.name
             content.body = message(for: spec.routine)
             content.sound = .default
             content.threadIdentifier = spec.routine.rawValue
@@ -73,12 +73,12 @@ enum Reminders {
 
     private static func message(for id: RoutineID) -> String {
         switch id {
-        case .water: "A glass of water?"
-        case .sleep: "Time to wind down."
-        case .walk: "A short walk?"
-        case .run: "Ready for a run?"
-        case .workout: "Time to move."
-        case .routine: "Your routine is waiting."
+        case .water: L("A glass of water?")
+        case .sleep: L("Time to wind down.")
+        case .walk: L("A short walk?")
+        case .run: L("Ready for a run?")
+        case .workout: L("Time to move.")
+        case .routine: L("Your routine is waiting.")
         }
     }
 }

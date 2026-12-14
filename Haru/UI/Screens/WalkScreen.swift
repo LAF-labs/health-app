@@ -9,12 +9,12 @@ struct WalkScreen: View {
         let steps = store.steps(store.today), goal = Double(store.settings.goals.steps)
         PageLayout(
             bloom: RoutineID.walk.bloom,
-            statLeft: steps >= goal ? "Goal reached" : "\(Format.int(goal - steps)) to go",
+            statLeft: steps >= goal ? L("Goal reached") : L("\(Format.int(goal - steps)) to go"),
             // Steps only come from Apple Health: say so when it is switched off rather than show a silent 0.
-            statRight: store.settings.healthOn(.walk) ? .health() : .health("Apple Health off"),
+            statRight: store.settings.healthOn(.walk) ? .health() : .health(L("Apple Health off")),
             hero: { footprints(lit: steps / max(1, goal) * 8) },
             number: { HeroNumber(parts: [(Format.int(steps), false)]) },
-            sub: { subLine("of ", "\(Format.int(goal)) steps", "") },
+            sub: { subLine(L("of "), L("\(Format.int(goal)) steps"), "") },
             action: { Color.clear })
     }
 

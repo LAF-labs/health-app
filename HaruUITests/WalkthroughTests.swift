@@ -10,7 +10,7 @@ final class WalkthroughTests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-demoData", "-fixedDate", "2026-03-14T09:41:00"]
+        app.launchArguments = ["-uiTesting", "-demoData", "-fixedDate", "2026-03-14T09:41:00", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
     }
 

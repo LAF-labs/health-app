@@ -16,15 +16,15 @@ struct RunScreen: View {
         ZStack {
             PageLayout(
                 bloom: RoutineID.run.bloom,
-                statLeft: km > 0 ? "\(Format.duration(secs)) · \(Format.pace(secs, km)) /km" : "No run yet",
+                statLeft: km > 0 ? "\(Format.duration(secs)) · \(Format.pace(secs, km)) /km" : L("No run yet"),
                 // Runs logged by hand get a tappable count, so they can be removed later;
                 // otherwise the source line says the distance comes from Apple Health.
                 statRight: !runs.isEmpty
-                    ? StatTrailing(icon: Glyph.clock, text: "\(runs.count) run\(runs.count == 1 ? "" : "s")", action: { list = true })
+                    ? StatTrailing(icon: Glyph.clock, text: runs.count == 1 ? L("1 run") : L("\(runs.count) runs"), action: { list = true })
                     : store.settings.healthOn(.run) ? .health() : nil,
                 hero: { RouteView(progress: km / max(0.1, goal)) },
                 number: { HeroNumber(parts: [(Format.km(km), false), ("km", true)]) },
-                sub: { subLine("of ", "\(goal.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(goal)) : String(goal)) km", " goal") },
+                sub: { subLine(L("of "), "\(goal.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(goal)) : String(goal)) km", L(" goal")) },
                 action: {
                     GlassButton(action: { sheet = true }) {
                         Icon(d: Glyph.plus, size: 21, color: Theme.text)
@@ -34,10 +34,10 @@ struct RunScreen: View {
 
             FloatingSheet(isPresented: $sheet) {
                 VStack(alignment: .leading, spacing: 0) {
-                    SheetTitle(title: "Add run") { sheet = false }
-                    stepper(String(format: "%.1f km", addKm), less: { addKm = max(0.5, addKm - 0.5) }, more: { addKm = min(60, addKm + 0.5) }, what: "distance")
+                    SheetTitle(title: L("Add run")) { sheet = false }
+                    stepper(String(format: "%.1f km", addKm), less: { addKm = max(0.5, addKm - 0.5) }, more: { addKm = min(60, addKm + 0.5) }, what: L("distance"))
                         .padding(.top, 10)
-                    stepper("\(addMin) min", less: { addMin = max(5, addMin - 5) }, more: { addMin = min(600, addMin + 5) }, what: "time")
+                    stepper(L("\(addMin) min"), less: { addMin = max(5, addMin - 5) }, more: { addMin = min(600, addMin + 5) }, what: L("time"))
                     Text("\(Format.pace(Double(addMin * 60), addKm)) /km")
                         .bodyStyle(Theme.muted).monospacedDigit()
                         .frame(maxWidth: .infinity)
@@ -49,7 +49,7 @@ struct RunScreen: View {
 
             FloatingSheet(isPresented: $list) {
                 VStack(alignment: .leading, spacing: 0) {
-                    SheetTitle(title: "Today") { list = false }
+                    SheetTitle(title: L("Today")) { list = false }
                     EntryList(rows: runs.reversed().map { .init(id: $0.id, title: "\(Format.km($0.km)) km · \(Format.duration($0.seconds))", date: $0.date) }) { id in
                         if let r = runs.first(where: { $0.id == id }) { store.removeRun(r) }
                     }
@@ -63,7 +63,7 @@ struct RunScreen: View {
 
     private func stepper(_ value: String, less: @escaping () -> Void, more: @escaping () -> Void, what: String) -> some View {
         HStack {
-            RoundButton(icon: Glyph.minus, size: 44, iconSize: 20, color: Theme.text, solid: true, label: "Less \(what)", haptic: false) { Haptics.tick(); less() }
+            RoundButton(icon: Glyph.minus, size: 44, iconSize: 20, color: Theme.text, solid: true, label: L("Less \(what)"), haptic: false) { Haptics.tick(); less() }
                 .buttonRepeatBehavior(.enabled)
             Spacer()
             Text(value).font(Fonts.display(36)).tracking(-1.2).monospacedDigit().foregroundStyle(Theme.text)
@@ -73,7 +73,7 @@ struct RunScreen: View {
                 .accessibilityValue(Format.spoken(value))
                 .accessibilityAdjustableAction { d in Haptics.tick(); if d == .increment { more() } else { less() } }
             Spacer()
-            RoundButton(icon: Glyph.plusSmall, size: 44, iconSize: 20, color: Theme.text, solid: true, label: "More \(what)", haptic: false) { Haptics.tick(); more() }
+            RoundButton(icon: Glyph.plusSmall, size: 44, iconSize: 20, color: Theme.text, solid: true, label: L("More \(what)"), haptic: false) { Haptics.tick(); more() }
                 .buttonRepeatBehavior(.enabled)
         }
         .frame(height: 76)
@@ -84,7 +84,7 @@ struct RunScreen: View {
         let run = store.addRun(km: addKm, seconds: Double(addMin * 60), at: store.clock.now)
         sheet = false
         let reached = before < goal && before + addKm >= goal
-        toast = ToastItem(text: reached ? "Daily goal reached" : "\(Format.km(addKm)) km added") { [store] in store.removeRun(run) }
+        toast = ToastItem(text: reached ? L("Daily goal reached") : L("\(Format.km(addKm)) km added")) { [store] in store.removeRun(run) }
         if reached { Haptics.goal() } else { Haptics.success() }
     }
 }

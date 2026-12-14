@@ -37,7 +37,7 @@ struct InsightsSheet: View {
                         .frame(width: W, alignment: .leading)
 
                         // Drawn at 36 like the original; the reach keeps it 44pt+ even when the sheet is scaled down (SE).
-                        RoundButton(icon: Glyph.close, solid: true, label: "Close insights", haptic: false, reach: 10) { close() }
+                        RoundButton(icon: Glyph.close, solid: true, label: L("Close insights"), haptic: false, reach: 10) { close() }
                             .padding(.top, 44).padding(.trailing, Theme.margin)
 
                         HStack(spacing: 8) {
@@ -166,7 +166,7 @@ struct InsightPage: View {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 10) {
                         Icon(d: id.icon, size: 26, color: id.hue, width: 1.8)
-                        Text(id.label).titleStyle()
+                        Text(id.name).titleStyle()
                     }
                     .frame(height: 44)
                     .accessibilityElement(children: .combine)
@@ -189,7 +189,7 @@ struct InsightPage: View {
 
                     HStack(spacing: 0) {
                         ForEach(week.indices, id: \.self) { i in
-                            Text(week[i].formatted(.dateTime.weekday(.narrow)))
+                            Text(week[i].formatted(.dateTime.weekday(.narrow).locale(Format.locale)))
                                 .font(Fonts.body(13, i == 6 ? .semibold : .regular))
                                 .foregroundStyle(i == 6 ? Theme.text : Theme.muted)
                                 .frame(maxWidth: .infinity)
@@ -249,7 +249,7 @@ struct InsightPage: View {
             }
         }
         .accessibilityElement()
-        .accessibilityLabel("\(id.label), last seven days")
+        .accessibilityLabel(L("\(id.name), last seven days"))
     }
 
     private var month: [Level] {
@@ -268,7 +268,7 @@ struct InsightPage: View {
         }
         .frame(width: W, height: 24, alignment: .leading)
         .accessibilityElement()
-        .accessibilityLabel("Last 30 days, \(lv.filter { $0 == .met }.count) on goal")
+        .accessibilityLabel(L("Last 30 days, \(lv.filter { $0 == .met }.count) on goal"))
     }
 
     // MARK: Data
@@ -291,8 +291,8 @@ struct InsightPage: View {
             let v = days.map { Double(store.waterML($0)) / 1000 }
             let g = goal / 1000, top = max(g * 1.2, v.max() ?? 0)
             return PageData(
-                hero: String(format: "%.1f", avg(v)), unit: "L", sub: "a day this week", goalY: 200 - g / top * 200,
-                stats: [("\(v.filter { $0 >= g }.count) of 7", "Goal met"), (streak() == 1 ? "1 day" : "\(streak()) days", "Streak"), (String(format: "%.1f L", v.max() ?? 0), "Best day")],
+                hero: String(format: "%.1f", avg(v)), unit: "L", sub: L("a day this week"), goalY: 200 - g / top * 200,
+                stats: [(L("\(v.filter { $0 >= g }.count) of 7"), L("Goal met")), (streak() == 1 ? L("1 day") : L("\(streak()) days"), L("Streak")), (String(format: "%.1f L", v.max() ?? 0), L("Best day"))],
                 marks: { cw in
                     days.indices.map { i in Mark(x: cx(i, cw), y: 0, w: 30, h: 200, style: AnyShapeStyle(Theme.chartColumn)) } +
                     days.indices.filter { v[$0] > 0 }.map { i in
@@ -314,8 +314,8 @@ struct InsightPage: View {
             func sy(_ t: Double) -> CGFloat { CGFloat((max(-4, min(11, t)) + 2) / 13 * 200) }
             let has = mins.filter { $0 > 0 }
             return PageData(
-                hero: Format.hm(avg(has)), unit: "", sub: "a night this week", goalY: nil,
-                stats: [(beds.isEmpty ? "–" : clock(avg(beds)), "Asleep"), (wakes.isEmpty ? "–" : clock(avg(wakes)), "Awake"), ("\(mins.filter { $0 >= goal }.count) of 7", "Goal met")],
+                hero: Format.hm(avg(has)), unit: "", sub: L("a night this week"), goalY: nil,
+                stats: [(beds.isEmpty ? "–" : clock(avg(beds)), L("Asleep")), (wakes.isEmpty ? "–" : clock(avg(wakes)), L("Awake")), (L("\(mins.filter { $0 >= goal }.count) of 7"), L("Goal met"))],
                 marks: { cw in
                     days.indices.compactMap { i in
                         guard let w = wins[i] else { return nil }
@@ -327,8 +327,8 @@ struct InsightPage: View {
             let v = days.map { store.steps($0) }
             let top = max(goal * 1.375, v.max() ?? 0)
             return PageData(
-                hero: Format.int(avg(v)), unit: "steps", sub: "a day this week", goalY: 200 - goal / top * 200,
-                stats: [("\(v.filter { $0 >= goal }.count) of 7", "Goal met"), (Format.int(v.max() ?? 0), "Best day"), (Format.int(v.reduce(0, +)), "Total")],
+                hero: Format.int(avg(v)), unit: L("steps"), sub: L("a day this week"), goalY: 200 - goal / top * 200,
+                stats: [(L("\(v.filter { $0 >= goal }.count) of 7"), L("Goal met")), (Format.int(v.max() ?? 0), L("Best day")), (Format.int(v.reduce(0, +)), L("Total"))],
                 marks: { cw in
                     days.indices.map { i in
                         let h = max(30, v[i] / top * 200), met = v[i] >= goal
@@ -340,8 +340,8 @@ struct InsightPage: View {
             let top = max(goal * 1.5, v.max() ?? 0), total = v.reduce(0, +), totalS = secs.reduce(0, +)
             let n = v.filter { $0 > 0 }.count
             return PageData(
-                hero: Format.km(total), unit: "km", sub: "this week", goalY: 200 - goal / top * 200,
-                stats: [(Format.hm(totalS / 60), "Time"), (Format.pace(totalS, total), "Pace /km"), ("\(n) run\(n == 1 ? "" : "s")", "This week")],
+                hero: Format.km(total), unit: "km", sub: L("this week"), goalY: 200 - goal / top * 200,
+                stats: [(Format.hm(totalS / 60), L("Time")), (Format.pace(totalS, total), L("Pace /km")), (n == 1 ? L("1 run") : L("\(n) runs"), L("This week"))],
                 marks: { cw in
                     days.indices.map { i in
                         if v[i] <= 0 { return Mark(x: cx(i, cw), y: 194, w: 6, h: 6, style: AnyShapeStyle(Theme.emptyDot)) }
@@ -352,8 +352,8 @@ struct InsightPage: View {
         case .workout:
             let v = days.map { store.workoutMinutes($0) }
             return PageData(
-                hero: "\(Int(avg(v).rounded()))", unit: "min", sub: "a day this week", goalY: nil,
-                stats: [({ let n = v.filter { $0 > 0 }.count; return n == 1 ? "1 session" : "\(n) sessions" }(), "This week"), ("\(v.filter { $0 >= goal }.count) of 7", "Goal met"), ("\(Int(v.max() ?? 0)) min", "Longest")],
+                hero: "\(Int(avg(v).rounded()))", unit: L("min"), sub: L("a day this week"), goalY: nil,
+                stats: [({ let n = v.filter { $0 > 0 }.count; return n == 1 ? L("1 session") : L("\(n) sessions") }(), L("This week")), (L("\(v.filter { $0 >= goal }.count) of 7"), L("Goal met")), (L("\(Int(v.max() ?? 0)) min"), L("Longest"))],
                 marks: { cw in
                     days.indices.map { i in Mark(x: cx(i, cw), y: 80, w: 40, h: 40, style: AnyShapeStyle(Color.clear), ring: Theme.heartRing) } +
                     days.indices.filter { v[$0] > 0 }.map { i in
@@ -372,8 +372,8 @@ struct InsightPage: View {
             // Sit the dot grid on the chart's floor so a short list does not leave a gap above the weekdays.
             let top = max(17, 200 - CGFloat(n) * rowH + (rowH - 22) / 2)
             return PageData(
-                hero: "\(pct)", unit: "%", sub: "done this week", goalY: nil,
-                stats: [("\(days.filter { store.level(.routine, $0) == .met }.count) of 7", "Perfect days"), (streak() == 1 ? "1 day" : "\(streak()) days", "Perfect streak"), (most?.name ?? "–", "Most kept")],
+                hero: "\(pct)", unit: "%", sub: L("done this week"), goalY: nil,
+                stats: [(L("\(days.filter { store.level(.routine, $0) == .met }.count) of 7"), L("Perfect days")), (streak() == 1 ? L("1 day") : L("\(streak()) days"), L("Perfect streak")), (most?.displayName ?? "–", L("Most kept"))],
                 marks: { cw in
                     days.indices.flatMap { i in
                         habits.indices.map { k in
@@ -387,7 +387,10 @@ struct InsightPage: View {
 
     private func avg(_ a: [Double]) -> Double { Stats.mean(a) }
 
-    private func clock(_ hoursFromMidnight: Double) -> String { Stats.clockLabel(hoursFromMidnight: hoursFromMidnight) }
+    private func clock(_ hoursFromMidnight: Double) -> String {
+        let t = Int(((hoursFromMidnight + 24).truncatingRemainder(dividingBy: 24) * 60).rounded()) % 1440
+        return Format.ampm(t / 60, t % 60)
+    }
 
     /// Days in a row the goal was met, counting back from today (or yesterday if today is still open).
     private func streak() -> Int {

@@ -30,7 +30,7 @@ struct MoonView: View {
         }
         .motionWhile(active && !reduceMotion)
         .accessibilityElement()
-        .accessibilityLabel("A moon, \(Int(phase * 100)) percent lit for last night's sleep")
+        .accessibilityLabel(L("A moon, \(Int(phase * 100)) percent lit for last night's sleep"))
     }
 
     private func smoothedTilt(_ t: Double) -> CGPoint {
@@ -73,7 +73,7 @@ struct HeartView: View {
         .onChange(of: pulse) { _, _ in thump() }
         .accessibilityElement()
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel("Heart, \(Int(fill * 100)) percent of today's workout goal")
+        .accessibilityLabel(L("Heart, \(Int(fill * 100)) percent of today's workout goal"))
     }
 
     private func thump() {
