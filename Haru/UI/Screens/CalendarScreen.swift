@@ -5,7 +5,7 @@ import HaruCore
 /// swipe sideways for other months, tap a day for its details.
 struct CalendarScreen: View {
     /// Monday first, in the app's language.
-    static let weekdayLetters: [String] = Format.isKorean ? ["월", "화", "수", "목", "금", "토", "일"] : ["M", "T", "W", "T", "F", "S", "S"]
+    static var weekdayLetters: [String] { Format.isKorean ? ["월", "화", "수", "목", "금", "토", "일"] : ["M", "T", "W", "T", "F", "S", "S"] }
     @Environment(AppStore.self) private var store
     @Binding var monthOffset: Int
     @State private var filter: RoutineID? = nil

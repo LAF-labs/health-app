@@ -65,6 +65,8 @@ enum Theme {
 
     // Screens
     static let settingsBloom = Color(hex: 0x14223D, alpha: 0x66)
+    /// The one word that removes data ("Erase"), a soft coral like the heart, never alarm red.
+    static let destructive = Color(hex: 0xFF8F9C)
     static let waterBloom = Color(hex: 0x194CA6)
     static let presetWaterOn = Color(hex: 0x95C5FF, alpha: 0x69)
     static let presetWaterOff = Color(hex: 0x8BB1FF, alpha: 0x33)

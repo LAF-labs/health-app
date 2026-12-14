@@ -17,6 +17,8 @@ struct RootView: View {
     var body: some View {
         let ids = store.enabledIDs
         let idx = max(0, ids.firstIndex(of: active) ?? 0)
+        // Settings → Language: everything behind Settings is rebuilt in the new language.
+        let lang = store.language.code
         GeometryReader { geo in
             let W = geo.size.width
             ZStack(alignment: .top) {
@@ -45,6 +47,7 @@ struct RootView: View {
                     }
                 }
                 .frame(width: W, alignment: .leading)
+                .id(lang)
                 .offset(x: -CGFloat(idx) * W + dragX)
                 .opacity(calendar ? 0 : 1)
                 .allowsHitTesting(!calendar)
@@ -54,12 +57,14 @@ struct RootView: View {
                 // Month calendar
                 if calendar {
                     CalendarScreen(monthOffset: $monthOffset)
+                        .id(lang)
                         .transition(.opacity.combined(with: .scale(scale: 1.04)))
                         .accessibilityHidden(settings)
                         .onPreferenceChange(SheetOpenKey.self) { sheetOpen = $0 }
                 }
 
                 header
+                    .id(lang)
                     .opacity(sheetOpen || insights ? 0.25 : 1)
                     .allowsHitTesting(!(sheetOpen || insights))
                     .accessibilityHidden(sheetOpen || insights || settings)
@@ -68,6 +73,7 @@ struct RootView: View {
                 VStack {
                     Spacer()
                     Wheel(ids: ids, active: $active, onInsights: { id in active = id; insights = true })
+                        .id(lang)
                         .padding(.horizontal, Theme.margin)
                 }
                 .opacity(sheetOpen || insights || calendar ? 0 : 1)
@@ -77,6 +83,7 @@ struct RootView: View {
                 .animation(.timingCurve(0.3, 1.35, 0.4, 1, duration: 0.5), value: calendar)
 
                 InsightsSheet(isPresented: $insights, active: $active)
+                    .id(lang)
                     .accessibilityHidden(!insights || settings)
 
                 if settings {
@@ -89,6 +96,7 @@ struct RootView: View {
             .animation(.easeOut(duration: 0.3), value: sheetOpen)
             .animation(Theme.ease, value: idx)
         }
+        .environment(\.locale, Locale(identifier: lang == "ko" ? "ko_KR" : "en_US"))
         .preferredColorScheme(.dark)
         .statusBarHidden(false)
         .onChange(of: store.settings.enabledIDs, initial: true) { _, _ in

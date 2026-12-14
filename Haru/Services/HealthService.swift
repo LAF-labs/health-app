@@ -45,6 +45,18 @@ final class HealthService {
         await refresh(days: 60)
     }
 
+    /// Whether the person has already answered the Apple Health access sheet. Read access itself
+    /// cannot be seen (HealthKit hides it); the Health app is where they change it.
+    func hasAsked() async -> Bool {
+        guard Self.isAvailable else { return false }
+        do {
+            return try await hk.statusForAuthorizationRequest(toShare: shareTypes, read: readTypes) == .unnecessary
+        } catch {
+            Log.health.error("authorization status failed: \(error)")
+            return false
+        }
+    }
+
     private func startObservers() {
         guard observers.isEmpty else { return }
         let types: [HKSampleType] = [HKCategoryType(.sleepAnalysis), HKQuantityType(.stepCount), HKObjectType.workoutType()]

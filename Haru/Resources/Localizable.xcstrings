@@ -639,6 +639,17 @@
         }
       }
     },
+    "Apple Health keeps its own data.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 건강의 데이터는 그대로 남아요."
+          }
+        }
+      }
+    },
     "Apple Health off": {
       "extractionState": "manual",
       "localizations": {
@@ -760,6 +771,28 @@
         }
       }
     },
+    "Connect Apple Health": {
+      "extractionState": "manual",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 건강 연결"
+          }
+        }
+      }
+    },
+    "Contact": {
+      "extractionState": "manual",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "문의하기"
+          }
+        }
+      }
+    },
     "Daily goal reached": {
       "extractionState": "manual",
       "localizations": {
@@ -804,6 +837,50 @@
         }
       }
     },
+    "Erase": {
+      "extractionState": "manual",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지우기"
+          }
+        }
+      }
+    },
+    "Erase all records": {
+      "extractionState": "manual",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 기록 지우기"
+          }
+        }
+      }
+    },
+    "Erase all records?": {
+      "extractionState": "manual",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 기록을 지울까요?"
+          }
+        }
+      }
+    },
+    "Export data": {
+      "extractionState": "manual",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "데이터 내보내기"
+          }
+        }
+      }
+    },
     "Goal": {
       "extractionState": "manual",
       "localizations": {
@@ -837,6 +914,17 @@
         }
       }
     },
+    "Haptics": {
+      "extractionState": "manual",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "햅틱"
+          }
+        }
+      }
+    },
     "Heart, %lld percent of today's workout goal": {
       "extractionState": "manual",
       "localizations": {
@@ -866,6 +954,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "인사이트"
+          }
+        }
+      }
+    },
+    "Language": {
+      "extractionState": "manual",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "언어"
           }
         }
       }
@@ -1057,6 +1156,17 @@
         }
       }
     },
+    "Not connected": {
+      "extractionState": "manual",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결 안 됨"
+          }
+        }
+      }
+    },
     "Not done": {
       "extractionState": "manual",
       "localizations": {
@@ -1097,6 +1207,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "켬"
+          }
+        }
+      }
+    },
+    "Open Health": {
+      "extractionState": "manual",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "건강 앱 열기"
           }
         }
       }
@@ -1178,6 +1299,17 @@
         }
       }
     },
+    "Privacy policy": {
+      "extractionState": "manual",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "개인정보 처리방침"
+          }
+        }
+      }
+    },
     "Raise goal": {
       "extractionState": "manual",
       "localizations": {
@@ -1185,6 +1317,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "목표 높이기"
+          }
+        }
+      }
+    },
+    "Rate Haru": {
+      "extractionState": "manual",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haru 평가하기"
           }
         }
       }
@@ -1350,6 +1493,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "스트레칭"
+          }
+        }
+      }
+    },
+    "System": {
+      "extractionState": "manual",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템"
           }
         }
       }
