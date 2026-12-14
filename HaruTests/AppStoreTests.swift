@@ -23,6 +23,28 @@ final class AppStoreTests: XCTestCase {
 
     private func day(_ offset: Int) -> Date { cal.date(byAdding: .day, value: offset, to: store.today)! }
 
+    // MARK: Settings → data
+
+    func testExportHasOneRowPerDayWithTheShownValues() {
+        store.addWater(250)
+        store.addWater(500)
+        store.addRun(km: 5, seconds: 1500, at: day(-1))
+        let lines = store.exportCSV().split(separator: "\n").map(String.init)
+        XCTAssertEqual(lines.first, "date,water_ml,sleep_min,steps,run_km,run_min,workout_min,routines_done")
+        XCTAssertEqual(lines.count, 3)
+        XCTAssertEqual(lines[1], "\(Day(day(-1)).key),0,0,0,5.00,25,0,0")
+        XCTAssertEqual(lines[2], "\(Day(store.today).key),750,0,0,0.00,0,0,0")
+    }
+
+    func testEraseHistoryKeepsSettings() {
+        store.settings.goals.waterML = 3000
+        store.addWater(250)
+        store.eraseHistory()
+        XCTAssertEqual(store.waterML(store.today), 0)
+        XCTAssertTrue(store.logs.isEmpty)
+        XCTAssertEqual(store.settings.goals.waterML, 3000)
+    }
+
     // MARK: Water
 
     func testAddWaterSumsAndUndoRemovesThatEntry() {

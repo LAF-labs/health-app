@@ -10,7 +10,9 @@ final class WalkthroughTests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-demoData", "-fixedDate", "2026-03-14T09:41:00", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-uiTesting", "-demoData", "-fixedDate", "2026-03-14T09:41:00", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                              // Every test starts on the iPhone's language, whatever an earlier one picked.
+                              "-appLanguage", "system"]
         app.launch()
     }
 
@@ -67,8 +69,59 @@ final class WalkthroughTests: XCTestCase {
         tap("Water settings")
         shot("11-settings-water")
         tap("Back")
+        tap("Apple Health")
+        shot("12-settings-health")
+        tap("Back")
+        tap("Erase all records")
+        shot("13-settings-erase")
+        tap("Cancel")
+        // Let the sheet finish closing, or the swipe lands on it and the list never moves.
+        Thread.sleep(forTimeInterval: 1)
+        app.swipeUp()
+        app.swipeUp()
+        shot("14-settings-bottom")
+        app.swipeDown()
         tap("Back")
         XCTAssertTrue(app.buttons["Show month calendar"].waitForExistence(timeout: 5), "back on the pages")
+    }
+
+    /// Settings → Language switches the app's words at once, without a relaunch, and back.
+    func testLanguageSwitchesInPlace() {
+        XCTAssertTrue(app.buttons["Show month calendar"].waitForExistence(timeout: 10))
+        tap("Settings")
+        tap("Language")
+        tap("한국어")
+        // The page's own title (built in code) and the list behind it (SwiftUI text) both follow.
+        XCTAssertTrue(app.staticTexts["언어"].waitForExistence(timeout: 3), "language page title in Korean")
+        shot("15-language-korean")
+        tap("뒤로")
+        XCTAssertTrue(app.staticTexts["설정"].waitForExistence(timeout: 3), "settings title in Korean")
+        XCTAssertTrue(app.staticTexts["물"].exists, "routine names in Korean")
+        shot("16-settings-korean")
+        tap("뒤로")
+        XCTAssertTrue(app.buttons["월간 달력 보기"].waitForExistence(timeout: 3), "pages in Korean")
+        shot("17-water-korean")
+
+        tap("Settings")
+        tap("언어")
+        tap("English")
+        XCTAssertTrue(app.staticTexts["Language"].waitForExistence(timeout: 3), "back to English")
+        tap("Back")
+        XCTAssertTrue(app.staticTexts["Water"].exists)
+    }
+
+    /// An edge swipe that starts over a row goes back; it never opens that row.
+    func testEdgeSwipeOverARowGoesBack() {
+        XCTAssertTrue(app.buttons["Show month calendar"].waitForExistence(timeout: 10))
+        tap("Settings")
+        let walking = app.buttons["Walking settings"].firstMatch
+        XCTAssertTrue(walking.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.8)
+        let y = walking.frame.midY / app.frame.height
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: y))
+        start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: y)))
+        XCTAssertTrue(app.buttons["Show month calendar"].waitForExistence(timeout: 3), "back on the pages")
+        XCTAssertFalse(app.staticTexts["Walking"].isHittable && app.buttons["Lower goal"].exists, "the Walking page did not open")
     }
 
     func testWorkoutLogAndUndo() {

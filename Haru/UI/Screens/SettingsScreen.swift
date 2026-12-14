@@ -1,12 +1,25 @@
 import SwiftUI
 import HaruCore
 import UserNotifications
+import UniformTypeIdentifiers
 
-/// Full-screen settings: list of routines with on/off → per-routine detail.
+/// Where a row in Settings leads.
+private enum SettingsPage: Hashable {
+    case routine(RoutineID), language, health
+}
+
+/// Full-screen settings, everything on the background itself, groups parted by space alone:
+/// routines (on/off → detail), then language, Apple Health and haptics, then the person's data,
+/// then rating, contact and privacy, with the version at the foot.
 struct SettingsScreen: View {
     @Environment(AppStore.self) private var store
+    /// Read so the list redraws in a newly picked language.
+    @Environment(\.locale) private var locale
     var close: () -> Void
-    @State private var selected: RoutineID? = nil
+    @State private var page: SettingsPage? = nil
+    @State private var confirmErase = false
+    @State private var healthAsked = false
+    @State private var toast: ToastItem? = nil
 
     var body: some View {
         ZStack {
@@ -15,23 +28,50 @@ struct SettingsScreen: View {
                 .scaleEffect(x: 1.6, y: 1).ignoresSafeArea().allowsHitTesting(false)
 
             list
-                .offset(x: selected == nil ? 0 : -120)
-                .opacity(selected == nil ? 1 : 0)
-                .allowsHitTesting(selected == nil)
+                .offset(x: page == nil ? 0 : -120)
+                .opacity(page == nil ? 1 : 0)
+                .allowsHitTesting(page == nil)
+                .accessibilityHidden(page != nil || confirmErase)
 
-            if let id = selected {
-                RoutineDetail(id: id, back: { withAnimation(Theme.ease) { selected = nil } })
-                    .transition(.move(edge: .trailing))
+            if let page {
+                Group {
+                    switch page {
+                    case .routine(let id): RoutineDetail(id: id, back: back)
+                    case .language: LanguageDetail(back: back)
+                    case .health: HealthDetail(back: back, asked: $healthAsked)
+                    }
+                }
+                .transition(.move(edge: .trailing))
+            }
+
+            FloatingSheet(isPresented: $confirmErase) { eraseSheet }
+        }
+        .toast($toast)
+        .animation(Theme.ease, value: page)
+        // Edge swipe back. An invisible strip along the left edge owns the drag, so a swipe that
+        // starts over a row never lifts as a tap on that row. The strip ends before the row icons.
+        .overlay(alignment: .leading) {
+            if !confirmErase {
+                Color.clear
+                    .frame(width: 16)
+                    .contentShape(Rectangle())
+                    .ignoresSafeArea()
+                    .gesture(DragGesture(minimumDistance: 10, coordinateSpace: .global).onEnded { v in
+                        guard v.translation.width > 60 || v.predictedEndTranslation.width > 160 else { return }
+                        Haptics.soft(0.5)
+                        if page != nil { back() } else { close() }
+                    })
+                    .accessibilityHidden(true)
             }
         }
-        .animation(Theme.ease, value: selected)
-        .gesture(DragGesture(minimumDistance: 20).onEnded { v in
-            // Edge swipe back
-            if v.startLocation.x < 40 && v.translation.width > 80 {
-                Haptics.soft(0.5)
-                if selected != nil { selected = nil } else { close() }
-            }
-        })
+        .task { healthAsked = await store.healthService?.hasAsked() ?? false }
+    }
+
+    private func back() { withAnimation(Theme.ease) { page = nil } }
+
+    private func open(_ p: SettingsPage) {
+        Haptics.tap()
+        page = p
     }
 
     private var list: some View {
@@ -44,43 +84,124 @@ struct SettingsScreen: View {
                 .frame(height: 44)
                 .padding(.top, 15)
 
+                routines.padding(.top, 22)
+
                 VStack(spacing: 0) {
-                    ForEach(RoutineID.allCases) { id in
-                        let on = store.settings.isOn(id)
-                        HStack(spacing: 14) {
-                            Button {
-                                Haptics.tap()
-                                selected = id
-                            } label: {
-                                HStack(spacing: 14) {
-                                    Icon(d: id.icon, size: 24, color: on ? id.hue : Theme.muted, width: 1.7)
-                                    Text(id.name).bodyStyle(on ? Theme.text : Theme.muted).frame(maxWidth: .infinity, alignment: .leading)
-                                    Text(summary(id)).bodyStyle(Theme.muted).monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
-                                }
-                                .frame(minHeight: 64)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(L("\(id.name) settings"))
-                            .accessibilityValue(summary(id))
-                            GlassSwitch(isOn: Binding(
-                                get: { on },
-                                set: { v in
-                                    var next = store.settings
-                                    next[id].isOn = v
-                                    if !next.enabledIDs.isEmpty { store.settings = next }
-                                    else { UIAccessibility.post(notification: .announcement, argument: L("At least one routine stays on")) }
-                                }), label: id.name)
-                                // The last routine left on cannot be switched off.
-                                .opacity(on && store.enabledIDs.count == 1 ? 0.35 : 1)
-                                .allowsHitTesting(!(on && store.enabledIDs.count == 1))
-                        }
+                    SettingsRow(icon: Glyph.globe, label: L("Language"), value: store.language.displayName) { open(.language) }
+                    if HealthService.isAvailable {
+                        SettingsRow(icon: Glyph.heart, label: L("Apple Health"), value: healthSummary) { open(.health) }
                     }
+                    SettingsSwitchRow(icon: Glyph.haptics, label: L("Haptics"),
+                                      isOn: Binding(get: { store.haptics }, set: { store.haptics = $0 }))
                 }
-                .padding(.top, 22)
+                .padding(.top, Self.groupGap)
+
+                VStack(spacing: 0) {
+                    ShareLink(item: CSVExport(text: store.exportCSV()),
+                              preview: SharePreview(CSVExport.fileName)) {
+                        SettingsRowLabel(icon: Glyph.export, label: L("Export data"))
+                    }
+                    .buttonStyle(.plain)
+                    .simultaneousGesture(TapGesture().onEnded { Haptics.tap() })
+                    SettingsRow(icon: Glyph.trash, label: L("Erase all records")) { Haptics.soft(0.6); confirmErase = true }
+                }
+                .padding(.top, Self.groupGap)
+
+                VStack(spacing: 0) {
+                    SettingsRow(icon: Glyph.star, label: L("Rate Haru")) { openURL(Links.review) }
+                    SettingsRow(icon: Glyph.mail, label: L("Contact")) { openURL(Links.support) }
+                    SettingsRow(icon: Glyph.lock, label: L("Privacy policy")) { openURL(Links.privacy) }
+                }
+                .padding(.top, Self.groupGap)
+
+                Text(Links.version)
+                    .font(Fonts.body(13)).tracking(-0.1).foregroundStyle(Theme.muted.opacity(0.7))
+                    .monospacedDigit()
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 40)
             }
             .padding(.horizontal, Theme.margin)
             .padding(.bottom, 60)
+        }
+    }
+
+    /// Space between groups: the only thing that parts them (no dividers, no headings).
+    private static let groupGap: CGFloat = 30
+
+    private var routines: some View {
+        VStack(spacing: 0) {
+            ForEach(RoutineID.allCases) { id in
+                let on = store.settings.isOn(id)
+                HStack(spacing: 14) {
+                    Button {
+                        open(.routine(id))
+                    } label: {
+                        HStack(spacing: 14) {
+                            Icon(d: id.icon, size: 24, color: on ? id.hue : Theme.muted, width: 1.7)
+                            Text(id.name).bodyStyle(on ? Theme.text : Theme.muted).frame(maxWidth: .infinity, alignment: .leading)
+                            Text(summary(id)).bodyStyle(Theme.muted).monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
+                        }
+                        .frame(minHeight: 64)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L("\(id.name) settings"))
+                    .accessibilityValue(summary(id))
+                    GlassSwitch(isOn: Binding(
+                        get: { on },
+                        set: { v in
+                            var next = store.settings
+                            next[id].isOn = v
+                            if !next.enabledIDs.isEmpty { store.settings = next }
+                            else { UIAccessibility.post(notification: .announcement, argument: L("At least one routine stays on")) }
+                        }), label: id.name)
+                        // The last routine left on cannot be switched off.
+                        .opacity(on && store.enabledIDs.count == 1 ? 0.35 : 1)
+                        .allowsHitTesting(!(on && store.enabledIDs.count == 1))
+                }
+            }
+        }
+    }
+
+    private var healthSummary: String {
+        let any = RoutineID.allCases.contains { store.settings.healthOn($0) }
+        if !any { return L("Off") }
+        return healthAsked || store.healthService == nil ? L("On") : L("Not connected")
+    }
+
+    private func openURL(_ url: URL?) {
+        Haptics.tap()
+        if let url { UIApplication.shared.open(url) }
+    }
+
+    private var eraseSheet: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Erase all records?").titleStyle().accessibilityAddTraits(.isHeader)
+            Text("Apple Health keeps its own data.")
+                .bodyStyle(Theme.muted)
+                .padding(.top, 10)
+            HStack(spacing: 12) {
+                Button { Haptics.soft(0.5); confirmErase = false } label: {
+                    Text("Cancel").font(Fonts.body(16, .medium)).tracking(-0.35).foregroundStyle(Theme.text)
+                        .frame(maxWidth: .infinity).frame(height: 56)
+                        .background(Capsule().fill(Theme.control))
+                        .overlay(TopHighlight(shape: Capsule(), opacity: 0.05))
+                }
+                .buttonStyle(PressStyle())
+                Button {
+                    Haptics.goal()
+                    store.eraseHistory()
+                    confirmErase = false
+                    toast = ToastItem(text: L("Records erased"))
+                } label: {
+                    Text("Erase").font(Fonts.body(16, .medium)).tracking(-0.35).foregroundStyle(Theme.destructive)
+                        .frame(maxWidth: .infinity).frame(height: 56)
+                        .background(Capsule().fill(Theme.control))
+                        .overlay(TopHighlight(shape: Capsule(), opacity: 0.05))
+                }
+                .buttonStyle(PressStyle())
+            }
+            .padding(.top, 28)
         }
     }
 
@@ -94,6 +215,204 @@ struct SettingsScreen: View {
         case .workout: return L("\(g.workoutMinutes) min")
         case .routine: return "\(store.settings.habits.count)"
         }
+    }
+}
+
+// MARK: Rows
+
+/// Icon, label and an optional muted value: the same 64pt line as the routine rows, nothing around it.
+private struct SettingsRowLabel: View {
+    var icon: String
+    var label: String
+    var value: String? = nil
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Icon(d: icon, size: 24, color: Theme.muted, width: 1.7)
+            Text(label).bodyStyle().frame(maxWidth: .infinity, alignment: .leading)
+            if let value { Text(value).bodyStyle(Theme.muted).lineLimit(1) }
+        }
+        .frame(minHeight: 64)
+        .contentShape(Rectangle())
+    }
+}
+
+private struct SettingsRow: View {
+    var icon: String
+    var label: String
+    var value: String? = nil
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) { SettingsRowLabel(icon: icon, label: label, value: value) }
+            .buttonStyle(.plain)
+            .accessibilityLabel(label)
+            .accessibilityValue(value ?? "")
+    }
+}
+
+private struct SettingsSwitchRow: View {
+    var icon: String
+    var label: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Icon(d: icon, size: 24, color: Theme.muted, width: 1.7)
+            Text(label).bodyStyle().frame(maxWidth: .infinity, alignment: .leading)
+            GlassSwitch(isOn: $isOn, label: label)
+        }
+        .frame(minHeight: 64)
+    }
+}
+
+/// Back button and title, as on every settings page.
+private struct DetailHeader: View {
+    var title: String
+    var back: () -> Void
+    var body: some View {
+        HStack(spacing: 12) {
+            RoundButton(icon: Glyph.back, color: Theme.soft, label: L("Back"), action: back).padding(.leading, -4)
+            Text(title).titleStyle().accessibilityAddTraits(.isHeader)
+        }
+        .frame(height: 44)
+        .padding(.top, 15)
+    }
+}
+
+// MARK: Language
+
+extension AppLanguage {
+    /// Every language is named in itself, so each reader finds theirs.
+    var displayName: String {
+        switch self {
+        case .system: L("System")
+        case .english: "English"
+        case .korean: "한국어"
+        case .japanese: "日本語"
+        case .chineseTraditional: "繁體中文"
+        case .german: "Deutsch"
+        case .french: "Français"
+        case .spanish: "Español"
+        case .italian: "Italiano"
+        case .portuguese: "Português"
+        }
+    }
+}
+
+private struct LanguageDetail: View {
+    @Environment(AppStore.self) private var store
+    var back: () -> Void
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                DetailHeader(title: L("Language"), back: back)
+                VStack(spacing: 0) {
+                    ForEach(AppLanguage.allCases) { lang in
+                        let on = store.language == lang
+                        Button {
+                            Haptics.tap()
+                            store.language = lang
+                        } label: {
+                            HStack(spacing: 14) {
+                                Text(lang.displayName).bodyStyle(on ? Theme.text : Theme.soft)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                Icon(d: Glyph.check, size: 22, color: Theme.text, width: 1.8)
+                                    .opacity(on ? 1 : 0)
+                            }
+                            .frame(minHeight: 64)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(lang.displayName)
+                        .accessibilityAddTraits(on ? [.isSelected] : [])
+                    }
+                }
+                .padding(.top, 22)
+            }
+            .padding(.horizontal, Theme.margin)
+            .padding(.bottom, 60)
+        }
+        .animation(.easeOut(duration: 0.2), value: store.language)
+    }
+}
+
+// MARK: Apple Health
+
+private struct HealthDetail: View {
+    @Environment(AppStore.self) private var store
+    var back: () -> Void
+    @Binding var asked: Bool
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                DetailHeader(title: L("Apple Health"), back: back)
+                VStack(spacing: 0) {
+                    ForEach(RoutineID.allCases.filter(\.usesHealth)) { id in
+                        HStack(spacing: 14) {
+                            Icon(d: id.icon, size: 24, color: store.settings.healthOn(id) ? id.hue : Theme.muted, width: 1.7)
+                            Text(id.name).bodyStyle().frame(maxWidth: .infinity, alignment: .leading)
+                            GlassSwitch(isOn: Binding(get: { store.settings.healthOn(id) }, set: { store.settings[id].useHealth = $0 }),
+                                        label: id.name)
+                        }
+                        .frame(minHeight: 64)
+                    }
+                }
+                .padding(.top, 22)
+
+                Group {
+                    if asked || store.healthService == nil {
+                        // Read access lives in the Health app; HealthKit never tells the app what was allowed.
+                        SettingsRow(icon: Glyph.heart, label: L("Open Health")) {
+                            Haptics.tap()
+                            if let url = Links.health { UIApplication.shared.open(url) }
+                        }
+                    } else {
+                        SettingsRow(icon: Glyph.heart, label: L("Connect Apple Health")) {
+                            Haptics.tap()
+                            Task {
+                                await store.healthService?.start()
+                                asked = await store.healthService?.hasAsked() ?? false
+                            }
+                        }
+                    }
+                }
+                .padding(.top, 30)
+            }
+            .padding(.horizontal, Theme.margin)
+            .padding(.bottom, 60)
+        }
+    }
+}
+
+// MARK: Export and links
+
+/// Every day's numbers as a CSV file for the share sheet.
+struct CSVExport: Transferable {
+    let text: String
+
+    static let fileName = "Haru.csv"
+
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(exportedContentType: .commaSeparatedText) { Data($0.text.utf8) }
+            .suggestedFileName(fileName)
+    }
+}
+
+enum Links {
+    static let appID = "6844395344"
+    static let review = URL(string: "itms-apps://itunes.apple.com/app/id\(appID)?action=write-review")
+    static let support = URL(string: "https://github.com/LAF-labs/health-app/issues")
+    static let privacy = URL(string: "https://laf-labs.github.io/health-app/privacy/")
+    static let health = URL(string: "x-apple-health://")
+
+    static var version: String {
+        let info = Bundle.main.infoDictionary
+        let v = info?["CFBundleShortVersionString"] as? String ?? "1.0"
+        let b = info?["CFBundleVersion"] as? String ?? ""
+        return b.isEmpty ? "Haru \(v)" : "Haru \(v) (\(b))"
     }
 }
 

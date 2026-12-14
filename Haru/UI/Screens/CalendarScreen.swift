@@ -4,13 +4,12 @@ import HaruCore
 /// Month summary: one achievement ring per day, routine filter rows below,
 /// swipe sideways for other months, tap a day for its details.
 struct CalendarScreen: View {
-    /// Monday first, in the app's language.
     /// Monday first, in the app's language: M T W… or 월 화 수….
-    static let weekdayLetters: [String] = {
+    static var weekdayLetters: [String] {
         var c = Calendar(identifier: .gregorian); c.locale = Format.locale
         let s = c.veryShortStandaloneWeekdaySymbols
         return Array(s[1...] + s[..<1])
-    }()
+    }
     @Environment(AppStore.self) private var store
     @Binding var monthOffset: Int
     @State private var filter: RoutineID? = nil

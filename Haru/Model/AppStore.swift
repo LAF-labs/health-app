@@ -17,6 +17,20 @@ final class AppStore {
     /// Bumps when the calendar day rolls over so views recompute "today".
     var today: Date
 
+    /// Settings → Language. Kept in UserDefaults, not the saved state: words are needed before the
+    /// state file can be read (prewarm before the first unlock).
+    var language: AppLanguage = .saved {
+        didSet {
+            guard language != oldValue else { return }
+            Lang.apply(language)
+            // Reminders already scheduled carry their words: schedule them again in the new language.
+            onSettingsChange?()
+        }
+    }
+
+    /// Settings → Haptics.
+    var haptics: Bool = Haptics.saved { didSet { Haptics.enabled = haptics } }
+
     @ObservationIgnored var onSettingsChange: (() -> Void)?
     @ObservationIgnored var onDataChange: (() -> Void)?
     /// Something was logged by hand (not an Apple Health delivery).
@@ -133,6 +147,41 @@ final class AppStore {
         saveTask?.cancel()
         saveTask = nil
         Self.write(PersistedState(settings: settings, logs: logs, health: health), to: url)
+    }
+
+    // MARK: Data
+
+    /// Settings → Erase all records: every hand log and the Apple Health cache. Settings stay, and
+    /// Apple Health keeps its own data, which is read again.
+    func eraseHistory() {
+        logs = [:]
+        health = [:]
+        healthService?.refreshSoon(days: 60)
+        Log.storage.notice("history erased from Settings")
+    }
+
+    /// Every day with anything on it, as CSV, one row a day, oldest first. Values are what the app
+    /// shows: hand logs plus Apple Health where it is on.
+    func exportCSV() -> String {
+        var rows = ["date,water_ml,sleep_min,steps,run_km,run_min,workout_min,routines_done"]
+        let days = Set(logs.keys).union(health.keys).sorted()
+        let habitIDs = Set(settings.habits.map(\.id))
+        for day in days {
+            let d = day.start()
+            let done = log(d).habitsDone.intersection(habitIDs).count
+            let cols: [String] = [
+                day.key,
+                "\(waterML(d))",
+                "\(Int(sleepMinutes(d).rounded()))",
+                "\(Int(steps(d).rounded()))",
+                String(format: "%.2f", runKm(d)),
+                "\(Int((runSeconds(d) / 60).rounded()))",
+                "\(Int(workoutMinutes(d).rounded()))",
+                "\(done)",
+            ]
+            rows.append(cols.joined(separator: ","))
+        }
+        return rows.joined(separator: "\n") + "\n"
     }
 
     // MARK: Days

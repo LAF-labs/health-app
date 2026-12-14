@@ -76,7 +76,8 @@ struct PageLayout<Hero: View, Number: View, Sub: View, Action: View>: View {
 }
 
 /// Localized text for String-typed UI. `Text("literal")` localizes itself; strings built in code go through here.
-func L(_ key: String.LocalizationValue) -> String { String(localized: key) }
+/// Looks up the app's chosen language (Settings → Language), not only the iPhone's.
+func L(_ key: String.LocalizationValue) -> String { String(localized: key, table: Lang.table, bundle: Lang.bundle, locale: Lang.locale) }
 
 struct StatTrailing {
     var icon: String?
@@ -113,27 +114,32 @@ func subLine(_ pre: String, _ bright: String, _ post: String) -> Text {
 
 enum Format {
     /// The language the app is showing, not the region: dates and numbers match the words.
-    static let locale: Locale = {
-        let ids = ["ko": "ko_KR", "ja": "ja_JP", "zh-Hant": "zh_Hant_TW", "de": "de_DE", "fr": "fr_FR",
-                   "es": "es_ES", "it": "it_IT", "pt-BR": "pt_BR"]
-        return Locale(identifier: ids[Bundle.main.preferredLocalizations.first ?? "en"] ?? "en_US")
-    }()
-    static var isKorean: Bool { locale.language.languageCode == "ko" }
-    static var isEnglish: Bool { locale.language.languageCode == "en" }
+    /// Follows Settings → Language.
+    static var locale: Locale { Lang.locale }
+    static var isKorean: Bool { Lang.code == "ko" }
+    static var isEnglish: Bool { Lang.code == "en" }
     /// True where clocks read 23:58 rather than 11:58 PM.
-    static let uses24Hour = (DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: locale) ?? "").contains("H")
-    private static let intFormatter: NumberFormatter = {
+    static var uses24Hour: Bool { (DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: locale) ?? "").contains("H") }
+    // Rebuilt by `reset()` when the language changes; only touched on the main actor.
+    nonisolated(unsafe) private static var intFormatter = makeInt()
+    nonisolated(unsafe) private static var clockFormatter = makeClock()
+    nonisolated(unsafe) private static var clockShortFormatter = makeClockShort()
+    private static func makeInt() -> NumberFormatter {
         let f = NumberFormatter(); f.numberStyle = .decimal; f.maximumFractionDigits = 0
         f.locale = Format.locale; return f
-    }()
-    private static let clockFormatter: DateFormatter = {
+    }
+    private static func makeClock() -> DateFormatter {
         let f = DateFormatter(); f.locale = Format.locale; f.setLocalizedDateFormatFromTemplate("jmm"); return f
-    }()
-    private static let clockShortFormatter: DateFormatter = {
+    }
+    private static func makeClockShort() -> DateFormatter {
         let f = DateFormatter(); f.locale = Format.locale
-        if Format.uses24Hour { f.setLocalizedDateFormatFromTemplate("Hmm") } else { f.dateFormat = "h:mm" }
+        if uses24Hour { f.setLocalizedDateFormatFromTemplate("Hmm") } else { f.dateFormat = "h:mm" }
         return f
-    }()
+    }
+    /// The language changed: numbers and times follow it.
+    static func reset() {
+        intFormatter = makeInt(); clockFormatter = makeClock(); clockShortFormatter = makeClockShort()
+    }
     static func int(_ v: Double) -> String {
         intFormatter.string(from: NSNumber(value: v.rounded())) ?? "\(Int(v))"
     }
