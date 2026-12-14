@@ -23,8 +23,8 @@ struct SleepScreen: View {
                     return "\(Format.clock(w.start, ampm: !samePeriod)) – \(Format.clock(w.end))"
                 } ?? L("No sleep yet"),
                 statRight: store.log(day).sleep != nil ? StatTrailing(icon: Glyph.check, text: L("Adjusted"))
-                    : store.healthSilent(.sleep) ? .healthLink
-                    : store.settings.healthOn(.sleep) ? .health(L("Logged automatically")) : nil,
+                    : store.healthSilent(.sleep) ? StatTrailing.healthLink
+                    : store.settings.healthOn(.sleep) ? StatTrailing.health(L("Logged automatically")) : nil,
                 hero: { MoonView(phase: mins / max(1, goal)) },
                 number: { HeroNumber(parts: [("\(t / 60)", false), (L("h"), true), (String(format: "%02d", t % 60), false), (L("m"), true)]) },
                 sub: { subLine(L("of "), Format.wholeHours(goal), L(" goal")) },

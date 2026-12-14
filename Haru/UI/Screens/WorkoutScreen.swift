@@ -19,8 +19,8 @@ struct WorkoutScreen: View {
             // Minutes logged by hand get a tappable line so a wrong log can be cleared later.
             statRight: byHand > 0
                 ? StatTrailing(icon: Glyph.clock, text: L("\(byHand) min logged"), action: { list = true })
-                : store.healthSilent(.workout) ? .healthLink
-                : store.settings.healthOn(.workout) ? .health(L("Logged automatically")) : nil,
+                : store.healthSilent(.workout) ? StatTrailing.healthLink
+                : store.settings.healthOn(.workout) ? StatTrailing.health(L("Logged automatically")) : nil,
             hero: { HeartView(fill: mins / max(1, goal), pulse: pulse) },
             number: { HeroNumber(parts: [("\(Int(mins.rounded()))", false), (L("min"), true)]) },
             sub: { subLine(L("of "), L("\(Int(goal)) min"), L(" goal")) },

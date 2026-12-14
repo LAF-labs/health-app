@@ -23,8 +23,8 @@ struct RunScreen: View {
                 // otherwise the source line says the distance comes from Apple Health.
                 statRight: !runs.isEmpty
                     ? StatTrailing(icon: Glyph.clock, text: runs.count == 1 ? L("1 run") : L("\(runs.count) runs"), action: { list = true })
-                    : store.healthSilent(.run) ? .healthLink
-                    : store.settings.healthOn(.run) ? .health() : nil,
+                    : store.healthSilent(.run) ? StatTrailing.healthLink
+                    : store.settings.healthOn(.run) ? StatTrailing.health() : nil,
                 hero: { RouteView(progress: km / max(0.1, goal)) },
                 number: { HeroNumber(parts: [(Format.km(km), false), ("km", true)]) },
                 sub: { subLine(L("of "), "\(Format.decimal(goal)) km", L(" goal")) },
