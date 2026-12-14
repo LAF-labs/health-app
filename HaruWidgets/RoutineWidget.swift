@@ -1,0 +1,182 @@
+import AppIntents
+import SwiftUI
+import WidgetKit
+import HaruCore
+
+// MARK: - Configuration
+
+enum RoutineChoice: String, AppEnum {
+    case water, sleep, walk, run, workout, routine
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Routine"
+    static let caseDisplayRepresentations: [RoutineChoice: DisplayRepresentation] = [
+        .water: "Water", .sleep: "Sleep", .walk: "Walking", .run: "Running", .workout: "Workout", .routine: "Routine",
+    ]
+
+    var id: RoutineID { RoutineID(rawValue: rawValue) ?? .water }
+}
+
+struct RoutineWidgetIntent: WidgetConfigurationIntent {
+    static let title: LocalizedStringResource = "Routine"
+    static let description = IntentDescription("One routine, with its progress.")
+
+    @Parameter(title: "Routine", default: .water)
+    var routine: RoutineChoice
+}
+
+/// One glass from the home screen, without opening the app. The app takes it in (and passes it to
+/// Apple Health) the next time it comes to the front; the widget counts it right away.
+struct AddWaterIntent: AppIntent {
+    static let title: LocalizedStringResource = "Add water"
+    static let isDiscoverable = false
+
+    @Parameter(title: "Amount", default: 250)
+    var ml: Int
+
+    init() {}
+    init(ml: Int) { self.ml = ml }
+
+    func perform() async throws -> some IntentResult {
+        if let shared = UserDefaults(suiteName: WidgetShare.appGroup) {
+            try WidgetShare.addPending(PendingWater(ml: ml, date: .now), to: shared)
+        }
+        return .result()
+    }
+}
+
+// MARK: - Timeline
+
+struct RoutineEntry: TimelineEntry {
+    var date: Date
+    var display: RoutineDisplay
+    var waterStep: Int
+}
+
+struct RoutineProvider: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> RoutineEntry {
+        RoutineEntry(date: .now, display: WidgetData.sample(.water), waterStep: 250)
+    }
+
+    func snapshot(for configuration: RoutineWidgetIntent, in context: Context) async -> RoutineEntry {
+        entry(configuration.routine.id, at: .now, WidgetData.snapshot)
+    }
+
+    func timeline(for configuration: RoutineWidgetIntent, in context: Context) async -> Timeline<RoutineEntry> {
+        let now = Date.now, midnight = WidgetData.nextMidnight(after: now), snap = WidgetData.snapshot
+        let id = configuration.routine.id
+        return Timeline(entries: [entry(id, at: now, snap), entry(id, at: midnight, snap)], policy: .after(midnight))
+    }
+
+    private func entry(_ id: RoutineID, at date: Date, _ snap: WidgetSnapshot?) -> RoutineEntry {
+        RoutineEntry(date: date, display: WidgetData.display(id, at: date, in: snap), waterStep: snap?.waterStepML ?? 250)
+    }
+}
+
+// MARK: - Widget
+
+struct RoutineWidget: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "routine", intent: RoutineWidgetIntent.self, provider: RoutineProvider()) { entry in
+            RoutineWidgetView(entry: entry)
+        }
+        .configurationDisplayName("Routine")
+        .description("One routine, with its progress.")
+        .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+    }
+}
+
+struct RoutineWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    var entry: RoutineEntry
+    private var d: RoutineDisplay { entry.display }
+
+    var body: some View {
+        content
+            .widgetURL(URL(string: "haru://\(d.id.rawValue)"))
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch family {
+        case .accessoryCircular: circular
+        case .accessoryRectangular: rectangular
+        case .accessoryInline: inline
+        default: small
+        }
+    }
+
+    private var small: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top) {
+                RoutineRing(id: d.id, progress: d.progress, size: 42)
+                Spacer(minLength: 0)
+                if d.id == .water && d.on {
+                    Button(intent: AddWaterIntent(ml: entry.waterStep)) {
+                        ZStack {
+                            Circle().fill(Theme.primary)
+                            Icon(d: Glyph.plus, size: 20, color: Theme.inkOnLight, width: 2.2)
+                        }
+                        .frame(width: 42, height: 42)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Add water"))
+                }
+            }
+            Spacer(minLength: 0)
+            WidgetNumber(parts: d.parts, size: 40)
+            Text(d.detail)
+                .font(Fonts.body(12))
+                .foregroundStyle(Theme.muted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.top, 1)
+        }
+        .haruBackground(d.id.bloom)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var circular: some View {
+        Gauge(value: max(0, min(1, d.progress))) {
+            EmptyView()
+        } currentValueLabel: {
+            Icon(d: d.id.icon, size: 22, color: .white, width: 2)
+        }
+        .gaugeStyle(.accessoryCircularCapacity)
+        .widgetAccentable()
+        .containerBackground(for: .widget) { AccessoryWidgetBackground() }
+        .accessibilityLabel(Text(d.spoken))
+    }
+
+    private var rectangular: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 5) {
+                Icon(d: d.id.icon, size: 14, color: .white, width: 2).widgetAccentable()
+                Text(d.label).font(.system(size: 13, weight: .semibold)).widgetAccentable()
+            }
+            parts(size: 24)
+            Gauge(value: max(0, min(1, d.progress))) { EmptyView() }
+                .gaugeStyle(.accessoryLinearCapacity)
+                .widgetAccentable()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .containerBackground(for: .widget) { Color.clear }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(d.spoken))
+    }
+
+    private var inline: some View {
+        Text("\(d.label) \(d.parts.map(\.text).joined(separator: d.id == .sleep ? "" : " "))")
+            .containerBackground(for: .widget) { Color.clear }
+    }
+
+    /// Lock screen numbers use the system font: tinted, small and in every script.
+    private func parts(size: CGFloat) -> some View {
+        d.parts.reduce(Text("")) { text, p in
+            text + Text(p.small ? " \(p.text)" : p.text)
+                .font(.system(size: p.small ? size * 0.5 : size, weight: p.small ? .medium : .light, design: .rounded))
+        }
+        .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+    }
+}

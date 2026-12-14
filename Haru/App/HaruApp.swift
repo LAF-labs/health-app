@@ -8,6 +8,7 @@ struct HaruApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var store: AppStore
     @State private var health: HealthService
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         Fonts.register()
@@ -22,6 +23,7 @@ struct HaruApp: App {
             let resync = { [weak store] in
                 guard let store else { return }
                 Reminders.sync(store)
+                WidgetBridge.publish(store)
             }
             store.onSettingsChange = resync
             store.onDataChange = resync
@@ -57,6 +59,13 @@ struct HaruApp: App {
             RootView(health: Launch.isolated ? nil : health)
                 .environment(store)
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .onChange(of: scenePhase, initial: true) { _, phase in
+                    guard Launch.feedsWidgets else { return }
+                    // Glasses tapped in on a widget join the day; the widgets get the latest numbers
+                    // (the language may have changed too).
+                    if phase == .active { WidgetBridge.takeWidgetWater(into: store) }
+                    if phase != .inactive { WidgetBridge.publish(store) }
+                }
                 .task {
                     Haptics.prepare()
                     if !Launch.isolated {
@@ -77,6 +86,14 @@ enum Launch {
     static let demoData = arguments.contains("-demoData")
     /// No saved state, Apple Health, reminders or notification prompt.
     static var isolated: Bool { hostingTests || uiTesting || demoData }
+    /// Real launches keep the widgets current. So do demo launches in debug builds, for widget screenshots.
+    static var feedsWidgets: Bool {
+        #if DEBUG
+        !hostingTests && !uiTesting
+        #else
+        !isolated
+        #endif
+    }
 
     /// `-fixedDate 2026-03-14T09:41:00` (local time) pins the app clock for repeatable screens.
     static var clock: AppClock {
