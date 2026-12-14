@@ -72,4 +72,12 @@ final class ReminderPlanTests: XCTestCase {
         s[.water].isOn = false
         XCTAssertFalse(ReminderPlan.plan(s, met: [], now: date(8, 8), calendar: cal).contains { $0.routine == .water })
     }
+
+    /// Last night's sleep meets today's goal, but tonight's wind-down reminder is for the next night.
+    func testGoodNightDoesNotSilenceTonightsSleepReminder() {
+        let s = AppSettings()
+        let specs = ReminderPlan.plan(s, met: [.sleep], now: date(8, 9), calendar: cal)
+        let tonight = fires(specs, from: date(8, 9), to: date(9, 0))
+        XCTAssertEqual(tonight.filter { $0.0 == .sleep }.count, 1)
+    }
 }

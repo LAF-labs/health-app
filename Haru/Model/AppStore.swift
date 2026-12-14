@@ -28,6 +28,10 @@ final class AppStore {
         }
     }
 
+    /// The Apple Health access sheet has been answered (on this launch or an earlier one). Read access
+    /// itself stays hidden by HealthKit; see `healthSilent`.
+    var healthAsked = false
+
     /// Settings → Haptics.
     var haptics: Bool = Haptics.saved { didSet { Haptics.enabled = haptics } }
 
@@ -285,6 +289,20 @@ final class AppStore {
         mutate(day) { $0.sleep = window }
         guard settings.healthOn(.sleep) else { return }
         if let window { healthService?.saveSleep(window) } else if let current { healthService?.deleteSleep(current) }
+    }
+
+    /// Apple Health is switched on for this routine and the access sheet was answered, yet Apple Health
+    /// has never given it a single value. HealthKit never says whether reading was refused, but an
+    /// iPhone counts steps by itself, so for steps this almost always means access was turned off.
+    func healthSilent(_ id: RoutineID) -> Bool {
+        guard settings.healthOn(id), healthAsked else { return false }
+        switch id {
+        case .walk: return !health.values.contains { $0.steps > 0 }
+        case .sleep: return !health.values.contains { $0.sleepMinutes > 0 }
+        case .run: return !health.values.contains { $0.runKm > 0 }
+        case .workout: return !health.values.contains { $0.workoutMinutes > 0 }
+        case .water, .routine: return false
+        }
     }
 
     // MARK: Values (hand logs + Apple Health)

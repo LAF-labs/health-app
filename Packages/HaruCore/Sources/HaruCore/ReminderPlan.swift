@@ -21,6 +21,9 @@ public enum ReminderPlan {
     /// days as fit instead. Unmet routines' daily reminders always come first.
     public static func plan(_ settings: AppSettings, met: Set<RoutineID>, now: Date, calendar cal: Calendar,
                             limit: Int = limit) -> [Spec] {
+        // Sleep counts last night toward today, so "met today" says nothing about tonight: the evening
+        // wind-down reminder always comes, however well the person slept last night.
+        let met = met.subtracting([.sleep])
         let wanted = RoutineID.allCases.compactMap { id -> (RoutineID, [Int])? in
             let s = settings[id]
             guard s.isOn, s.remind else { return nil }

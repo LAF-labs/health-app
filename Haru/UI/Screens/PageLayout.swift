@@ -85,6 +85,13 @@ struct StatTrailing {
     /// Makes the trailing stat tappable, for example to open today's list.
     var action: (() -> Void)? = nil
     static func health(_ text: String = L("Apple Health")) -> StatTrailing { StatTrailing(icon: Glyph.sync, text: text) }
+    /// Apple Health has never sent this routine anything (access is probably off): the same quiet label,
+    /// but a tap opens the Health app, where access is changed.
+    static var healthLink: StatTrailing {
+        StatTrailing(icon: Glyph.sync, text: L("Apple Health")) {
+            if let url = Links.health { UIApplication.shared.open(url) }
+        }
+    }
 }
 
 /// "80 / 32" number with a small muted unit, like "6h 48m" or "5.2 km".

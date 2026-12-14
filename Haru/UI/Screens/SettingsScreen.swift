@@ -166,7 +166,10 @@ struct SettingsScreen: View {
     private var healthSummary: String {
         let any = RoutineID.allCases.contains { store.settings.healthOn($0) }
         if !any { return L("Off") }
-        return healthAsked || store.healthService == nil ? L("On") : L("Not connected")
+        if store.healthService == nil { return L("On") }
+        // Asked, but nothing has ever arrived for steps (an iPhone always counts them): access is off.
+        if !healthAsked || store.healthSilent(.walk) { return L("Not connected") }
+        return L("On")
     }
 
     private func openURL(_ url: URL?) {
@@ -645,9 +648,11 @@ private struct RoutineDetail: View {
                     Haptics.tap()
                     picking = i; original = t; pickValue = t; sheet = true
                 } label: {
+                    let parts = Format.clockParts(t / 60, t % 60)
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
-                        Text("\(t / 60 % 12 == 0 ? 12 : t / 60 % 12):\(String(format: "%02d", t % 60))").font(Fonts.body(16))
-                        Text(t < 720 ? L("AM") : L("PM")).font(Fonts.body(12)).opacity(0.65)
+                        if let p = parts.period, parts.periodFirst { Text(p).font(Fonts.body(12)).opacity(0.65) }
+                        Text(parts.time).font(Fonts.body(16))
+                        if let p = parts.period, !parts.periodFirst { Text(p).font(Fonts.body(12)).opacity(0.65) }
                     }
                     .monospacedDigit()
                     .foregroundStyle(on ? Theme.inkOnLight : Theme.text)

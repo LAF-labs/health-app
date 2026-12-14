@@ -24,7 +24,7 @@ final class HealthService {
 
     private var readTypes: Set<HKObjectType> {
         [HKCategoryType(.sleepAnalysis), HKQuantityType(.stepCount), HKQuantityType(.distanceWalkingRunning),
-         HKObjectType.workoutType(), HKQuantityType(.dietaryWater)]
+         HKObjectType.workoutType()]
     }
 
     private var shareTypes: Set<HKSampleType> {
@@ -41,8 +41,26 @@ final class HealthService {
             Log.health.error("authorization request failed: \(error)")
             return
         }
+        UserDefaults.standard.set(true, forKey: Self.askedKey)
+        store?.healthAsked = true
         startObservers()
         await refresh(days: 60)
+    }
+
+    private static let askedKey = "healthAsked"
+
+    /// The access sheet was answered on an earlier launch (or 1.0, which asked on every launch).
+    static var askedBefore: Bool {
+        UserDefaults.standard.bool(forKey: askedKey) || UserDefaults.standard.bool(forKey: "launchedBefore")
+    }
+
+    /// Called at launch, before any view: when Apple Health wakes the app in the background to deliver
+    /// new samples, the observer queries must already be there to receive them, or the delivery is lost
+    /// and HealthKit slows its retries. Only once access was asked for, so launch never shows the sheet.
+    func resumeObservers() {
+        guard Self.isAvailable, Self.askedBefore else { return }
+        store?.healthAsked = true
+        startObservers()
     }
 
     /// Whether the person has already answered the Apple Health access sheet. Read access itself

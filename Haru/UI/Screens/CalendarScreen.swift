@@ -14,6 +14,9 @@ struct CalendarScreen: View {
     @Binding var monthOffset: Int
     @State private var filter: RoutineID? = nil
     @State private var drag: CGFloat = 0
+    /// A sideways swipe is under way or just ended: the day under the finger must not also open.
+    @State private var swiping = false
+    @State private var swipeEnded = Date.distantPast
     @State private var selectedDay: Date? = nil
     @State private var daySheet = false
 
@@ -46,10 +49,13 @@ struct CalendarScreen: View {
                 DragGesture(minimumDistance: 14)
                     .onChanged { v in
                         guard abs(v.translation.width) > abs(v.translation.height) else { return }
+                        swiping = true
                         let edge = (v.translation.width < 0 && monthOffset == 0) || (v.translation.width > 0 && monthOffset <= minOffset)
                         drag = v.translation.width * (edge ? 0.3 : 1)
                     }
                     .onEnded { v in
+                        if swiping { swipeEnded = Date() }
+                        swiping = false
                         let w = v.translation.width
                         var next = monthOffset
                         if abs(w) > abs(v.translation.height) {
@@ -127,7 +133,8 @@ struct CalendarScreen: View {
         let isToday = date == store.today
         let selected = daySheet && selectedDay == date
         return Button {
-            guard past else { return }
+            // A swipe that started on this day lifts as a tap too: it only changes the month.
+            guard past, !swiping, Date().timeIntervalSince(swipeEnded) > 0.35 else { return }
             selectedDay = date
             daySheet = true
             Haptics.soft(0.5)
@@ -167,6 +174,7 @@ struct CalendarScreen: View {
         let pct = Stats.fraction(met: full, of: last)
         let on = filter == id
         return Button {
+            guard !swiping, Date().timeIntervalSince(swipeEnded) > 0.35 else { return }
             Haptics.tick()
             withAnimation(Theme.ease) { filter = on ? nil : id }
         } label: {

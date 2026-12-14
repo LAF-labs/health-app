@@ -139,6 +139,9 @@ struct FloatingSheet<Content: View>: View {
     var onCancel: (() -> Void)? = nil
     @ViewBuilder var content: () -> Content
     @GestureState(resetTransaction: Transaction(animation: Theme.ease)) private var drag: CGFloat = 0
+    /// How far the keyboard reaches up from the bottom of the screen, so the sheet rides above it
+    /// with its button in view.
+    @State private var keyboard: CGFloat = 0
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -174,7 +177,7 @@ struct FloatingSheet<Content: View>: View {
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 48, style: .continuous))
                 .padding(.horizontal, Theme.sheetInset)
-                .padding(.bottom, Theme.sheetInset)
+                .padding(.bottom, Theme.sheetInset + keyboard)
                 .offset(y: max(0, drag))
                 // Global space: the sheet moves under the finger, so local translations would shake.
                 .gesture(DragGesture(coordinateSpace: .global)
@@ -187,8 +190,20 @@ struct FloatingSheet<Content: View>: View {
             }
         }
         .ignoresSafeArea(.container, edges: .bottom)
+        // The sheet lifts itself (below), so the system's own keyboard avoidance stays out of it.
+        .ignoresSafeArea(.keyboard)
         .animation(.timingCurve(0.22, 0.9, 0.25, 1, duration: 0.42), value: isPresented)
         .preference(key: SheetOpenKey.self, value: isPresented)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { n in
+            guard let end = (n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue else { return }
+            let screen = UIScreen.main.bounds.height
+            let duration = (n.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double) ?? 0.25
+            withAnimation(.easeOut(duration: duration)) { keyboard = max(0, screen - end.minY) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { n in
+            let duration = (n.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double) ?? 0.25
+            withAnimation(.easeOut(duration: duration)) { keyboard = 0 }
+        }
     }
 
     private func dismiss() {
