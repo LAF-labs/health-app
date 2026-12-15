@@ -23,6 +23,7 @@ STEPS: Footprints glow as you walk toward your daily goal.
 RUNNING: A glowing route grows toward your distance goal.
 WORKOUT: A glass heart fills with every minute you move.
 ROUTINES: Stretch, read, meditate. Check off your own habits with a single tap.
+WIDGETS: See your day on the Home Screen and Lock Screen, and add a glass of water without opening the app.
 
 Sleep, steps, runs and workouts come from Apple Health on their own, so you never start a timer or type a number.
 
@@ -53,6 +54,7 @@ Haru는 오늘 꼭 필요한 건강 정보만, 한 번에 한 화면씩 아름�
 러닝: 달린 거리만큼 빛나는 길이 목표를 향해 이어져요.
 운동: 움직인 만큼 유리 하트가 차올라요.
 루틴: 스트레칭, 독서, 명상처럼 나만의 습관을 한 번의 탭으로 체크해요.
+위젯: 홈 화면과 잠금 화면에서 오늘을 확인하고, 앱을 열지 않고도 물 한 잔을 기록해요.
 
 수면, 걸음, 러닝, 운동은 Apple 건강에서 알아서 가져와요. 타이머를 켜거나 숫자를 입력할 필요가 없어요.
 
@@ -83,6 +85,7 @@ Haruは、今日の健康で大切なことだけを、ひと画面ずつ美し�
 ランニング：走った距離だけ、光る道が目標へ伸びていきます。
 ワークアウト：動いた分だけガラスのハートが満ちていきます。
 ルーティン：ストレッチ、読書、瞑想。自分の習慣をワンタップでチェック。
+ウィジェット：ホーム画面やロック画面で今日をチェック。アプリを開かずに水を一杯記録できます。
 
 睡眠、歩数、ラン、ワークアウトはヘルスケアから自動で届きます。タイマーを押したり数字を入力したりする必要はありません。
 
@@ -113,6 +116,7 @@ Haru 只把今天最重要的健康資訊，一次一個畫面，美美地呈現
 跑步：跑多遠，發光的路線就朝目標延伸多遠。
 運動：動得越多，玻璃愛心就越滿。
 習慣：伸展、閱讀、冥想，自己的好習慣一點就打卡。
+小工具：在主畫面和鎖定畫面查看今天的進度，不用打開 App 也能記一杯水。
 
 睡眠、步數、跑步與運動會自動從「健康」App 取得，不用按計時器，也不用輸入數字。
 
@@ -143,6 +147,7 @@ SCHRITTE: Fußspuren leuchten auf, während du gehst.
 LAUFEN: Eine leuchtende Strecke wächst mit jedem Kilometer zu deinem Ziel.
 TRAINING: Ein gläsernes Herz füllt sich mit jeder Minute Bewegung.
 ROUTINEN: Dehnen, lesen, meditieren. Hake deine Gewohnheiten mit einem Tipp ab.
+WIDGETS: Dein Tag auf dem Home- und Sperrbildschirm. Ein Glas Wasser trägst du ein, ohne die App zu öffnen.
 
 Schlaf, Schritte, Läufe und Trainings kommen von selbst aus Apple Health. Du startest keinen Timer und tippst keine Zahlen ein.
 
@@ -173,6 +178,7 @@ PAS : des empreintes s’allument à mesure que vous marchez.
 COURSE : un tracé lumineux avance vers votre objectif à chaque kilomètre.
 ENTRAÎNEMENT : un cœur de verre se remplit à chaque minute d’effort.
 ROUTINES : étirements, lecture, méditation. Cochez vos habitudes d’un seul geste.
+WIDGETS : votre journée sur l’écran d’accueil et l’écran verrouillé, et un verre d’eau ajouté sans ouvrir l’app.
 
 Sommeil, pas, courses et entraînements arrivent tout seuls depuis Apple Santé : aucun chrono à lancer, aucun chiffre à saisir.
 
@@ -203,6 +209,7 @@ PASOS: las huellas se iluminan mientras caminas.
 CORRER: una ruta luminosa crece hacia tu meta con cada kilómetro.
 ENTRENO: un corazón de cristal se llena con cada minuto que te mueves.
 RUTINAS: estirar, leer, meditar. Marca tus hábitos con un solo toque.
+WIDGETS: mira tu día en la pantalla de inicio y en la pantalla bloqueada, y añade un vaso de agua sin abrir la app.
 
 El sueño, los pasos, las carreras y los entrenos llegan solos desde Apple Salud: no tienes que iniciar un cronómetro ni escribir números.
 
@@ -233,6 +240,7 @@ PASSI: le impronte si accendono mentre cammini.
 CORSA: un percorso luminoso cresce verso il tuo obiettivo a ogni chilometro.
 ALLENAMENTO: un cuore di vetro si riempie a ogni minuto di movimento.
 ROUTINE: stretching, lettura, meditazione. Spunta le tue abitudini con un tocco.
+WIDGET: la tua giornata nella schermata Home e di blocco, e un bicchiere d’acqua aggiunto senza aprire l’app.
 
 Sonno, passi, corse e allenamenti arrivano da soli da Apple Salute: nessun timer da avviare, nessun numero da digitare.
 
@@ -263,6 +271,7 @@ PASSOS: pegadas se acendem enquanto você caminha.
 CORRIDA: um trajeto luminoso cresce rumo à sua meta a cada quilômetro.
 TREINO: um coração de vidro se enche a cada minuto em movimento.
 ROTINAS: alongar, ler, meditar. Marque seus hábitos com um só toque.
+WIDGETS: veja seu dia na Tela de Início e na Tela Bloqueada e registre um copo de água sem abrir o app.
 
 Sono, passos, corridas e treinos chegam sozinhos do Apple Saúde: nada de iniciar cronômetro ou digitar números.
 
@@ -293,6 +302,7 @@ STEPS: Footprints glow as you walk toward your daily goal.
 RUNNING: A glowing route grows toward your distance goal.
 WORKOUT: A glass heart fills with every minute you move.
 ROUTINES: Stretch, read, meditate. Check off your own habits with a single tap.
+WIDGETS: See your day on the Home Screen and Lock Screen, and add a glass of water without opening the app.
 
 Sleep, steps, runs and workouts come from Apple Health on their own, so you never start a timer or type a number.
 
@@ -323,6 +333,7 @@ STEPS: Footprints glow as you walk toward your daily goal.
 RUNNING: A glowing route grows toward your distance goal.
 WORKOUT: A glass heart fills with every minute you move.
 ROUTINES: Stretch, read, meditate. Check off your own habits with a single tap.
+WIDGETS: See your day on the Home Screen and Lock Screen, and add a glass of water without opening the app.
 
 Sleep, steps, runs and workouts come from Apple Health on their own, so you never start a timer or type a number.
 
@@ -353,6 +364,7 @@ STEPS: Footprints glow as you walk toward your daily goal.
 RUNNING: A glowing route grows toward your distance goal.
 WORKOUT: A glass heart fills with every minute you move.
 ROUTINES: Stretch, read, meditate. Check off your own habits with a single tap.
+WIDGETS: See your day on the Home Screen and Lock Screen, and add a glass of water without opening the app.
 
 Sleep, steps, runs and workouts come from Apple Health on their own, so you never start a timer or type a number.
 
@@ -383,6 +395,7 @@ PASOS: las huellas se iluminan mientras caminas.
 CORRER: una ruta luminosa crece hacia tu meta con cada kilómetro.
 ENTRENO: un corazón de cristal se llena con cada minuto que te mueves.
 RUTINAS: estirar, leer, meditar. Marca tus hábitos con un solo toque.
+WIDGETS: mira tu día en la pantalla de inicio y en la pantalla bloqueada, y añade un vaso de agua sin abrir la app.
 
 El sueño, los pasos, las carreras y los entrenos llegan solos desde Apple Salud: no tienes que iniciar un cronómetro ni escribir números.
 
@@ -413,6 +426,7 @@ PAS : des empreintes s’allument à mesure que vous marchez.
 COURSE : un tracé lumineux avance vers votre objectif à chaque kilomètre.
 ENTRAÎNEMENT : un cœur de verre se remplit à chaque minute d’effort.
 ROUTINES : étirements, lecture, méditation. Cochez vos habitudes d’un seul geste.
+WIDGETS : votre journée sur l’écran d’accueil et l’écran verrouillé, et un verre d’eau ajouté sans ouvrir l’app.
 
 Sommeil, pas, courses et entraînements arrivent tout seuls depuis Apple Santé : aucun chrono à lancer, aucun chiffre à saisir.
 
