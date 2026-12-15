@@ -11,10 +11,18 @@ struct TimeWheel: View {
         VStack(spacing: 0) {
             ZStack {
                 HStack(spacing: 0) {
-                    Drum(count: 12, value: Binding(
-                        get: { (h24 % 12 + 11) % 12 },               // index 0 = "1"
-                        set: { idx in minutes = Self.hour(from: h24, toIndex: idx) * 60 + m }),
-                         label: { String($0 + 1) }, alignRight: true)
+                    if Format.uses24Hour {
+                        // Where clocks run to 24 (de, fr, es, it, pt, zh…): 00–23, no AM/PM.
+                        Drum(count: 24, value: Binding(
+                            get: { h24 },
+                            set: { h in minutes = h * 60 + m }),
+                             label: { String(format: "%02d", $0) }, alignRight: true)
+                    } else {
+                        Drum(count: 12, value: Binding(
+                            get: { (h24 % 12 + 11) % 12 },               // index 0 = "1"
+                            set: { idx in minutes = Self.hour(from: h24, toIndex: idx) * 60 + m }),
+                             label: { String($0 + 1) }, alignRight: true)
+                    }
                     Drum(count: 60, value: Binding(
                         get: { m },
                         set: { v in minutes = h24 * 60 + v }),
@@ -33,15 +41,17 @@ struct TimeWheel: View {
                                          .init(color: .black, location: 0.84), .init(color: .clear, location: 1)],
                                  startPoint: .top, endPoint: .bottom))
 
-            HStack(spacing: 0) {
-                seg(L("AM"), on: h24 < 12) { if h24 >= 12 { minutes -= 720 } }
-                seg(L("PM"), on: h24 >= 12) { if h24 < 12 { minutes += 720 } }
+            if !Format.uses24Hour {
+                HStack(spacing: 0) {
+                    seg(L("AM"), on: h24 < 12) { if h24 >= 12 { minutes -= 720 } }
+                    seg(L("PM"), on: h24 >= 12) { if h24 < 12 { minutes += 720 } }
+                }
+                .padding(4)
+                .frame(width: 128, height: 44)
+                .background(Capsule().fill(Theme.control))
+                .overlay(TopHighlight(shape: Capsule(), opacity: 0.05))
+                .padding(.top, 8)
             }
-            .padding(4)
-            .frame(width: 128, height: 44)
-            .background(Capsule().fill(Theme.control))
-            .overlay(TopHighlight(shape: Capsule(), opacity: 0.05))
-            .padding(.top, 8)
         }
     }
 

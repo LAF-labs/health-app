@@ -11,7 +11,7 @@ struct MoonView: View {
 
     var body: some View {
         GeometryReader { geo in
-            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !active)) { ctx in
+            TimelineView(.animation(minimumInterval: Frames.interval, paused: !active)) { ctx in
                 let t = ctx.date.timeIntervalSinceReferenceDate
                 let tilt = smoothedTilt(t)
                 Rectangle()
@@ -58,7 +58,9 @@ struct HeartView: View {
 
     var body: some View {
         GeometryReader { geo in
-            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !active)) { ctx in
+            // A resting heartbeat needs no more than 30 frames a second, and none at all with Reduce
+            // Motion, where it holds still (a tap still thumps it through the haptic).
+            TimelineView(.animation(minimumInterval: max(1.0 / 30, Frames.interval), paused: !active || reduceMotion)) { ctx in
                 let t = ctx.date.timeIntervalSinceReferenceDate - start
                 let u = uniforms(t)
                 Rectangle()
@@ -100,4 +102,9 @@ final class SmoothBox {
     var point = CGPoint.zero
     var last: Double = 0
     var value: Double = -1
+}
+
+/// How often the live visuals redraw: 60 a second normally, 30 in Low Power Mode.
+enum Frames {
+    static var interval: Double { ProcessInfo.processInfo.isLowPowerModeEnabled ? 1.0 / 30 : 1.0 / 60 }
 }

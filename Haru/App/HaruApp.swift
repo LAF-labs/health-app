@@ -15,11 +15,14 @@ struct HaruApp: App {
         let store = AppStore(inMemory: Launch.isolated, clock: Launch.clock)
         if Launch.demoData { DemoData.fill(store) }
         _store = State(initialValue: store)
-        _health = State(initialValue: HealthService(store: store))
+        let health = HealthService(store: store)
+        _health = State(initialValue: health)
         // Demo data stands in for Apple Health: keep refreshes and write-backs from replacing it.
         if Launch.isolated { store.healthService = nil }
         if !Launch.isolated {
             Diagnostics.shared.start()
+            // Before the scene: a background launch by Apple Health must find its observers in place.
+            health.resumeObservers()
             let resync = { [weak store] in
                 guard let store else { return }
                 Reminders.sync(store)

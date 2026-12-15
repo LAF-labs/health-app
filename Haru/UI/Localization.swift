@@ -33,12 +33,22 @@ extension Habit {
 extension Format {
     /// A wall-clock time for an hour (0–23) and minute in the app's language: "7:30 AM", "오전 7:30", "07:30".
     static func ampm(_ hour: Int, _ minute: Int) -> String {
-        if uses24Hour { return String(format: "%02d:%02d", hour % 24, minute) }
+        let p = clockParts(hour, minute)
+        guard let period = p.period else { return p.time }
+        return p.periodFirst ? "\(period) \(p.time)" : "\(p.time) \(period)"
+    }
+
+    /// The pieces of a wall-clock time, for layouts that set the AM/PM word smaller:
+    /// "07:30" alone where clocks run to 24, else "7:30" with its period, which Korean, Japanese and
+    /// Chinese put first (오전 7:30, 午前7:30).
+    static func clockParts(_ hour: Int, _ minute: Int) -> (time: String, period: String?, periodFirst: Bool) {
+        if uses24Hour { return (String(format: "%02d:%02d", hour % 24, minute), nil, false) }
         let h12 = hour % 12 == 0 ? 12 : hour % 12
         let time = "\(h12):\(String(format: "%02d", minute))"
-        let pm = (hour % 24) >= 12
-        let word = pm ? L("PM") : L("AM")
-        // Korean, Japanese and Chinese put 오전/午前/上午 before the time.
-        return ["ko", "ja", "zh"].contains(locale.language.languageCode?.identifier ?? "") ? "\(word) \(time)" : "\(time) \(word)"
+        let word = (hour % 24) >= 12 ? L("PM") : L("AM")
+        return (time, word, periodFirst)
     }
+
+    /// Korean, Japanese and Chinese put 오전/午前/上午 before the time.
+    static var periodFirst: Bool { ["ko", "ja", "zh"].contains(locale.language.languageCode?.identifier ?? "") }
 }

@@ -17,10 +17,10 @@ Limits: name and subtitle 30 characters, promotional text 170, keywords 100.
 
 Haru shows what matters about your health today, one beautiful screen at a time.
 
-WATER: Tap once and a real glass fills. Gentle reminders help you keep drinking through the day.
+WATER: Pick a size and watch a real glass fill. Gentle reminders help you keep drinking through the day.
 SLEEP: Last night's sleep appears as a moon that lights up as you get closer to your goal.
 STEPS: Footprints glow as you walk toward your daily goal.
-RUNNING: Your run draws its own route.
+RUNNING: A glowing route grows toward your distance goal.
 WORKOUT: A glass heart fills with every minute you move.
 ROUTINES: Stretch, read, meditate. Check off your own habits with a single tap.
 
@@ -47,10 +47,10 @@ One price, no subscription.
 
 Haru는 오늘 꼭 필요한 건강 정보만, 한 번에 한 화면씩 아름답게 보여 줘요.
 
-물: 한 번 탭하면 진짜 유리잔에 물이 차올라요. 부드러운 알림이 하루 종일 물 마시기를 도와줘요.
+물: 잔 크기를 고르면 진짜 유리잔에 물이 차올라요. 부드러운 알림이 하루 종일 물 마시기를 도와줘요.
 수면: 지난밤 잠이 달로 떠올라, 목표에 가까울수록 환하게 빛나요.
 걸음: 걸을수록 발자국이 하나씩 빛나요.
-러닝: 달린 길이 그대로 그려져요.
+러닝: 달린 거리만큼 빛나는 길이 목표를 향해 이어져요.
 운동: 움직인 만큼 유리 하트가 차올라요.
 루틴: 스트레칭, 독서, 명상처럼 나만의 습관을 한 번의 탭으로 체크해요.
 
@@ -77,10 +77,10 @@ Haru는 오늘 꼭 필요한 건강 정보만, 한 번에 한 화면씩 아름�
 
 Haruは、今日の健康で大切なことだけを、ひと画面ずつ美しく見せます。
 
-水分：タップするだけで本物のグラスに水が満ちます。やさしいリマインダーが一日の水分補給を支えます。
+水分：量を選ぶと本物のグラスに水が満ちます。やさしいリマインダーが一日の水分補給を支えます。
 睡眠：昨夜の眠りが月になり、目標に近づくほど明るく輝きます。
 歩数：歩くたびに足あとが光ります。
-ランニング：走った道がそのまま描かれます。
+ランニング：走った距離だけ、光る道が目標へ伸びていきます。
 ワークアウト：動いた分だけガラスのハートが満ちていきます。
 ルーティン：ストレッチ、読書、瞑想。自分の習慣をワンタップでチェック。
 
@@ -107,10 +107,10 @@ Haruは、今日の健康で大切なことだけを、ひと画面ずつ美し�
 
 Haru 只把今天最重要的健康資訊，一次一個畫面，美美地呈現給你。
 
-喝水：輕點一下，真實的玻璃杯就會注滿水。溫柔的提醒陪你整天記得喝水。
+喝水：選好份量，真實的玻璃杯就會注滿水。溫柔的提醒陪你整天記得喝水。
 睡眠：昨晚的睡眠化成一輪月亮，越接近目標越明亮。
 步數：每走一步，腳印就亮起來。
-跑步：跑過的路線會自動畫出來。
+跑步：跑多遠，發光的路線就朝目標延伸多遠。
 運動：動得越多，玻璃愛心就越滿。
 習慣：伸展、閱讀、冥想，自己的好習慣一點就打卡。
 
@@ -137,10 +137,10 @@ Haru 只把今天最重要的健康資訊，一次一個畫面，美美地呈現
 
 Haru zeigt dir, was heute für deine Gesundheit zählt, ein schöner Bildschirm nach dem anderen.
 
-WASSER: Ein Tipp, und ein echtes Glas füllt sich. Sanfte Erinnerungen helfen dir, über den Tag genug zu trinken.
+WASSER: Menge wählen, und ein echtes Glas füllt sich. Sanfte Erinnerungen helfen dir, über den Tag genug zu trinken.
 SCHLAF: Deine letzte Nacht erscheint als Mond, der heller wird, je näher du deinem Ziel kommst.
 SCHRITTE: Fußspuren leuchten auf, während du gehst.
-LAUFEN: Dein Lauf zeichnet seine eigene Route.
+LAUFEN: Eine leuchtende Strecke wächst mit jedem Kilometer zu deinem Ziel.
 TRAINING: Ein gläsernes Herz füllt sich mit jeder Minute Bewegung.
 ROUTINEN: Dehnen, lesen, meditieren. Hake deine Gewohnheiten mit einem Tipp ab.
 
@@ -167,10 +167,10 @@ Einmal kaufen, kein Abo.
 
 Haru affiche l’essentiel de votre santé du jour, un bel écran à la fois.
 
-EAU : un geste, et un vrai verre se remplit. Des rappels discrets vous aident à boire tout au long de la journée.
+EAU : choisissez une quantité, et un vrai verre se remplit. Des rappels discrets vous aident à boire tout au long de la journée.
 SOMMEIL : votre nuit apparaît sous forme de lune, plus lumineuse à mesure que vous approchez de votre objectif.
 PAS : des empreintes s’allument à mesure que vous marchez.
-COURSE : votre course dessine son propre tracé.
+COURSE : un tracé lumineux avance vers votre objectif à chaque kilomètre.
 ENTRAÎNEMENT : un cœur de verre se remplit à chaque minute d’effort.
 ROUTINES : étirements, lecture, méditation. Cochez vos habitudes d’un seul geste.
 
@@ -197,10 +197,10 @@ Un seul achat, sans abonnement.
 
 Haru te muestra lo que importa de tu salud hoy, una pantalla bonita cada vez.
 
-AGUA: un toque y un vaso de verdad se llena. Recordatorios suaves te ayudan a beber durante el día.
+AGUA: elige una cantidad y un vaso de verdad se llena. Recordatorios suaves te ayudan a beber durante el día.
 SUEÑO: tu noche aparece como una luna que brilla más cuanto más te acercas a tu meta.
 PASOS: las huellas se iluminan mientras caminas.
-CORRER: tu carrera dibuja su propia ruta.
+CORRER: una ruta luminosa crece hacia tu meta con cada kilómetro.
 ENTRENO: un corazón de cristal se llena con cada minuto que te mueves.
 RUTINAS: estirar, leer, meditar. Marca tus hábitos con un solo toque.
 
@@ -227,10 +227,10 @@ Un solo pago, sin suscripción.
 
 Haru ti mostra ciò che conta oggi per la tua salute, una bella schermata alla volta.
 
-ACQUA: un tocco e un vero bicchiere si riempie. Promemoria discreti ti aiutano a bere durante il giorno.
+ACQUA: scegli una quantità e un vero bicchiere si riempie. Promemoria discreti ti aiutano a bere durante il giorno.
 SONNO: la notte appena passata diventa una luna che si illumina man mano che ti avvicini all’obiettivo.
 PASSI: le impronte si accendono mentre cammini.
-CORSA: la tua corsa disegna il suo percorso.
+CORSA: un percorso luminoso cresce verso il tuo obiettivo a ogni chilometro.
 ALLENAMENTO: un cuore di vetro si riempie a ogni minuto di movimento.
 ROUTINE: stretching, lettura, meditazione. Spunta le tue abitudini con un tocco.
 
@@ -257,10 +257,10 @@ Un solo acquisto, nessun abbonamento.
 
 O Haru mostra o que importa na sua saúde hoje, uma tela bonita de cada vez.
 
-ÁGUA: um toque e um copo de verdade se enche. Lembretes suaves ajudam você a beber água ao longo do dia.
+ÁGUA: escolha uma quantidade e um copo de verdade se enche. Lembretes suaves ajudam você a beber água ao longo do dia.
 SONO: sua noite aparece como uma lua que brilha mais conforme você chega perto da meta.
 PASSOS: pegadas se acendem enquanto você caminha.
-CORRIDA: sua corrida desenha o próprio trajeto.
+CORRIDA: um trajeto luminoso cresce rumo à sua meta a cada quilômetro.
 TREINO: um coração de vidro se enche a cada minuto em movimento.
 ROTINAS: alongar, ler, meditar. Marque seus hábitos com um só toque.
 
@@ -287,10 +287,10 @@ Pagamento único, sem assinatura.
 
 Haru shows what matters about your health today, one beautiful screen at a time.
 
-WATER: Tap once and a real glass fills. Gentle reminders help you keep drinking through the day.
+WATER: Pick a size and watch a real glass fill. Gentle reminders help you keep drinking through the day.
 SLEEP: Last night's sleep appears as a moon that lights up as you get closer to your goal.
 STEPS: Footprints glow as you walk toward your daily goal.
-RUNNING: Your run draws its own route.
+RUNNING: A glowing route grows toward your distance goal.
 WORKOUT: A glass heart fills with every minute you move.
 ROUTINES: Stretch, read, meditate. Check off your own habits with a single tap.
 
@@ -317,10 +317,10 @@ One price, no subscription.
 
 Haru shows what matters about your health today, one beautiful screen at a time.
 
-WATER: Tap once and a real glass fills. Gentle reminders help you keep drinking through the day.
+WATER: Pick a size and watch a real glass fill. Gentle reminders help you keep drinking through the day.
 SLEEP: Last night's sleep appears as a moon that lights up as you get closer to your goal.
 STEPS: Footprints glow as you walk toward your daily goal.
-RUNNING: Your run draws its own route.
+RUNNING: A glowing route grows toward your distance goal.
 WORKOUT: A glass heart fills with every minute you move.
 ROUTINES: Stretch, read, meditate. Check off your own habits with a single tap.
 
@@ -347,10 +347,10 @@ One price, no subscription.
 
 Haru shows what matters about your health today, one beautiful screen at a time.
 
-WATER: Tap once and a real glass fills. Gentle reminders help you keep drinking through the day.
+WATER: Pick a size and watch a real glass fill. Gentle reminders help you keep drinking through the day.
 SLEEP: Last night's sleep appears as a moon that lights up as you get closer to your goal.
 STEPS: Footprints glow as you walk toward your daily goal.
-RUNNING: Your run draws its own route.
+RUNNING: A glowing route grows toward your distance goal.
 WORKOUT: A glass heart fills with every minute you move.
 ROUTINES: Stretch, read, meditate. Check off your own habits with a single tap.
 
@@ -377,10 +377,10 @@ One price, no subscription.
 
 Haru te muestra lo que importa de tu salud hoy, una pantalla bonita cada vez.
 
-AGUA: un toque y un vaso de verdad se llena. Recordatorios suaves te ayudan a beber durante el día.
+AGUA: elige una cantidad y un vaso de verdad se llena. Recordatorios suaves te ayudan a beber durante el día.
 SUEÑO: tu noche aparece como una luna que brilla más cuanto más te acercas a tu meta.
 PASOS: las huellas se iluminan mientras caminas.
-CORRER: tu carrera dibuja su propia ruta.
+CORRER: una ruta luminosa crece hacia tu meta con cada kilómetro.
 ENTRENO: un corazón de cristal se llena con cada minuto que te mueves.
 RUTINAS: estirar, leer, meditar. Marca tus hábitos con un solo toque.
 
@@ -407,10 +407,10 @@ Un solo pago, sin suscripción.
 
 Haru affiche l’essentiel de votre santé du jour, un bel écran à la fois.
 
-EAU : un geste, et un vrai verre se remplit. Des rappels discrets vous aident à boire tout au long de la journée.
+EAU : choisissez une quantité, et un vrai verre se remplit. Des rappels discrets vous aident à boire tout au long de la journée.
 SOMMEIL : votre nuit apparaît sous forme de lune, plus lumineuse à mesure que vous approchez de votre objectif.
 PAS : des empreintes s’allument à mesure que vous marchez.
-COURSE : votre course dessine son propre tracé.
+COURSE : un tracé lumineux avance vers votre objectif à chaque kilomètre.
 ENTRAÎNEMENT : un cœur de verre se remplit à chaque minute d’effort.
 ROUTINES : étirements, lecture, méditation. Cochez vos habitudes d’un seul geste.
 

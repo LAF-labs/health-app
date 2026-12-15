@@ -24,7 +24,7 @@ final class HealthService {
 
     private var readTypes: Set<HKObjectType> {
         [HKCategoryType(.sleepAnalysis), HKQuantityType(.stepCount), HKQuantityType(.distanceWalkingRunning),
-         HKObjectType.workoutType(), HKQuantityType(.dietaryWater)]
+         HKObjectType.workoutType(), HKQuantityType(.appleExerciseTime)]
     }
 
     private var shareTypes: Set<HKSampleType> {
@@ -41,8 +41,26 @@ final class HealthService {
             Log.health.error("authorization request failed: \(error)")
             return
         }
+        UserDefaults.standard.set(true, forKey: Self.askedKey)
+        store?.healthAsked = true
         startObservers()
         await refresh(days: 60)
+    }
+
+    private static let askedKey = "healthAsked"
+
+    /// The access sheet was answered on an earlier launch (or 1.0, which asked on every launch).
+    static var askedBefore: Bool {
+        UserDefaults.standard.bool(forKey: askedKey) || UserDefaults.standard.bool(forKey: "launchedBefore")
+    }
+
+    /// Called at launch, before any view: when Apple Health wakes the app in the background to deliver
+    /// new samples, the observer queries must already be there to receive them, or the delivery is lost
+    /// and HealthKit slows its retries. Only once access was asked for, so launch never shows the sheet.
+    func resumeObservers() {
+        guard Self.isAvailable, Self.askedBefore else { return }
+        store?.healthAsked = true
+        startObservers()
     }
 
     /// Whether the person has already answered the Apple Health access sheet. Read access itself
@@ -102,12 +120,13 @@ final class HealthService {
         let end = cal.adding(.day, 1, to: cal.startOfDay(for: store.clock.now))
         let start = cal.adding(.day, -days, to: end)
 
-        async let steps = dailySteps(from: start, to: end)
+        async let steps = dailySum(.stepCount, unit: .count(), from: start, to: end)
+        async let exercise = dailySum(.appleExerciseTime, unit: .minute(), from: start, to: end)
         async let sleep = sleepByDay(from: start, to: end)
         async let workouts = workoutsByDay(from: start, to: end)
         // A failed read (for example while the phone is locked, when Apple Health is unreadable)
         // must not replace good cached days with zeros.
-        guard let s = await steps, let sl = await sleep, let w = await workouts else {
+        guard let s = await steps, let sl = await sleep, let w = await workouts, let ex = await exercise else {
             Log.health.notice("refresh skipped: a read failed (phone locked?), keeping cached days")
             return
         }
@@ -118,6 +137,7 @@ final class HealthService {
             let key = Day(day)
             var h = HealthDay()
             h.steps = s[key] ?? 0
+            h.exerciseMinutes = ex[key] ?? 0
             if let night = sl[key] { h.sleep = night.window; h.sleepMinutes = night.minutes }
             if let wk = w[key] { h.runKm = wk.runKm; h.runSeconds = wk.runSeconds; h.workoutMinutes = wk.otherMinutes }
             out[key] = h
@@ -137,17 +157,19 @@ final class HealthService {
 
     // MARK: Steps
 
-    private func dailySteps(from start: Date, to end: Date) async -> [Day: Double]? {
+    /// One day's total of a cumulative quantity (steps, exercise minutes); HealthKit merges the
+    /// phone's and the watch's samples so nothing counts twice.
+    private func dailySum(_ id: HKQuantityTypeIdentifier, unit: HKUnit, from start: Date, to end: Date) async -> [Day: Double]? {
         await withCheckedContinuation { cont in
             let q = HKStatisticsCollectionQuery(
-                quantityType: HKQuantityType(.stepCount),
+                quantityType: HKQuantityType(id),
                 quantitySamplePredicate: HKQuery.predicateForSamples(withStart: start, end: end),
                 options: .cumulativeSum, anchorDate: start, intervalComponents: DateComponents(day: 1))
             q.initialResultsHandler = { _, results, error in
-                if Self.failed(error, "steps") { cont.resume(returning: nil); return }
+                if Self.failed(error, id.rawValue) { cont.resume(returning: nil); return }
                 var out: [Day: Double] = [:]
                 results?.enumerateStatistics(from: start, to: end) { stat, _ in
-                    out[Day(stat.startDate)] = stat.sumQuantity()?.doubleValue(for: .count()) ?? 0
+                    out[Day(stat.startDate)] = stat.sumQuantity()?.doubleValue(for: unit) ?? 0
                 }
                 cont.resume(returning: out as [Day: Double]?)
             }
@@ -167,10 +189,14 @@ final class HealthService {
             }
             hk.execute(q)
         }
-        guard let samples = fetched else { return nil }
+        guard let fetchedSamples = fetched else { return nil }
         let asleepValues: Set<Int> = [HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue, HKCategoryValueSleepAnalysis.asleepCore.rawValue,
                                       HKCategoryValueSleepAnalysis.asleepDeep.rawValue, HKCategoryValueSleepAnalysis.asleepREM.rawValue]
         let inBedValue = HKCategoryValueSleepAnalysis.inBed.rawValue
+        // This app's own samples are sleep adjusted here, which the local log already holds (and shows
+        // first); reading them back would bring an adjustment back after Erase all records.
+        let mine = HKSource.default().bundleIdentifier
+        let samples = fetchedSamples.filter { $0.sourceRevision.source.bundleIdentifier != mine }
         let asleep = samples.filter { asleepValues.contains($0.value) }.map { (start: $0.startDate, end: $0.endDate) }
         let inBed = samples.filter { $0.value == inBedValue }.map { (start: $0.startDate, end: $0.endDate) }
         return SleepMath.nights(asleep: asleep, inBed: inBed, calendar: Calendar.current)
@@ -196,9 +222,20 @@ final class HealthService {
         guard let workouts = fetched else { return nil }
         let mine = HKSource.default().bundleIdentifier
         var out: [Day: WorkoutDay] = [:]
-        for w in workouts {
+        // The same session is often saved twice: by the watch and by an app such as Strava or Nike Run
+        // Club. A workout that mostly overlaps one already counted (of the same kind) is that same one.
+        var counted: [(start: Date, end: Date, run: Bool)] = []
+        for w in workouts.sorted(by: { $0.duration > $1.duration }) {
             // Runs added in this app are already counted from the local log.
             if w.sourceRevision.source.bundleIdentifier == mine { continue }
+            let isRun = w.workoutActivityType == .running
+            let duplicate = counted.contains { c in
+                guard c.run == isRun else { return false }
+                let overlap = min(c.end, w.endDate).timeIntervalSince(max(c.start, w.startDate))
+                return overlap > 0.5 * min(c.end.timeIntervalSince(c.start), max(1, w.duration))
+            }
+            if duplicate { continue }
+            counted.append((w.startDate, w.endDate, isRun))
             let key = Day(w.startDate)
             var d = out[key] ?? WorkoutDay()
             switch w.workoutActivityType {
