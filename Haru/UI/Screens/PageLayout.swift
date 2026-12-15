@@ -56,7 +56,7 @@ struct PageLayout<Hero: View, Number: View, Sub: View, Action: View>: View {
                 statRow.dynamicTypeSize(...DynamicTypeSize.large)
             }
             .frame(minHeight: 24)
-            .padding(.horizontal, 32)
+            .padding(.horizontal, Theme.statMargin)
             .padding(.top, 20)
             Spacer(minLength: 20)
             action()
@@ -67,6 +67,10 @@ struct PageLayout<Hero: View, Number: View, Sub: View, Action: View>: View {
         .background(alignment: .top) {
             GeometryReader { geo in
                 RadialGradient(colors: [bloom, .clear], center: UnitPoint(x: 0.5, y: 0.36), startRadius: 0, endRadius: geo.size.width * 0.75)
+                    // Drawn wider than the page so the glow fades out on its own beside a centred column
+                    // (iPhone Duo opened) instead of ending at the column's edge.
+                    .frame(width: geo.size.width * 3)
+                    .frame(width: geo.size.width)
                     .scaleEffect(x: 1.8, y: 1, anchor: UnitPoint(x: 0.5, y: 0.36))
                     .ignoresSafeArea()
                     .allowsHitTesting(false)
@@ -75,12 +79,23 @@ struct PageLayout<Hero: View, Number: View, Sub: View, Action: View>: View {
     }
 }
 
+/// Localized text for String-typed UI. `Text("literal")` localizes itself; strings built in code go through here.
+/// Looks up the app's chosen language (Settings → Language), not only the iPhone's.
+func L(_ key: String.LocalizationValue) -> String { String(localized: key, table: Lang.table, bundle: Lang.bundle, locale: Lang.locale) }
+
 struct StatTrailing {
     var icon: String?
     var text: String
     /// Makes the trailing stat tappable, for example to open today's list.
-    var action: (() -> Void)? = nil
-    static func health(_ text: String = "Apple Health") -> StatTrailing { StatTrailing(icon: Glyph.sync, text: text) }
+    var action: (@MainActor () -> Void)? = nil
+    static func health(_ text: String = L("Apple Health")) -> StatTrailing { StatTrailing(icon: Glyph.sync, text: text) }
+    /// Apple Health has never sent this routine anything (access is probably off): the same quiet label,
+    /// but a tap opens the Health app, where access is changed.
+    static var healthLink: StatTrailing {
+        StatTrailing(icon: Glyph.sync, text: L("Apple Health")) {
+            if let url = Links.health { UIApplication.shared.open(url) }
+        }
+    }
 }
 
 /// "80 / 32" number with a small muted unit, like "6h 48m" or "5.2 km".
@@ -109,21 +124,47 @@ func subLine(_ pre: String, _ bright: String, _ post: String) -> Text {
 }
 
 enum Format {
-    private static let intFormatter: NumberFormatter = {
+    /// The language the app is showing, not the region: dates and numbers match the words.
+    /// Follows Settings → Language.
+    static var locale: Locale { Lang.locale }
+    static var isKorean: Bool { Lang.code == "ko" }
+    static var isEnglish: Bool { Lang.code == "en" }
+    /// True where clocks read 23:58 rather than 11:58 PM.
+    static var uses24Hour: Bool { (DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: locale) ?? "").contains("H") }
+    // Rebuilt by `reset()` when the language changes; only touched on the main actor.
+    nonisolated(unsafe) private static var intFormatter = makeInt()
+    nonisolated(unsafe) private static var clockFormatter = makeClock()
+    nonisolated(unsafe) private static var clockShortFormatter = makeClockShort()
+    private static func makeInt() -> NumberFormatter {
         let f = NumberFormatter(); f.numberStyle = .decimal; f.maximumFractionDigits = 0
-        f.locale = Locale(identifier: "en_US"); return f
-    }()
-    private static let clockFormatter: DateFormatter = {
-        let f = DateFormatter(); f.locale = Locale(identifier: "en_US"); f.dateFormat = "h:mm a"; return f
-    }()
-    private static let clockShortFormatter: DateFormatter = {
-        let f = DateFormatter(); f.locale = Locale(identifier: "en_US"); f.dateFormat = "h:mm"; return f
-    }()
+        f.locale = Format.locale; return f
+    }
+    private static func makeClock() -> DateFormatter {
+        let f = DateFormatter(); f.locale = Format.locale; f.setLocalizedDateFormatFromTemplate("jmm"); return f
+    }
+    private static func makeClockShort() -> DateFormatter {
+        let f = DateFormatter(); f.locale = Format.locale
+        if uses24Hour { f.setLocalizedDateFormatFromTemplate("Hmm") } else { f.dateFormat = "h:mm" }
+        return f
+    }
+    /// The language changed: numbers and times follow it.
+    static func reset() {
+        intFormatter = makeInt(); clockFormatter = makeClock(); clockShortFormatter = makeClockShort()
+    }
     static func int(_ v: Double) -> String {
         intFormatter.string(from: NSNumber(value: v.rounded())) ?? "\(Int(v))"
     }
     static func hm(_ minutes: Double) -> String {
-        let t = Int(minutes.rounded()); return "\(t / 60)h \(String(format: "%02d", t % 60))m"
+        let t = Int(minutes.rounded()); return L("\(t / 60)h \(String(format: "%02d", t % 60))m")
+    }
+    /// "7h 30m", or "7h" / "7 h" / "7시간" for a whole number of hours, with the spacing of the
+    /// app's language (the part of "h 00m" before the zeros).
+    static func wholeHours(_ minutes: Double) -> String {
+        let full = hm(minutes), zeros = L("h 00m")
+        guard full.hasSuffix(zeros), let head = zeros.components(separatedBy: "00").first else { return full }
+        var unit = head
+        while unit.last == " " { unit.removeLast() }
+        return String(full.dropLast(zeros.count)) + unit
     }
     static func clock(_ d: Date, ampm: Bool = true) -> String {
         // Formatters follow the current time zone at call time.
@@ -143,6 +184,8 @@ enum Format {
     /// How VoiceOver should say a display string: "7h 05m" → "7 hours 5 minutes", "6’25”" → "6 minutes 25 seconds",
     /// "73 %" → "73 percent". Plain text passes through.
     static func spoken(_ s: String) -> String {
+        if isKorean { return s.replacingOccurrences(of: "–", with: "없음") }
+        if !isEnglish { return s }
         var t = s
         let rules: [(String, String)] = [
             (#"(\d+)’(\d+)”"#, "$1 minutes $2 seconds"),
@@ -158,9 +201,14 @@ enum Format {
         for (p, w) in rules { t = t.replacingOccurrences(of: p, with: w, options: .regularExpression) }
         return t
     }
-    static func km(_ v: Double) -> String { String(format: "%.1f", (v * 10).rounded() / 10) }
+    static func km(_ v: Double) -> String { String(format: "%.1f", locale: locale, (v * 10).rounded() / 10) }
+    /// "250 ml" below a litre, else "1.25 L" / "2 L" with up to two decimals, in the app's language.
     static func liters(_ ml: Int) -> String {
-        ml >= 1000 ? (ml % 1000 == 0 ? "\(ml / 1000) L" : String(format: "%.2g L", Double(ml) / 1000)) : "\(int(Double(ml))) ml"
+        ml >= 1000 ? "\(decimal(Double(ml) / 1000, digits: 2)) L" : "\(int(Double(ml))) ml"
+    }
+    /// A number with up to `digits` decimals and no trailing zeros: "6", "6.5", "6,5" in German.
+    static func decimal(_ v: Double, digits: Int = 1) -> String {
+        v.formatted(.number.precision(.fractionLength(0...digits)).locale(locale))
     }
 }
 
@@ -189,7 +237,7 @@ struct EntryList<ID: Hashable>: View {
                         }
                         .buttonStyle(PressStyle())
                         .padding(.trailing, -13)
-                        .accessibilityLabel("Remove \(r.title)")
+                        .accessibilityLabel(L("Remove \(r.title)"))
                     }
                     .frame(minHeight: 56)
                     .transition(.opacity)

@@ -1,4 +1,5 @@
 import SwiftUI
+import HaruCore
 
 struct SleepScreen: View {
     @Environment(AppStore.self) private var store
@@ -20,12 +21,13 @@ struct SleepScreen: View {
                     // AM/PM on the bedtime only when it differs from the wake time's: "11:58 PM – 7:21 AM", "1:10 – 7:21 AM".
                     let samePeriod = (Calendar.current.component(.hour, from: w.start) < 12) == (Calendar.current.component(.hour, from: w.end) < 12)
                     return "\(Format.clock(w.start, ampm: !samePeriod)) – \(Format.clock(w.end))"
-                } ?? "No sleep yet",
-                statRight: store.log(day).sleep != nil ? StatTrailing(icon: Glyph.check, text: "Adjusted")
-                    : store.settings.healthOn(.sleep) ? .health("Logged automatically") : nil,
+                } ?? L("No sleep yet"),
+                statRight: store.log(day).sleep != nil ? StatTrailing(icon: Glyph.check, text: L("Adjusted"))
+                    : store.healthSilent(.sleep) ? StatTrailing.healthLink
+                    : store.settings.healthOn(.sleep) ? StatTrailing.health(L("Logged automatically")) : nil,
                 hero: { MoonView(phase: mins / max(1, goal)) },
-                number: { HeroNumber(parts: [("\(t / 60)", false), ("h", true), (String(format: "%02d", t % 60), false), ("m", true)]) },
-                sub: { subLine("of ", Format.hm(goal).replacingOccurrences(of: "h 00m", with: "h"), " goal") },
+                number: { HeroNumber(parts: [("\(t / 60)", false), (L("h"), true), (String(format: "%02d", t % 60), false), (L("m"), true)]) },
+                sub: { subLine(L("of "), Format.wholeHours(goal), L(" goal")) },
                 action: { GlassButton(action: openSheet) { Text("Adjust times") } })
 
             FloatingSheet(isPresented: $sheet) {
@@ -42,7 +44,10 @@ struct SleepScreen: View {
             bed = cal.component(.hour, from: w.start) * 60 + cal.component(.minute, from: w.start)
             wake = cal.component(.hour, from: w.end) * 60 + cal.component(.minute, from: w.end)
         } else {
-            bed = 23 * 60 + 30; wake = 7 * 60
+            // Before 7 AM the night is not over yet: start the wake time at now, not in the future
+            // (a wake time after now would be cut back to now on save).
+            let now = cal.component(.hour, from: store.clock.now) * 60 + cal.component(.minute, from: store.clock.now)
+            bed = 23 * 60 + 30; wake = now < 7 * 60 ? now / 5 * 5 : 7 * 60
         }
         editing = 0
         sheet = true
@@ -53,7 +58,7 @@ struct SleepScreen: View {
         let today = store.today
         // Wall-clock times, so a daylight-saving night is not off by an hour.
         var end = cal.at(minutes: wake, on: today)
-        if end > .now { end = .now }
+        if end > store.clock.now { end = store.clock.now }
         var start = cal.at(minutes: bed, on: today)
         if start >= end { start = cal.at(minutes: bed, on: cal.adding(.day, -1, to: today)) }
         let before = store.log(today).sleep
@@ -61,7 +66,7 @@ struct SleepScreen: View {
         Haptics.success()
         sheet = false
         // Undo puts back the earlier adjustment, or what Apple Health measured.
-        toast = ToastItem(text: "Sleep adjusted") { [store] in store.restoreSleep(before, for: today) }
+        toast = ToastItem(text: L("Sleep adjusted")) { [store] in store.restoreSleep(before, for: today) }
     }
 }
 
@@ -77,8 +82,8 @@ private struct SleepTimesSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                timeTab("Asleep", bed, 0)
-                timeTab("Awake", wake, 1)
+                timeTab(L("Asleep"), bed, 0)
+                timeTab(L("Awake"), wake, 1)
             }
             .padding(4)
             .background(Capsule().fill(Theme.control))
@@ -99,7 +104,7 @@ private struct SleepTimesSheet: View {
                         .background(Capsule().fill(Theme.control))
                         .overlay(TopHighlight(shape: Capsule(), opacity: 0.05))
                 }.buttonStyle(PressStyle())
-                PrimaryButton(action: save) { Text("Done") }
+                PrimaryButton(haptic: false, action: save) { Text("Done") }
             }
             .padding(.top, 20)
         }
@@ -128,6 +133,6 @@ private struct SleepTimesSheet: View {
 
     private func clock(_ m: Int) -> String {
         let h = m / 60
-        return "\(h % 12 == 0 ? 12 : h % 12):\(String(format: "%02d", m % 60)) \(h < 12 ? "AM" : "PM")"
+        return Format.ampm(h, m % 60)
     }
 }

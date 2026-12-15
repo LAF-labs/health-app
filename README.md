@@ -10,5 +10,6 @@ Sleep, steps, runs and workouts arrive from Apple Health on their own; water and
 
 ## Build
 
-Open `Haru.xcodeproj` in Xcode 16 or later and run the `Haru` scheme.
+Open `Haru.xcodeproj` in Xcode 26 and run the `Haru` scheme. Build, test and lint commands,
+launch arguments and the design rules are in [CLAUDE.md](CLAUDE.md).
 Launch with `-demoData` to fill 60 days of sample history (used for screenshots).

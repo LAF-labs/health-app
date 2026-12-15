@@ -47,7 +47,7 @@ final class FluidSim {
         let idleX = 0.045 + sin(phase) * 0.065, idleZ = cos(phase) * 0.022
         var tx = idleX, tz = idleZ
         if let p = pointer { tx = p.x * (pointerDown ? 0.48 : 0.28); tz = -p.y * 0.09 }
-        else if let o = tilt { tx = max(-0.58, min(0.58, -o.x)); tz = max(-0.30, min(0.30, o.y * 0.7)) }
+        else if let o = tilt { tx = max(-0.58, min(0.58, o.x)); tz = max(-0.30, min(0.30, o.y * 0.7)) }
         for _ in 0..<2 {
             let d = dt * 0.5
             velocity += (-19 * (angle - tx) - 3.6 * velocity) * d; angle += velocity * d
@@ -96,7 +96,7 @@ struct WaterGlass: View {
 
     var body: some View {
         GeometryReader { geo in
-            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !active)) { ctx in
+            TimelineView(.animation(minimumInterval: Frames.interval, paused: !active)) { ctx in
                 let u = sim.step(at: ctx.date.timeIntervalSinceReferenceDate, tilt: Motion.shared.tilt)
                 Rectangle()
                     .fill(.white)

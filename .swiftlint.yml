@@ -1,0 +1,49 @@
+# Only the rules that guard Haru's design system and error handling. Style is left to review.
+only_rules:
+  - force_unwrapping
+  - force_try
+  - custom_rules
+
+included:
+  - Haru
+  - Packages/HaruCore/Sources
+
+custom_rules:
+  hex_color_outside_theme:
+    name: "Colors live in Theme"
+    message: "Add a token to Theme.swift (or RoutineStyle.swift) instead of a raw Color(hex:)."
+    regex: 'Color\(hex:'
+    excluded:
+      - "Haru/UI/Theme\\.swift"
+      - "Haru/UI/RoutineStyle\\.swift"
+    severity: error
+
+  no_divider:
+    name: "No underline dividers"
+    message: "The design has no dividers or hairlines. Space content apart instead."
+    regex: '\bDivider\(\)|\.frame\(height: *(0?\.5|1)\)|\.frame\(maxWidth: *\.infinity, *maxHeight: *(0?\.5|1)\)'
+    severity: error
+
+  margin_literal:
+    name: "One side margin"
+    message: "Use Theme.margin (or Theme.statMargin / Theme.sheetInset) for screen margins, not a number."
+    regex: '\.padding\(\.(horizontal|leading|trailing), *([2-9][0-9])(\.0)?\)'
+    severity: error
+
+  empty_catch:
+    name: "No silent catch"
+    message: "Log the error with Log.storage / Log.health / Log.reminders."
+    regex: 'catch *\{ *\}'
+    severity: error
+
+  silent_write:
+    name: "No try? on a write"
+    message: "A failed write must be logged: use do/catch and Log."
+    regex: 'try\? +[^\n]*\.(write|save|copyItem|moveItem|removeItem|add)\('
+    severity: error
+
+  ignored_completion:
+    name: "No ignored HealthKit completion"
+    message: "Check the result and log a failure."
+    regex: '\{ *_, *_(, *_)? *in *\}'
+    severity: error

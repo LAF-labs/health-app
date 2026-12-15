@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, claude/ios-app]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Lint, build, unit and UI tests
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DESTINATION: platform=iOS Simulator,name=iPhone 17 Pro,OS=latest
+      # Simulator builds need no signing. Warnings fail the build: SWIFT_TREAT_WARNINGS_AS_ERRORS
+      # is set on the app and test targets (not here, where it would clash with the package build).
+      XCODE_FLAGS: CODE_SIGNING_ALLOWED=NO
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Select Xcode
+        run: scripts/select-xcode.sh
+
+      - name: Design-system lint
+        run: |
+          command -v swiftlint >/dev/null || brew install swiftlint
+          command -v xcbeautify >/dev/null || brew install xcbeautify
+          swiftlint --strict --reporter github-actions-logging
+
+      - name: Core tests (fast tier)
+        run: swift test --package-path Packages/HaruCore
+
+      - name: Unit tests
+        run: |
+          set -o pipefail
+          xcodebuild test -project Haru.xcodeproj -scheme Haru -destination "$DESTINATION" \
+            -resultBundlePath build/unit.xcresult $XCODE_FLAGS | xcbeautify --renderer github-actions
+
+      - name: UI walkthrough
+        run: |
+          set -o pipefail
+          xcodebuild test -project Haru.xcodeproj -scheme HaruUITests -destination "$DESTINATION" \
+            -resultBundlePath build/walkthrough.xcresult $XCODE_FLAGS | xcbeautify --renderer github-actions
+
+      - name: Keep screenshots and results
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: test-results
+          path: build/*.xcresult
+          retention-days: 14

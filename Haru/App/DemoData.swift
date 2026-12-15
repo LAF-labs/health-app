@@ -1,4 +1,5 @@
 import Foundation
+import HaruCore
 
 /// Sample history used only for App Store screenshots and UI tests (`-demoData` launch argument).
 @MainActor
@@ -7,14 +8,15 @@ enum DemoData {
         let cal = Calendar.current
         let today = store.today
         let habits = store.settings.habits
-        var health: [String: HealthDay] = [:]
+        var health: [Day: HealthDay] = [:]
         for back in 0..<60 {
             let day = cal.adding(.day, -back, to: today)
             let seed = Double((back * 37 + 11) % 17) / 16
             // Water
             let glasses = back == 0 ? 5 : 4 + Int(seed * 5)
             for g in 0..<glasses {
-                let date = cal.adding(.minute, 8 * 60 + g * 110, to: day)
+                // Today's glasses fall between waking (7:21) and the 9:41 screenshot clock, so none lies ahead.
+                let date = cal.adding(.minute, back == 0 ? 7 * 60 + 30 + g * 30 : 8 * 60 + g * 110, to: day)
                 if back == 0 && g == glasses - 1 { store.addWater(200) } else { store.injectWater(WaterEntry(ml: g == 0 ? 500 : 250, date: date), on: day) }
             }
             // Routine
@@ -34,7 +36,7 @@ enum DemoData {
             hd.steps = back == 0 ? 6482 : 5200 + seed * 5200
             if back % 2 == 0 { hd.runKm = back == 0 ? 5.2 : 3 + seed * 5; hd.runSeconds = hd.runKm * 342 }
             hd.workoutMinutes = back == 0 ? 30 : (back % 3 == 1 ? 0 : 20 + seed * 40)
-            health[DayKey.of(day)] = hd
+            health[Day(day)] = hd
         }
         store.setHealth(health)
     }
