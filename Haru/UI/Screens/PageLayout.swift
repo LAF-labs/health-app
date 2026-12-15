@@ -83,8 +83,15 @@ struct StatTrailing {
     var icon: String?
     var text: String
     /// Makes the trailing stat tappable, for example to open today's list.
-    var action: (() -> Void)? = nil
+    var action: (@MainActor () -> Void)? = nil
     static func health(_ text: String = L("Apple Health")) -> StatTrailing { StatTrailing(icon: Glyph.sync, text: text) }
+    /// Apple Health has never sent this routine anything (access is probably off): the same quiet label,
+    /// but a tap opens the Health app, where access is changed.
+    static var healthLink: StatTrailing {
+        StatTrailing(icon: Glyph.sync, text: L("Apple Health")) {
+            if let url = Links.health { UIApplication.shared.open(url) }
+        }
+    }
 }
 
 /// "80 / 32" number with a small muted unit, like "6h 48m" or "5.2 km".
@@ -146,6 +153,15 @@ enum Format {
     static func hm(_ minutes: Double) -> String {
         let t = Int(minutes.rounded()); return L("\(t / 60)h \(String(format: "%02d", t % 60))m")
     }
+    /// "7h 30m", or "7h" / "7 h" / "7시간" for a whole number of hours, with the spacing of the
+    /// app's language (the part of "h 00m" before the zeros).
+    static func wholeHours(_ minutes: Double) -> String {
+        let full = hm(minutes), zeros = L("h 00m")
+        guard full.hasSuffix(zeros), let head = zeros.components(separatedBy: "00").first else { return full }
+        var unit = head
+        while unit.last == " " { unit.removeLast() }
+        return String(full.dropLast(zeros.count)) + unit
+    }
     static func clock(_ d: Date, ampm: Bool = true) -> String {
         // Formatters follow the current time zone at call time.
         let f = ampm ? clockFormatter : clockShortFormatter
@@ -182,8 +198,13 @@ enum Format {
         return t
     }
     static func km(_ v: Double) -> String { String(format: "%.1f", locale: locale, (v * 10).rounded() / 10) }
+    /// "250 ml" below a litre, else "1.25 L" / "2 L" with up to two decimals, in the app's language.
     static func liters(_ ml: Int) -> String {
-        ml >= 1000 ? (ml % 1000 == 0 ? "\(ml / 1000) L" : String(format: "%.2g L", locale: locale, Double(ml) / 1000)) : "\(int(Double(ml))) ml"
+        ml >= 1000 ? "\(decimal(Double(ml) / 1000, digits: 2)) L" : "\(int(Double(ml))) ml"
+    }
+    /// A number with up to `digits` decimals and no trailing zeros: "6", "6.5", "6,5" in German.
+    static func decimal(_ v: Double, digits: Int = 1) -> String {
+        v.formatted(.number.precision(.fractionLength(0...digits)).locale(locale))
     }
 }
 

@@ -7,7 +7,9 @@ struct RootView: View {
     var health: HealthService?
 
     @State private var active: RoutineID = .water
-    @State private var dragX: CGFloat = 0
+    /// Follows the finger while a page swipe is under way and springs back by itself if the system
+    /// takes the touch away (a notification, Control Center), so a page is never left half off screen.
+    @GestureState(resetTransaction: Transaction(animation: Theme.ease)) private var dragX: CGFloat = 0
     @State private var calendar = false
     @State private var monthOffset = 0
     @State private var insights = false
@@ -195,7 +197,7 @@ struct RootView: View {
 
             Spacer()
 
-            RoundButton(icon: Glyph.sliders, label: "Settings") {
+            RoundButton(icon: Glyph.sliders, label: L("Settings")) {
                 withAnimation(Theme.ease) { settings = true }
             }
             .padding(.trailing, -4)
@@ -214,19 +216,19 @@ struct RootView: View {
 
     private func pageSwipe(W: CGFloat, ids: [RoutineID], idx: Int) -> some Gesture {
         DragGesture(minimumDistance: 12, coordinateSpace: .global)
-            .onChanged { v in
+            .updating($dragX) { v, state, _ in
                 guard !calendar, !sheetOpen, !insights, !settings, abs(v.translation.width) > abs(v.translation.height) else { return }
                 let edge = (v.translation.width > 0 && idx == 0) || (v.translation.width < 0 && idx == ids.count - 1)
-                dragX = v.translation.width * (edge ? 0.3 : 1)
+                state = v.translation.width * (edge ? 0.3 : 1)
             }
             .onEnded { v in
-                guard dragX != 0 else { return }
+                guard !calendar, !sheetOpen, !insights, !settings, abs(v.translation.width) > abs(v.translation.height) else { return }
                 var next = idx
                 let w = v.translation.width, p = v.predictedEndTranslation.width
                 if w < -60 || p < -W / 2 { next = min(ids.count - 1, idx + 1) }
                 else if w > 60 || p > W / 2 { next = max(0, idx - 1) }
                 if next != idx { Haptics.tick() }
-                withAnimation(Theme.ease) { active = ids[next]; dragX = 0 }
+                withAnimation(Theme.ease) { active = ids[next] }
             }
     }
 }

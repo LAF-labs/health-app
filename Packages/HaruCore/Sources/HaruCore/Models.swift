@@ -85,10 +85,16 @@ public struct HealthDay: Codable, Hashable, Sendable {
     public var runKm: Double = 0
     public var runSeconds: Double = 0
     public var workoutMinutes: Double = 0
+    /// Exercise minutes (the green Exercise ring), counted by Apple Watch even without a started workout.
+    public var exerciseMinutes: Double = 0
     public init() {}
 
     /// Apple Health measured anything on this day.
-    public var hasData: Bool { steps > 0 || sleepMinutes > 0 || runKm > 0 || workoutMinutes > 0 }
+    public var hasData: Bool { steps > 0 || sleepMinutes > 0 || runKm > 0 || workoutMinutes > 0 || exerciseMinutes > 0 }
+
+    /// Minutes of exercise from Apple Health: the workouts recorded, or the Exercise ring when it says
+    /// more (a brisk walk or a game the watch counted without a workout being started).
+    public var activeMinutes: Double { max(workoutMinutes, exerciseMinutes) }
 }
 
 public struct Goals: Codable, Hashable, Sendable {
@@ -311,6 +317,7 @@ extension HealthDay {
         runKm = c.value(.runKm, 0)
         runSeconds = c.value(.runSeconds, 0)
         workoutMinutes = c.value(.workoutMinutes, 0)
+        exerciseMinutes = c.value(.exerciseMinutes, 0)
     }
 }
 

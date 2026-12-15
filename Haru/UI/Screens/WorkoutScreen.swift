@@ -19,7 +19,8 @@ struct WorkoutScreen: View {
             // Minutes logged by hand get a tappable line so a wrong log can be cleared later.
             statRight: byHand > 0
                 ? StatTrailing(icon: Glyph.clock, text: L("\(byHand) min logged"), action: { list = true })
-                : store.settings.healthOn(.workout) ? .health(L("Logged automatically")) : nil,
+                : store.healthSilent(.workout) ? StatTrailing.healthLink
+                : store.settings.healthOn(.workout) ? StatTrailing.health(L("Logged automatically")) : nil,
             hero: { HeartView(fill: mins / max(1, goal), pulse: pulse) },
             number: { HeroNumber(parts: [("\(Int(mins.rounded()))", false), (L("min"), true)]) },
             sub: { subLine(L("of "), L("\(Int(goal)) min"), L(" goal")) },
@@ -30,7 +31,7 @@ struct WorkoutScreen: View {
                         store.settings.workoutAmount = max(15, amt - 15)
                     }
                     .buttonRepeatBehavior(.enabled)
-                    PrimaryButton(action: log) { Text("Log \(amt) min").monospacedDigit() }
+                    PrimaryButton(haptic: false, action: log) { Text("Log \(amt) min").monospacedDigit() }
                     RoundButton(icon: Glyph.plus, size: 56, iconSize: 21, color: Theme.text, label: L("15 minutes more"), haptic: false) {
                         Haptics.tick()
                         store.settings.workoutAmount = min(120, amt + 15)
@@ -60,10 +61,7 @@ struct WorkoutScreen: View {
         pulse += 1
         let reached = before < goal && before + Double(amt) >= goal
         toast = ToastItem(text: reached ? L("Daily goal reached") : L("\(amt) min logged")) { [store] in store.removeWorkout(entry) }
-        if reached {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { Haptics.goal() }
-        } else {
-            Haptics.success()
-        }
+        // The heart's own lub-dub (from `pulse`) is the tap's feedback; the goal adds its chime after it.
+        if reached { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { Haptics.goal() } }
     }
 }

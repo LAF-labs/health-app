@@ -4,16 +4,19 @@ import HaruCore
 /// Month summary: one achievement ring per day, routine filter rows below,
 /// swipe sideways for other months, tap a day for its details.
 struct CalendarScreen: View {
-    /// Monday first, in the app's language: M T W… or 월 화 수….
     static var weekdayLetters: [String] {
         var c = Calendar(identifier: .gregorian); c.locale = Format.locale
         let s = c.veryShortStandaloneWeekdaySymbols
-        return Array(s[1...] + s[..<1])
+        let first = Calendar.current.firstWeekday - 1
+        return Array(s[first...] + s[..<first])
     }
     @Environment(AppStore.self) private var store
     @Binding var monthOffset: Int
     @State private var filter: RoutineID? = nil
     @State private var drag: CGFloat = 0
+    /// A sideways swipe is under way or just ended: the day under the finger must not also open.
+    @State private var swiping = false
+    @State private var swipeEnded = Date.distantPast
     @State private var selectedDay: Date? = nil
     @State private var daySheet = false
 
@@ -46,10 +49,13 @@ struct CalendarScreen: View {
                 DragGesture(minimumDistance: 14)
                     .onChanged { v in
                         guard abs(v.translation.width) > abs(v.translation.height) else { return }
+                        swiping = true
                         let edge = (v.translation.width < 0 && monthOffset == 0) || (v.translation.width > 0 && monthOffset <= minOffset)
                         drag = v.translation.width * (edge ? 0.3 : 1)
                     }
                     .onEnded { v in
+                        if swiping { swipeEnded = Date() }
+                        swiping = false
                         let w = v.translation.width
                         var next = monthOffset
                         if abs(w) > abs(v.translation.height) {
@@ -66,7 +72,7 @@ struct CalendarScreen: View {
             .accessibilityAction(named: "Previous month") { stepMonth(-1) }
             .accessibilityAction(named: "Next month") { stepMonth(1) }
 
-            FloatingSheet(isPresented: $daySheet) {
+            FloatingSheet(isPresented: $daySheet, dragFromContent: true) {
                 if let d = selectedDay { DayDetail(day: d, ids: ids, step: stepDay) }
             }
         }
@@ -78,7 +84,8 @@ struct CalendarScreen: View {
         let shown = filter.map { [$0] } ?? ids
         let hue = filter?.hue ?? Theme.allRoutines
         let days = (cal.range(of: .day, in: .month, for: month)?.count ?? 30)
-        let firstCol = (cal.component(.weekday, from: month) + 5) % 7      // Monday first
+        // The week starts where the person's region starts it (Sunday in the US and Japan, Monday in Korea's ISO setting…).
+        let firstCol = (cal.component(.weekday, from: month) - cal.firstWeekday + 7) % 7
         let perfect = (1...days).filter { d in
             let date = day(month, d)
             return date <= store.today && fraction(date, shown) >= 1
@@ -127,7 +134,8 @@ struct CalendarScreen: View {
         let isToday = date == store.today
         let selected = daySheet && selectedDay == date
         return Button {
-            guard past else { return }
+            // A swipe that started on this day lifts as a tap too: it only changes the month.
+            guard past, !swiping, Date().timeIntervalSince(swipeEnded) > 0.35 else { return }
             selectedDay = date
             daySheet = true
             Haptics.soft(0.5)
@@ -167,6 +175,7 @@ struct CalendarScreen: View {
         let pct = Stats.fraction(met: full, of: last)
         let on = filter == id
         return Button {
+            guard !swiping, Date().timeIntervalSince(swipeEnded) > 0.35 else { return }
             Haptics.tick()
             withAnimation(Theme.ease) { filter = on ? nil : id }
         } label: {
@@ -202,12 +211,7 @@ struct CalendarScreen: View {
 
     /// The first day with anything in it, hand-logged or from Apple Health. Days before it are
     /// before the person started, so they get no empty "missed" ring and are not counted.
-    private var firstDay: Date {
-        let logged = store.logs.compactMap { k, l in l.isEmpty ? nil : k }
-        let measured = store.health.compactMap { k, h in h.hasData ? k : nil }
-        guard let first = (logged + measured).min() else { return store.today }
-        return min(first.start(), store.today)
-    }
+    private var firstDay: Date { store.firstDay }
 
     /// How far back months go: to the first month with anything in it, so a new person
     /// does not page through empty months from before they started.
@@ -235,7 +239,9 @@ struct CalendarScreen: View {
     }
 
     private func stepDay(_ step: Int) {
-        guard let d = selectedDay, let next = cal.date(byAdding: .day, value: step, to: d), next <= store.today, next >= firstDay else { return }
+        guard let d = selectedDay, let next = cal.date(byAdding: .day, value: step, to: d) else { return }
+        // Past today or before the first day: a soft bump says this is the end.
+        guard next <= store.today, next >= firstDay else { Haptics.soft(0.35); return }
         Haptics.tick()
         withAnimation(Theme.ease) { selectedDay = next }
         let monthOf = cal.dateComponents([.year, .month], from: next), cur = cal.dateComponents([.year, .month], from: monthStart(monthOffset))
@@ -250,6 +256,12 @@ struct DayDetail: View {
     let ids: [RoutineID]
     var step: (Int) -> Void
     @State private var drag: CGFloat = 0
+    /// The row opened for editing: a forgotten glass, workout or routine can be added to a past day.
+    @State private var editing: RoutineID? = nil
+    /// A sideways swipe to the next day must not also lift as a tap on the row under the finger.
+    @State private var swiping = false
+    @State private var swipeEnded = Date.distantPast
+    private var tapAllowed: Bool { !swiping && Date().timeIntervalSince(swipeEnded) > 0.35 }
 
     var body: some View {
         let isToday = day == store.today
@@ -262,23 +274,13 @@ struct DayDetail: View {
                 Spacer()
                 Text("\(met) of \(ids.count)").bodyStyle(Theme.muted)
             }
-            VStack(spacing: 0) {
-                ForEach(ids) { id in
-                    let lv = store.level(id, day)
-                    HStack(spacing: 14) {
-                        Icon(d: id.icon, size: 24, color: id.hue, width: 1.7)
-                        Text(id.name).bodyStyle().frame(maxWidth: .infinity, alignment: .leading)
-                        Text(value(id)).bodyStyle(lv == .met ? Theme.text : Theme.muted).monospacedDigit()
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Theme.track)
-                            Capsule().fill(id.hue).frame(width: 44 * store.progress(id, day))
-                        }
-                        .frame(width: 44, height: 6)
-                    }
-                    .frame(minHeight: 62)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(id.name)
-                    .accessibilityValue(Format.spoken(value(id)))
+            // Short enough, it sits as it is; an open editor on a small phone scrolls instead of
+            // pushing the sheet off the screen.
+            // The sheet hugs the rows; only past the cap does it stop growing and scroll.
+            CappedHeight(max: UIScreen.main.bounds.height * 0.66) {
+                ViewThatFits(in: .vertical) {
+                    rows
+                    ScrollView(showsIndicators: false) { rows }.scrollBounceBehavior(.basedOnSize)
                 }
             }
             .padding(.top, 14)
@@ -287,9 +289,12 @@ struct DayDetail: View {
         .transition(.opacity)
         .offset(x: drag)
         .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance: 10, coordinateSpace: .global)
-            .onChanged { v in if abs(v.translation.width) > abs(v.translation.height) { drag = v.translation.width } }
+        // Simultaneous, so a downward drag still reaches the sheet and closes it.
+        .simultaneousGesture(DragGesture(minimumDistance: 10, coordinateSpace: .global)
+            .onChanged { v in if abs(v.translation.width) > abs(v.translation.height) { swiping = true; drag = v.translation.width } }
             .onEnded { v in
+                if swiping { swipeEnded = Date() }
+                swiping = false
                 let w = v.translation.width
                 withAnimation(Theme.ease) { drag = 0 }
                 if w < -60 { step(1) } else if w > 60 { step(-1) }
@@ -299,16 +304,158 @@ struct DayDetail: View {
         .accessibilityAction(named: "Previous day") { step(-1) }
     }
 
+    private var rows: some View {
+        VStack(spacing: 0) {
+            ForEach(ids) { id in
+                let lv = store.level(id, day)
+                // A run that only came from Apple Health has nothing to take away here.
+                let editable = Self.editable.contains(id) && (id != .run || !store.log(day).runs.isEmpty)
+                Button {
+                    guard editable, tapAllowed else { return }
+                    Haptics.tap()
+                    withAnimation(Theme.ease) { editing = editing == id ? nil : id }
+                } label: {
+                    HStack(spacing: 14) {
+                        Icon(d: id.icon, size: 24, color: id.hue, width: 1.7)
+                        Text(id.name).bodyStyle().frame(maxWidth: .infinity, alignment: .leading)
+                        Text(value(id)).bodyStyle(lv == .met ? Theme.text : Theme.muted).monospacedDigit()
+                            .contentTransition(.numericText())
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Theme.track)
+                            Capsule().fill(id.hue).frame(width: 44 * store.progress(id, day))
+                        }
+                        .frame(width: 44, height: 6)
+                    }
+                    .frame(minHeight: 62)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .allowsHitTesting(editable)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(id.name)
+                .accessibilityValue(Format.spoken(value(id)))
+                .accessibilityAddTraits(editable ? .isButton : [])
+                if editing == id {
+                    editor(id)
+                        .padding(.leading, 24 + 14) // under the name: icon width + spacing
+                        .padding(.bottom, 10)
+                        .transition(.opacity)
+                }
+            }
+        }
+    }
+
+    /// Rows that open for editing: the routines logged by hand. Steps and sleep come from Apple Health.
+    private static let editable: Set<RoutineID> = [.water, .workout, .routine, .run]
+
+    @ViewBuilder
+    private func editor(_ id: RoutineID) -> some View {
+        let log = store.log(day)
+        switch id {
+        case .water:
+            // Each glass of that day (tap to take it away), then one more of the usual size.
+            FlowLayout(spacing: 8) {
+                ForEach(log.water) { e in
+                    chip(Format.liters(e.ml), remove: true, label: L("Remove \(Format.liters(e.ml))")) { store.removeWater(e) }
+                }
+                chip("+ " + Format.liters(store.settings.waterAmount), remove: false, label: L("Add water")) {
+                    store.addWater(store.settings.waterAmount, on: day)
+                }
+            }
+        case .workout:
+            FlowLayout(spacing: 8) {
+                ForEach(log.workouts) { e in
+                    chip(L("\(e.minutes) min"), remove: true, label: L("Remove \(L("\(e.minutes) min"))")) { store.removeWorkout(e) }
+                }
+                chip("+ " + L("\(store.settings.workoutAmount) min"), remove: false, label: L("Log \(store.settings.workoutAmount) min")) {
+                    store.addWorkout(minutes: store.settings.workoutAmount, on: day)
+                }
+            }
+        case .run:
+            FlowLayout(spacing: 8) {
+                ForEach(log.runs) { r in
+                    let t = "\(Format.km(r.km)) km"
+                    chip(t, remove: true, label: L("Remove \(t)")) { store.removeRun(r) }
+                }
+            }
+        case .routine:
+            VStack(spacing: 0) {
+                ForEach(store.settings.habits) { h in
+                    let on = log.habitsDone.contains(h.id)
+                    Button {
+                        guard tapAllowed else { return }
+                        withAnimation(.timingCurve(0.3, 1.6, 0.4, 1, duration: 0.35)) { store.toggleHabit(h, on: day) }
+                        if on { Haptics.tap() } else { Haptics.success() }
+                    } label: {
+                        HStack(spacing: 12) {
+                            ZStack {
+                                Circle().fill(on ? Theme.checkFill : .clear)
+                                if !on { Circle().strokeBorder(Theme.checkRing, lineWidth: 1.5) }
+                                Icon(d: Glyph.checkBold, size: 13, color: Theme.inkOnLight, width: 2.2).opacity(on ? 1 : 0)
+                            }
+                            .frame(width: 22, height: 22)
+                            Text(h.displayName).bodyStyle(on ? Theme.text : Theme.soft).lineLimit(1)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(h.displayName)
+                    .accessibilityValue(on ? L("Done") : L("Not done"))
+                    .accessibilityAddTraits(.isToggle)
+                }
+            }
+        default:
+            EmptyView()
+        }
+    }
+
+    private func chip(_ text: String, remove: Bool, label: String, action: @escaping () -> Void) -> some View {
+        Button {
+            guard tapAllowed else { return }
+            if remove { Haptics.tap() } else { Haptics.success() }
+            withAnimation(Theme.ease) { action() }
+        } label: {
+            HStack(spacing: 6) {
+                Text(text).font(Fonts.body(15)).monospacedDigit()
+                if remove { Icon(d: Glyph.close, size: 13, color: Theme.muted, width: 1.6) }
+            }
+            .foregroundStyle(Theme.text)
+            .padding(.horizontal, 14).frame(height: 40)
+            .background(Capsule().fill(Theme.glass))
+            .overlay(GlassRim(shape: Capsule()))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel(label)
+    }
+
     private func value(_ id: RoutineID) -> String {
         let v = store.value(id, day)
         if v <= 0 { return "–" }
         switch id {
-        case .water: return String(format: "%.2g L", locale: Format.locale, v / 1000)
+        case .water: return Format.liters(Int(v))
         case .sleep: return Format.hm(v)
         case .walk: return Format.int(v)
         case .run: return "\(Format.km(v)) km"
         case .workout: return L("\(Int(v)) min")
         case .routine: return "\(Int(v))/\(store.settings.habits.count)"
         }
+    }
+}
+
+/// Offers its content at most `max` points of height and takes only the height the content uses,
+/// so a short list hugs it and a long one gets the capped height to scroll in.
+private struct CappedHeight: Layout {
+    var max: CGFloat
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let height = min(proposal.height ?? max, max)
+        return subviews.first?.sizeThatFits(ProposedViewSize(width: proposal.width, height: height)) ?? .zero
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }

@@ -4,11 +4,13 @@ import SwiftUI
 
 /// Light pill ("Add water"). 56pt tall.
 struct PrimaryButton<Label: View>: View {
+    /// Off where the action plays its own haptic (a log's success beat), so a tap never buzzes twice.
+    var haptic = true
     var action: () -> Void
     @ViewBuilder var label: () -> Label
 
     var body: some View {
-        Button(action: { Haptics.tap(); action() }) {
+        Button(action: { if haptic { Haptics.tap() }; action() }) {
             HStack(spacing: 10) { label() }
                 .font(Fonts.body(16, .medium)).tracking(-0.35)
                 .foregroundStyle(Theme.inkOnLight)
@@ -103,13 +105,17 @@ struct PressStyle: ButtonStyle {
 struct GlassSwitch: View {
     @Binding var isOn: Bool
     var label: String
+    @State private var refused = 0
 
     var body: some View {
         Button {
             let was = isOn
             withAnimation(.timingCurve(0.3, 1.35, 0.4, 1, duration: 0.35)) { isOn.toggle() }
-            // A refused change (the last routine left on) stays silent.
-            if isOn != was { Haptics.tap() } else { Haptics.soft(0.4) }
+            // A refused change (the last routine left on) answers with a small shake instead.
+            if isOn != was { Haptics.tap() } else {
+                Haptics.soft(0.4)
+                withAnimation(.linear(duration: 0.36)) { refused += 1 }
+            }
         } label: {
             ZStack(alignment: isOn ? .trailing : .leading) {
                 Capsule().fill(isOn ? Theme.switchOn : Theme.switchOff)
@@ -120,6 +126,7 @@ struct GlassSwitch: View {
                     .padding(3)
             }
             .frame(width: 51, height: 31)
+            .modifier(Shake(phase: CGFloat(refused)))
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
@@ -130,6 +137,31 @@ struct GlassSwitch: View {
     }
 }
 
+/// A short sideways shake, for a change that cannot be made.
+struct Shake: GeometryEffect {
+    var phase: CGFloat
+    nonisolated var animatableData: CGFloat {
+        get { phase }
+        set { phase = newValue }
+    }
+    nonisolated func effectValue(size: CGSize) -> ProjectionTransform {
+        ProjectionTransform(CGAffineTransform(translationX: 5 * sin(phase * .pi * 4), y: 0))
+    }
+}
+
+/// Fades a scrolling list out at its top edge instead of letting rows run under the status bar.
+struct TopFade: ViewModifier {
+    func body(content: Content) -> some View {
+        content.mask {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 14)
+                Color.black
+            }
+            .ignoresSafeArea(edges: .bottom)
+        }
+    }
+}
+
 // MARK: Floating sheet
 
 /// Bottom panel floating 10pt from the screen edges, 48pt corners, near-black,
@@ -137,8 +169,14 @@ struct GlassSwitch: View {
 struct FloatingSheet<Content: View>: View {
     @Binding var isPresented: Bool
     var onCancel: (() -> Void)? = nil
+    /// The content has a drag of its own (the day sheet's sideways swipe), which would otherwise win
+    /// over the sheet's: a downward drag anywhere on it still pulls the sheet down.
+    var dragFromContent = false
     @ViewBuilder var content: () -> Content
     @GestureState(resetTransaction: Transaction(animation: Theme.ease)) private var drag: CGFloat = 0
+    /// How far the keyboard reaches up from the bottom of the screen, so the sheet rides above it
+    /// with its button in view.
+    @State private var keyboard: CGFloat = 0
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -174,12 +212,11 @@ struct FloatingSheet<Content: View>: View {
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 48, style: .continuous))
                 .padding(.horizontal, Theme.sheetInset)
-                .padding(.bottom, Theme.sheetInset)
+                .padding(.bottom, Theme.sheetInset + keyboard)
                 .offset(y: max(0, drag))
                 // Global space: the sheet moves under the finger, so local translations would shake.
-                .gesture(DragGesture(coordinateSpace: .global)
-                    .updating($drag) { v, s, _ in s = v.translation.height }
-                    .onEnded { v in if v.translation.height > 90 || v.predictedEndTranslation.height > 240 { dismiss() } })
+                .gesture(pull, including: dragFromContent ? .none : .all)
+                .simultaneousGesture(pull, including: dragFromContent ? .all : .none)
                 .transition(.move(edge: .bottom))
                 .accessibilityElement(children: .contain)
                 .accessibilityAddTraits(.isModal)
@@ -187,8 +224,32 @@ struct FloatingSheet<Content: View>: View {
             }
         }
         .ignoresSafeArea(.container, edges: .bottom)
+        // The sheet lifts itself (below), so the system's own keyboard avoidance stays out of it.
+        .ignoresSafeArea(.keyboard)
         .animation(.timingCurve(0.22, 0.9, 0.25, 1, duration: 0.42), value: isPresented)
         .preference(key: SheetOpenKey.self, value: isPresented)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { n in
+            guard let end = (n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue else { return }
+            let screen = UIScreen.main.bounds.height
+            let duration = (n.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double) ?? 0.25
+            withAnimation(.easeOut(duration: duration)) { keyboard = max(0, screen - end.minY) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { n in
+            let duration = (n.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double) ?? 0.25
+            withAnimation(.easeOut(duration: duration)) { keyboard = 0 }
+        }
+    }
+
+    private var pull: some Gesture {
+        DragGesture(coordinateSpace: .global)
+            // Alongside the content's own drag only a mostly-downward drag moves the sheet.
+            .updating($drag) { v, s, _ in
+                s = !dragFromContent || abs(v.translation.height) > abs(v.translation.width) ? v.translation.height : 0
+            }
+            .onEnded { v in
+                guard !dragFromContent || abs(v.translation.height) > abs(v.translation.width) else { return }
+                if v.translation.height > 90 || v.predictedEndTranslation.height > 240 { dismiss() }
+            }
     }
 
     private func dismiss() {
@@ -257,19 +318,25 @@ struct ToastItem: Equatable {
 
 private struct ToastHost: ViewModifier {
     @Binding var item: ToastItem?
+    var bottom: CGFloat
     @State private var hideTask: Task<Void, Never>?
+    /// A sheet is open over this screen: the toast never floats over it (a tap meant for the sheet
+    /// could land on Undo).
+    @State private var sheetUp = false
 
     func body(content: Content) -> some View {
         content
+            .onPreferenceChange(SheetOpenKey.self) { sheetUp = $0 }
             .overlay(alignment: .bottom) {
-                if let item {
+                if let item, !sheetUp {
                     Toast(text: item.text, undo: item.undo.map { undo -> () -> Void in { undo(); self.item = nil } })
-                        .padding(.bottom, 188)
+                        .padding(.bottom, bottom)
                         .transition(.opacity.combined(with: .offset(y: 10)))
                         .allowsHitTesting(item.undo != nil)
                 }
             }
             .animation(.easeOut(duration: 0.25), value: item)
+            .animation(.easeOut(duration: 0.2), value: sheetUp)
             .onChange(of: item) { _, new in
                 hideTask?.cancel()
                 guard let new else { return }
@@ -285,5 +352,7 @@ private struct ToastHost: ViewModifier {
 }
 
 extension View {
-    func toast(_ item: Binding<ToastItem?>) -> some View { modifier(ToastHost(item: item)) }
+    /// `bottom`: above the action button and the wheel on routine pages; lower where neither is.
+    func toast(_ item: Binding<ToastItem?>, bottom: CGFloat = 188) -> some View { modifier(ToastHost(item: item, bottom: bottom)) }
+    func topFade() -> some View { modifier(TopFade()) }
 }

@@ -28,6 +28,10 @@ final class AppStore {
         }
     }
 
+    /// The Apple Health access sheet has been answered (on this launch or an earlier one). Read access
+    /// itself stays hidden by HealthKit; see `healthSilent`.
+    var healthAsked = false
+
     /// Settings → Haptics.
     var haptics: Bool = Haptics.saved { didSet { Haptics.enabled = haptics } }
 
@@ -122,23 +126,19 @@ final class AppStore {
     private func save() {
         if inMemory || storageBlocked { return }
         saveTask?.cancel()
+        generation += 1
         let snapshot = PersistedState(settings: settings, logs: logs, health: health)
-        let url = url
+        let url = url, gen = generation
         saveTask = Task.detached(priority: .utility) {
             try? await Task.sleep(nanoseconds: 300_000_000)
             if Task.isCancelled { return }
-            Self.write(snapshot, to: url)
+            Self.writer.write(snapshot, generation: gen, to: url)
         }
     }
 
-    nonisolated private static func write(_ snapshot: PersistedState, to url: URL) {
-        do {
-            let data = try JSONEncoder().encode(snapshot)
-            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        } catch {
-            Log.storage.error("save failed: \(error)")
-        }
-    }
+    /// Counts every change, so a slow write of an older snapshot can never land after a newer one.
+    @ObservationIgnored private var generation = 0
+    nonisolated private static let writer = StateWriter()
 
     /// Writes now, without the debounce: the app is going to the background and may be
     /// suspended or killed before a pending save runs.
@@ -146,7 +146,8 @@ final class AppStore {
         if inMemory || storageBlocked { return }
         saveTask?.cancel()
         saveTask = nil
-        Self.write(PersistedState(settings: settings, logs: logs, health: health), to: url)
+        generation += 1
+        Self.writer.write(PersistedState(settings: settings, logs: logs, health: health), generation: generation, to: url)
     }
 
     // MARK: Data
@@ -210,6 +211,15 @@ final class AppStore {
         if next != health { health = next }
     }
 
+    /// The first day with anything in it, hand-logged or from Apple Health (today when there is none).
+    /// Days before it are before the person started: no "missed" ring, and not in averages.
+    var firstDay: Date {
+        let logged = logs.compactMap { k, l in l.isEmpty ? nil : k }
+        let measured = health.compactMap { k, h in h.hasData ? k : nil }
+        guard let first = (logged + measured).min() else { return today }
+        return min(first.start(), today)
+    }
+
     /// Never empty: the wheel and pager need at least one routine.
     var enabledIDs: [RoutineID] {
         let on = settings.enabledIDs
@@ -226,6 +236,23 @@ final class AppStore {
         mutate(today) { $0.water.append(entry) }
         healthService?.saveWater(entry)
         return entry
+    }
+
+    /// A glass forgotten on an earlier day (from the calendar), dated at this time of day on that day.
+    @discardableResult
+    func addWater(_ ml: Int, on day: Date) -> WaterEntry {
+        let entry = WaterEntry(ml: ml, date: sameTime(on: day))
+        mutate(day) { $0.water.append(entry) }
+        healthService?.saveWater(entry)
+        return entry
+    }
+
+    /// Now's wall-clock time on `day`, or now itself when `day` is today (never in the future).
+    private func sameTime(on day: Date) -> Date {
+        refreshToday()
+        if calendar.isDate(day, inSameDayAs: today) { return clock.now }
+        let minutes = calendar.component(.hour, from: clock.now) * 60 + calendar.component(.minute, from: clock.now)
+        return min(clock.now, calendar.at(minutes: minutes, on: day))
     }
 
     /// Removes one specific drink, even if the day has rolled over since it was logged.
@@ -254,6 +281,14 @@ final class AppStore {
         refreshToday()
         let entry = WorkoutEntry(minutes: minutes, date: clock.now)
         mutate(today) { $0.workouts.append(entry) }
+        return entry
+    }
+
+    /// Minutes forgotten on an earlier day (from the calendar).
+    @discardableResult
+    func addWorkout(minutes: Int, on day: Date) -> WorkoutEntry {
+        let entry = WorkoutEntry(minutes: minutes, date: sameTime(on: day))
+        mutate(day) { $0.workouts.append(entry) }
         return entry
     }
 
@@ -287,6 +322,20 @@ final class AppStore {
         if let window { healthService?.saveSleep(window) } else if let current { healthService?.deleteSleep(current) }
     }
 
+    /// Apple Health is switched on for this routine and the access sheet was answered, yet Apple Health
+    /// has never given it a single value. HealthKit never says whether reading was refused, but an
+    /// iPhone counts steps by itself, so for steps this almost always means access was turned off.
+    func healthSilent(_ id: RoutineID) -> Bool {
+        guard settings.healthOn(id), healthAsked else { return false }
+        switch id {
+        case .walk: return !health.values.contains { $0.steps > 0 }
+        case .sleep: return !health.values.contains { $0.sleepMinutes > 0 }
+        case .run: return !health.values.contains { $0.runKm > 0 }
+        case .workout: return !health.values.contains { $0.activeMinutes > 0 }
+        case .water, .routine: return false
+        }
+    }
+
     // MARK: Values (hand logs + Apple Health)
 
     func waterML(_ day: Date) -> Int { log(day).water.reduce(0) { $0 + $1.ml } }
@@ -312,7 +361,7 @@ final class AppStore {
     }
 
     func workoutMinutes(_ day: Date) -> Double {
-        log(day).workoutMinutes + (settings.healthOn(.workout) ? healthDay(day).workoutMinutes : 0)
+        log(day).workoutMinutes + (settings.healthOn(.workout) ? healthDay(day).activeMinutes : 0)
     }
 
     func habitsDone(_ day: Date) -> Int {
@@ -351,5 +400,26 @@ final class AppStore {
 
     func level(_ id: RoutineID, _ day: Date) -> Level {
         Level(value: day > today ? 0 : value(id, day), goal: goal(id), isFuture: day > today)
+    }
+}
+
+/// Every save goes through one serial queue in order, and a snapshot older than the last one written
+/// is dropped: a debounced write still encoding when the app flushes on its way to the background
+/// cannot overwrite the newer state afterwards.
+final class StateWriter: @unchecked Sendable {
+    private let queue = DispatchQueue(label: "haru.state-writer", qos: .utility)
+    private var written = 0   // only touched on `queue`
+
+    func write(_ snapshot: PersistedState, generation: Int, to url: URL) {
+        queue.sync {
+            guard generation > written else { return }
+            do {
+                let data = try JSONEncoder().encode(snapshot)
+                try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                written = generation
+            } catch {
+                Log.storage.error("save failed: \(error)")
+            }
+        }
     }
 }

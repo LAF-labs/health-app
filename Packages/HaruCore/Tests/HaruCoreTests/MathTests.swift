@@ -31,6 +31,13 @@ final class MathTests: XCTestCase {
         XCTAssertEqual(n.window.end, at(7, 8))
     }
 
+    func testAfternoonNapDoesNotStretchTheNight() {
+        let n = SleepMath.night([(at(6, 23), at(7, 7)), (at(7, 14), at(7, 15))])!
+        XCTAssertEqual(n.minutes, 8 * 60, accuracy: 0.001)
+        XCTAssertEqual(n.window.start, at(6, 23))
+        XCTAssertEqual(n.window.end, at(7, 7))
+    }
+
     func testInBedOnlyUsedWithoutAsleepSamples() {
         let asleep = [(start: at(6, 23), end: at(7, 6))]
         let bed = [(start: at(6, 22), end: at(7, 7)), (start: at(7, 22), end: at(8, 6))]

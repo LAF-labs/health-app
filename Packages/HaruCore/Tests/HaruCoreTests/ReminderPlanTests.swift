@@ -57,7 +57,9 @@ final class ReminderPlanTests: XCTestCase {
         let specs = ReminderPlan.plan(s, met: Set(RoutineID.allCases), now: now, calendar: cal)
         XCTAssertLessThanOrEqual(specs.count, 64)
         XCTAssertEqual(Set(specs.map(\.identifier)).count, specs.count, "identifiers are unique")
-        XCTAssertTrue(fires(specs, from: now, to: date(9, 0)).isEmpty)
+        // Only sleep still reminds today: last night's sleep says nothing about tonight.
+        XCTAssertTrue(fires(specs, from: now, to: date(9, 0)).allSatisfy { $0.0 == .sleep })
+        XCTAssertEqual(fires(specs, from: now, to: date(9, 0)).count, 6)
         XCTAssertEqual(fires(specs, from: date(9, 0), to: date(10, 0)).count, 36)
     }
 
@@ -71,5 +73,13 @@ final class ReminderPlanTests: XCTestCase {
         var s = AppSettings()
         s[.water].isOn = false
         XCTAssertFalse(ReminderPlan.plan(s, met: [], now: date(8, 8), calendar: cal).contains { $0.routine == .water })
+    }
+
+    /// Last night's sleep meets today's goal, but tonight's wind-down reminder is for the next night.
+    func testGoodNightDoesNotSilenceTonightsSleepReminder() {
+        let s = AppSettings()
+        let specs = ReminderPlan.plan(s, met: [.sleep], now: date(8, 9), calendar: cal)
+        let tonight = fires(specs, from: date(8, 9), to: date(9, 0))
+        XCTAssertEqual(tonight.filter { $0.0 == .sleep }.count, 1)
     }
 }
