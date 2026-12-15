@@ -67,6 +67,10 @@ struct PageLayout<Hero: View, Number: View, Sub: View, Action: View>: View {
         .background(alignment: .top) {
             GeometryReader { geo in
                 RadialGradient(colors: [bloom, .clear], center: UnitPoint(x: 0.5, y: 0.36), startRadius: 0, endRadius: geo.size.width * 0.75)
+                    // Drawn wider than the page so the glow fades out on its own beside a centred column
+                    // (iPhone Duo opened) instead of ending at the column's edge.
+                    .frame(width: geo.size.width * 3)
+                    .frame(width: geo.size.width)
                     .scaleEffect(x: 1.8, y: 1, anchor: UnitPoint(x: 0.5, y: 0.36))
                     .ignoresSafeArea()
                     .allowsHitTesting(false)

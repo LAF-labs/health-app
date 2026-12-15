@@ -29,9 +29,14 @@ compiles, the tests pass and the walkthrough passes. "Not compiled" is never a d
 ## Launch arguments
 
 - `-demoData`: in-memory store filled with 60 days of sample history; Apple Health and reminders off.
+  Debug builds still feed the widgets from it, for widget screenshots.
 - `-uiTesting`: in-memory store, no Apple Health, no reminders, no notification prompt.
 - `-fixedDate 2026-03-14T09:41:00`: pins the app clock (local time) so screens and tests are repeatable.
 - `-screen sleep`, `-screen sleep-insights`, `-screen calendar` (DEBUG): open that view, for screenshots.
+- `-onboarding YES`: shows the first-run flow (OnboardingScreen, then the whispered hints) even on a
+  launch that already finished it. A real first launch shows it once and asks for Apple Health there,
+  not at launch.
+- `-coach calendar` (or `water`, `wheel`, `insights`, DEBUG): starts the first-run hints at that step.
 - `-soak YES` (DEBUG): pages through every view until killed, for memory checks.
 
 ## Layout
@@ -41,6 +46,11 @@ compiles, the tests pass and the walkthrough passes. "Not compiled" is never a d
 - `Haru/Model/AppStore.swift`: the single `@Observable` source of truth. Time comes from its `clock`.
 - `Haru/Services`: HealthKit, reminders, haptics, logging (`Log`), MetricKit.
 - `Haru/UI`: screens, components, `Theme.swift` (every color and margin token), Metal shaders.
+- `HaruWidgets`: home and lock screen widgets (WidgetKit extension). They only read a `WidgetSnapshot`
+  the app writes to the App Group `group.com.laflabs.haru` (`Haru/Services/WidgetBridge.swift`); the
+  widget's + button queues `PendingWater` that the app takes in when it comes to the front. The widget
+  target also compiles `Theme.swift`, `RoutineStyle.swift`, `SVGPath.swift` and the fonts (see the
+  exception set on the `Haru` folder in the project).
 
 ## Design rules (from Yulmu; these outrank any "improvement")
 

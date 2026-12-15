@@ -184,6 +184,7 @@ struct FloatingSheet<Content: View>: View {
                 Theme.scrim
                     .background(.ultraThinMaterial.opacity(0.35))
                     .ignoresSafeArea()
+                    .bleedSideways()
                     .transition(.opacity)
                     .onTapGesture { dismiss() }
                     .accessibilityHidden(true)
@@ -336,6 +337,7 @@ private struct ToastHost: ViewModifier {
                 }
             }
             .animation(.easeOut(duration: 0.25), value: item)
+            .preference(key: ToastShowingKey.self, value: item != nil)
             .animation(.easeOut(duration: 0.2), value: sheetUp)
             .onChange(of: item) { _, new in
                 hideTask?.cancel()
@@ -351,8 +353,27 @@ private struct ToastHost: ViewModifier {
     }
 }
 
+/// A toast is up; the onboarding hints wait for it, since they share its place.
+struct ToastShowingKey: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
 extension View {
+    /// A full-screen layer reaches past the app's centred column to the screen's sides (iPhone Duo opened).
+    func bleedSideways() -> some View { modifier(BleedSideways()) }
+
     /// `bottom`: above the action button and the wheel on routine pages; lower where neither is.
     func toast(_ item: Binding<ToastItem?>, bottom: CGFloat = 188) -> some View { modifier(ToastHost(item: item, bottom: bottom)) }
     func topFade() -> some View { modifier(TopFade()) }
+}
+
+/// How far beyond the app's column the screen reaches on each side; 0 on a phone.
+extension EnvironmentValues {
+    @Entry var columnBleed: CGFloat = 0
+}
+
+private struct BleedSideways: ViewModifier {
+    @Environment(\.columnBleed) private var bleed
+    func body(content: Content) -> some View { content.padding(.horizontal, -bleed) }
 }

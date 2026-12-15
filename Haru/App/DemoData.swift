@@ -15,7 +15,8 @@ enum DemoData {
             // Water
             let glasses = back == 0 ? 5 : 4 + Int(seed * 5)
             for g in 0..<glasses {
-                let date = cal.adding(.minute, 8 * 60 + g * 110, to: day)
+                // Today's glasses fall between waking (7:21) and the 9:41 screenshot clock, so none lies ahead.
+                let date = cal.adding(.minute, back == 0 ? 7 * 60 + 30 + g * 30 : 8 * 60 + g * 110, to: day)
                 if back == 0 && g == glasses - 1 { store.addWater(200) } else { store.injectWater(WaterEntry(ml: g == 0 ? 500 : 250, date: date), on: day) }
             }
             // Routine
