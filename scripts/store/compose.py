@@ -18,9 +18,9 @@ HUE = {"water": (40, 90, 190), "sleep": (90, 80, 190), "walk": (30, 140, 100), "
        "workout": (170, 40, 60), "routine": (90, 100, 140), "walk-insights": (30, 140, 100), "calendar": (70, 90, 160)}
 BG = (8, 13, 23)
 
-def compose(lang, screen, size, out):
+def compose(lang, screen, size, out, raw="raw"):
     W, H = size
-    shot = Image.open(f"{S}/raw/{lang}/{screen}.png").convert("RGB")
+    shot = Image.open(f"{S}/{raw}/{lang}/{screen}.png").convert("RGB")
     canvas = Image.new("RGB", (W, H), BG)
     # soft bloom near the top
     glow = Image.new("RGB", (W, H), BG)
@@ -50,6 +50,9 @@ def compose(lang, screen, size, out):
     top = int(560 * k)
     sw = int(W * 0.84)
     sh = int(shot.height * sw / shot.width)
+    # A squarer screen (iPhone Duo outside) shrinks so it runs off the bottom no more than a phone's does.
+    if sh > H - top + 0.035 * H:
+        sh = int(H - top + 0.035 * H); sw = int(shot.width * sh / shot.height)
     shot = shot.resize((sw, sh), Image.LANCZOS)
     rad = int(96 * k)
     mask = Image.new("L", (sw, sh), 0)
@@ -68,8 +71,10 @@ if __name__ == "__main__":
     out_root = sys.argv[1]
     langs = sys.argv[2:] or list(C)
     for lang in langs:
-        for name, size in [("6.9", (1320, 2868)), ("6.5", (1284, 2778))]:
+        # iPhone Duo uses its closed (outer) screen, shot into rawduo/ with `simctl io --display=1`.
+        for name, size, raw in [("6.9", (1320, 2868), "raw"), ("6.5", (1284, 2778), "raw"), ("duo", (1398, 2034), "rawduo")]:
+            if not os.path.isdir(f"{S}/{raw}/{lang}"): continue
             os.makedirs(f"{out_root}/{lang}/{name}", exist_ok=True)
             for i, sc in enumerate(ORDER):
-                compose(lang, sc, size, f"{out_root}/{lang}/{name}/{i + 1:02d}-{sc}.png")
+                compose(lang, sc, size, f"{out_root}/{lang}/{name}/{i + 1:02d}-{sc}.png", raw)
         print(lang, "done")

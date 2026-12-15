@@ -170,6 +170,25 @@ struct RootView: View {
                     active = ids[((ids.firstIndex(of: active) ?? 0) + 1) % ids.count]
                 }
             }
+            if UserDefaults.standard.bool(forKey: "tour") {
+                // `-tour YES`: a glass of water, every view, walking insights, then the month; for the App Store preview video.
+                func wait(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
+                await wait(4)
+                withAnimation(Theme.ease) { _ = store.addWater(store.settings.waterAmount) }
+                await wait(3)
+                for id in store.enabledIDs.dropFirst() {
+                    withAnimation(Theme.ease) { active = id }
+                    await wait(2.6)
+                    if id == .walk {
+                        withAnimation(Theme.ease) { insights = true }
+                        await wait(3)
+                        withAnimation(Theme.ease) { insights = false }
+                        await wait(1)
+                    }
+                }
+                withAnimation(Theme.ease) { calendar = true }
+                return
+            }
             // `-coach calendar` (or water, wheel, insights) starts the first-run hints there.
             if let c = UserDefaults.standard.string(forKey: "coach") {
                 coach = ["water": .water, "wheel": .wheel, "insights": .insights, "calendar": .calendar][c]
