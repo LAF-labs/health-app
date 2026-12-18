@@ -203,8 +203,8 @@ static float3 bubbles(float3 origin, float3 direction, float lengthToWall, Water
     float3x3 toLocal = rz(pose.x) * rx(pose.y);
     float3x3 toWorld = rx(-pose.y) * rz(-pose.x);
     float3 baseDir = normalize(float3(0., -.105, -1.));
-    float3 up = normalize(float3(0., 1., -.105));
-    float3 ro = toLocal * (float3(0., .525, 5.) + float3(uv.x, 0., 0.) + up * uv.y);
+    float3 screenUp = normalize(float3(0., 1., -.105));
+    float3 ro = toLocal * (float3(0., .525, 5.) + float3(uv.x, 0., 0.) + screenUp * uv.y);
     float3 rd = toLocal * baseDir;
     float2 outer = vessel(ro, rd, 1.);
     if (outer.x > 100.) return half4(0);
