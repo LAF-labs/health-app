@@ -35,73 +35,87 @@ static half4 outColor(float3 col, float alpha) {
 // surface, and `level` is how far along `up` that surface sits.
 struct WaterU { float3 up; float3 across; float3 depth; float2 pose; float4 ripple; float phase; float energy; float level; };
 
-// The vessel is a droplet: a round belly whose wall curves in, without a seam, to a soft tip (a sphere
-// that hands over to a quadric of revolution where the two share a tangent). The inner wall is the
-// same shape scaled about the belly's centre, so the glass thickens toward the tip. The same numbers
-// are in `Drop` in WaterGlass.swift.
-constant float DR = 1.08;      // belly radius, outer wall
-constant float DY = -.58;      // height of the belly's centre
-constant float DH = 2.16;      // from the belly's centre up to the tip
-constant float DJS = .342;    // sine and cosine of the latitude where the belly hands over
-constant float DJC = .9397;
-constant float DG = .0913;        // above it, radius squared = DG * t * t + DBT * t, t measured down from the tip
-constant float DBT = .4116;
-constant float DS = .951;      // inner wall, as a scale of the outer one
+// The vessel is a droplet with one smooth wall from its round belly to its soft tip: at height y the
+// radius squared is k (y - bottom)(top - y)(reach - y), a single curve with no seam to catch the light.
+// The inner wall is a second such curve, fitted to sit one glass thickness inside the outer one.
+// The same numbers are in `Drop` in WaterGlass.swift.
+constant float4 OUTER = float4(-1.66, 1.58, 2.08, 0.1874);     // bottom, top, reach, k
+constant float4 INNER = float4(-1.607, 1.527, 1.902, 0.1960);
 constant float IOR = 1.49;
 constant float WATER = 1.333;
 
 static float3x3 rx(float a) { float c = cos(a), s = sin(a); return float3x3(float3(1, 0, 0), float3(0, c, s), float3(0, -s, c)); }
 static float3x3 rz(float a) { float c = cos(a), s = sin(a); return float3x3(float3(c, s, 0), float3(-s, c, 0), float3(0, 0, 1)); }
 
-/// Where a ray enters and leaves the droplet scaled by `scale` (1 the outer wall, `DS` the inner).
-static float2 vessel(float3 o, float3 d, float scale) {
-    float lo = 1e4, hi = -1e4, e = .002;
-    float3 q = (o - float3(0., DY, 0.)) / scale;
-    float bb = dot(q, d), cc = dot(q, q) - DR * DR, qq = bb * bb - cc;
-    if (qq >= 0.) {
-        float s = sqrt(qq), t1 = -bb - s, t2 = -bb + s;
-        float3 p1 = q + d * t1, p2 = q + d * t2;
-        if (p1.y * DJC - length(p1.xz) * DJS <= e) { lo = min(lo, t1); hi = max(hi, t1); }
-        if (p2.y * DJC - length(p2.xz) * DJS <= e) { lo = min(lo, t2); hi = max(hi, t2); }
-    }
-    float y = DH - q.y, dy = -d.y;
-    float a = dot(d.xz, d.xz) - DG * dy * dy;
-    float b = dot(q.xz, d.xz) - DG * y * dy - DBT * dy * .5;
-    float c = dot(q.xz, q.xz) - DG * y * y - DBT * y;
-    float disc = b * b - a * c;
-    if (disc >= 0.) {
-        float s = sqrt(disc);
-        float t1 = abs(a) > .00001 ? (-b - s) / a : -c / (2. * b);
-        float t2 = abs(a) > .00001 ? (-b + s) / a : t1;
-        float3 p1 = q + d * t1, p2 = q + d * t2;
-        if (p1.y * DJC - length(p1.xz) * DJS >= -e && p1.y <= DH + e) { lo = min(lo, t1); hi = max(hi, t1); }
-        if (p2.y * DJC - length(p2.xz) * DJS >= -e && p2.y <= DH + e) { lo = min(lo, t2); hi = max(hi, t2); }
-    }
-    return float2(lo, hi) * scale;
+/// Radius squared of a wall at a height, and how fast it changes with height.
+static float wallSq(float4 w, float y) { return w.w * (y - w.x) * (w.y - y) * (w.z - y); }
+static float wallSlope(float4 w, float y) {
+    return w.w * (3. * y * y - 2. * (w.x + w.y + w.z) * y + w.x * w.y + w.x * w.z + w.y * w.z);
 }
-static float3 normalAt(float3 p, float scale) {
-    float3 q = (p - float3(0., DY, 0.)) / scale;
-    if (q.y * DJC - length(q.xz) * DJS < 0.) return normalize(q);
-    return normalize(float3(2. * q.x, 2. * DG * (DH - q.y) + DBT, 2. * q.z));
+/// Negative inside the wall.
+static float wallAt(float4 w, float3 o, float3 d, float t) {
+    float3 p = o + d * t;
+    return dot(p.xz, p.xz) - wallSq(w, p.y);
 }
+/// One crossing of the wall between a point outside (`a`) and a point inside (`b`).
+static float crossing(float4 w, float3 o, float3 d, float a, float b) {
+    for (int i = 0; i < 10; i++) {
+        float m = (a + b) * .5;
+        if (wallAt(w, o, d, m) > 0.) a = m; else b = m;
+    }
+    float t = (a + b) * .5;
+    for (int i = 0; i < 3; i++) {
+        float3 p = o + d * t;
+        float slope = 2. * dot(p.xz, d.xz) - wallSlope(w, p.y) * d.y;
+        if (abs(slope) > .00001) t = clamp(t - wallAt(w, o, d, t) / slope, min(a, b), max(a, b));
+    }
+    return t;
+}
+/// Where a ray enters and leaves a wall of the droplet.
+static float2 vessel(float3 o, float3 d, float4 w) {
+    float2 miss = float2(1e4, -1e4);
+    // Only between the wall's bottom and top, and near the vessel.
+    float near = -dot(o - float3(0., (w.x + w.y) * .5, 0.), d);
+    float ta = near - 2.2, tb = near + 2.2;
+    if (abs(d.y) > .00001) {
+        float t1 = (w.x - o.y) / d.y, t2 = (w.y - o.y) / d.y;
+        ta = max(ta, min(t1, t2)); tb = min(tb, max(t1, t2));
+    } else if (o.y <= w.x || o.y >= w.y) return miss;
+    if (ta >= tb) return miss;
+    // Along the ray the wall's equation is a cubic; the deepest point inside is where its slope is zero.
+    float s1 = w.x + w.y + w.z, s2 = w.x * w.y + w.x * w.z + w.y * w.z;
+    float a3 = -w.w * d.y * d.y * d.y;
+    float a2 = dot(d.xz, d.xz) - w.w * (3. * o.y - s1) * d.y * d.y;
+    float a1 = 2. * dot(o.xz, d.xz) - w.w * (3. * o.y * o.y - 2. * s1 * o.y + s2) * d.y;
+    float tm = (ta + tb) * .5;
+    if (abs(a3) > .000001) {
+        float disc = a2 * a2 - 3. * a3 * a1;
+        if (disc >= 0.) {
+            float s = sqrt(disc), r1 = clamp((-a2 - s) / (3. * a3), ta, tb), r2 = clamp((-a2 + s) / (3. * a3), ta, tb);
+            tm = wallAt(w, o, d, r1) < wallAt(w, o, d, r2) ? r1 : r2;
+        }
+    } else if (abs(a2) > .000001) tm = clamp(-a1 / (2. * a2), ta, tb);
+    if (wallAt(w, o, d, tm) >= 0.) return miss;
+    return float2(crossing(w, o, d, ta, tm), crossing(w, o, d, tb, tm));
+}
+static float3 normalAt(float3 p, float4 w) { return normalize(float3(2. * p.x, -wallSlope(w, p.y), 2. * p.z)); }
 /// Inner radius of the droplet at a height.
-static float dropRadius(float y) {
-    float t = (y - DY) / DS;
-    if (t < DR * DJS) return DS * sqrt(max(0., DR * DR - t * t));
-    return DS * sqrt(max(0., DG * (DH - t) * (DH - t) + DBT * (DH - t)));
-}
+static float dropRadius(float y) { return sqrt(max(0., wallSq(INNER, y))); }
 static float panel(float3 d, float3 center, float2 size, float feather) {
     float3 z = normalize(center), x = normalize(cross(float3(0., 1., 0.), z)), y = cross(z, x);
     float facing = dot(d, z);
     float2 q = float2(dot(d, x), dot(d, y)) / max(.001, facing);
-    float2 e = abs(q) - size;
-    return (1. - smoothstep(-feather, feather, max(e.x, e.y))) * step(.001, facing);
+    // Rounded corners, so a light's reflection ends in a curve instead of a straight cut.
+    float r = min(size.x, size.y) * .7;
+    float2 e = abs(q) - size + r;
+    float edge = length(max(e, float2(0.))) + min(max(e.x, e.y), 0.) - r;
+    return (1. - smoothstep(-feather, feather, edge)) * step(.001, facing);
 }
 static float3 studio(float3 d) {
     d = normalize(d);
     float3 c = float3(.00045, .0008, .0021);
     c += float3(.0012, .0025, .006) * pow(max(0., d.y * .5 + .5), 2.);
-    float key = panel(d, float3(-.85, .75, .20), float2(.56, .50), .048);
+    float key = panel(d, float3(-.85, .75, .20), float2(.56, .50), .11);
     float3 keyColor = mix(float3(5.5, 7., 10.), float3(12., 13.5, 15.), smoothstep(.28, .92, d.y));
     c += keyColor * key;
     c += float3(.8, 1.05, 1.6) * pow(max(0., dot(d, normalize(float3(-.65, .72, .30)))), 4.);
@@ -116,7 +130,7 @@ static float3 studio(float3 d) {
     return c;
 }
 static float3 spectral(float3 d, float3 n, float eta) {
-    float3 a = refract(d, n, eta - .011), b = refract(d, n, eta), c = refract(d, n, eta + .012);
+    float3 a = refract(d, n, eta - .004), b = refract(d, n, eta), c = refract(d, n, eta + .004);
     if (dot(b, b) < .01) return studio(reflect(d, n));
     if (dot(a, a) < .01) a = reflect(d, n);
     if (dot(c, c) < .01) c = reflect(d, n);
@@ -144,7 +158,8 @@ static float3 surfaceNormal(float3 p, WaterU u) {
 }
 /// The lowest the water can sit along `up`: the belly's underside, or the tip once the vessel is over.
 static float dropFloor(WaterU u) {
-    return min(DY * u.up.y - DR * DS, (DY + DH * DS) * u.up.y);
+    // The belly is close to a ball of radius .98 centred at -.56.
+    return min(-.56 * u.up.y - .98, INNER.y * u.up.y);
 }
 static float schlick(float cosine, float iorA, float iorB) {
     float f = (iorA - iorB) / (iorA + iorB); f *= f;
@@ -154,19 +169,19 @@ static float3 waterVolume(float3 behind, float dist, float3 p, WaterU u) {
     float3 transmission = exp(-float3(2.5, .83, .17) * dist);
     float3 scattered = float3(.0004, .006, .064) * (1. - exp(-dist * 1.7));
     float bowl = 1. - smoothstep(-1.58, -1.12, p.y);
-    float focus = pow(max(0., -normalAt(p, DS).y), 5.);
+    float focus = pow(max(0., -normalAt(p, INNER).y), 5.);
     float ripple = .65 + .35 * sin(p.x * 7. + u.phase * 2. + sin(p.z * 5. - u.phase));
     float3 caustic = float3(.001, .070, .30) * bowl * (.2 + focus * .8) * ripple;
     return behind * transmission + scattered + caustic;
 }
 static float3 backWall(float3 p, float3 dir, float medium, float3x3 toWorld) {
-    float3 n = normalAt(p, DS);
+    float3 n = normalAt(p, INNER);
     float3 dg = refract(dir, -n, medium / IOR);
     if (dot(dg, dg) < .001) return studio(toWorld * reflect(dir, -n)) * .8;
     float3 start = p + dg * .001;
-    float2 hit = vessel(start, dg, 1.);
+    float2 hit = vessel(start, dg, OUTER);
     float3 outP = start + dg * max(0., hit.y);
-    float3 outN = normalAt(outP, 1.);
+    float3 outN = normalAt(outP, OUTER);
     float3 col = spectral(toWorld * dg, toWorld * (-outN), IOR);
     float f = schlick(abs(dot(dg, outN)), IOR, 1.);
     float3 bounce = reflect(dg, -outN);
@@ -180,7 +195,7 @@ static float3 bubbles(float3 origin, float3 direction, float lengthToWall, Water
         float fi = float(i), t = fract(u.phase / 6.2831853 + fi * .247);
         float x = sin(fi * 11.3 + 2.) * .52 + sin(u.phase + fi * 2.) * .025;
         float3 rise = u.up * mix(dropFloor(u) + .3, u.level - .04, t);
-        float narrow = min(1., dropRadius(rise.y) / 1.03);
+        float narrow = min(1., dropRadius(rise.y));
         float3 center = rise + (u.across * x + u.depth * (.22 + sin(fi * 3.7) * .25)) * narrow;
         float r = .010 + fract(fi * .382) * .006;
         float3 v = center - origin; float along = dot(v, direction);
@@ -206,28 +221,28 @@ static float3 bubbles(float3 origin, float3 direction, float lengthToWall, Water
     float3 screenUp = normalize(float3(0., 1., -.105));
     float3 ro = toLocal * (float3(0., .525, 5.) + float3(uv.x, 0., 0.) + screenUp * uv.y);
     float3 rd = toLocal * baseDir;
-    float2 outer = vessel(ro, rd, 1.);
+    float2 outer = vessel(ro, rd, OUTER);
     if (outer.x > 100.) return half4(0);
-    float3 p = ro + rd * outer.x, n = normalAt(p, 1.);
+    float3 p = ro + rd * outer.x, n = normalAt(p, OUTER);
     float nv = max(0., dot(n, -rd));
     float fresnel = schlick(nv, 1., IOR);
     float3 reflected = studio(toWorld * reflect(rd, n));
     float3 dg = refract(rd, n, 1. / IOR);
     float3 glassStart = p + dg * .0006;
-    float2 inner = vessel(glassStart, dg, DS);
+    float2 inner = vessel(glassStart, dg, INNER);
     float3 through = float3(.006, .012, .024);
     float frontDist = 10., backDist = 10., wet = 0.;
     float3 liquidGlint = float3(0.);
     if (inner.x > 0. && inner.x < 100.) {
         float3 start = glassStart + dg * inner.x;
-        float3 ni = normalAt(start, DS);
+        float3 ni = normalAt(start, INNER);
         frontDist = above(start, u);
         wet = 1. - smoothstep(-.004, .004, frontDist);
         float medium = mix(1., WATER, wet);
         float3 d = refract(dg, ni, IOR / medium);
         if (dot(d, d) > .01) {
             start += d * .001;
-            float2 endHit = vessel(start, d, DS);
+            float2 endHit = vessel(start, d, INNER);
             float dist = max(0., endHit.y);
             float3 end = start + d * dist;
             backDist = above(end, u);
@@ -252,7 +267,7 @@ static float3 bubbles(float3 origin, float3 direction, float lengthToWall, Water
                 if (dot(next, next) < .001) { next = reflect(d, wn); sf = .95; }
                 float nextMedium = wet > .5 ? 1. : WATER;
                 float3 nextStart = s + next * .001;
-                float nextLen = max(0., vessel(nextStart, next, DS).y);
+                float nextLen = max(0., vessel(nextStart, next, INNER).y);
                 end = nextStart + next * nextLen;
                 waterDistance = wet > .5 ? surfaceT : nextLen;
                 float3 waterPoint = wet > .5 ? s : end;
@@ -275,8 +290,8 @@ static float3 bubbles(float3 origin, float3 direction, float lengthToWall, Water
             through = mix(through, studio(toWorld * reflect(dg, ni)), fi * .65);
         } else through = studio(toWorld * reflect(dg, ni));
     } else {
-        float3 back = glassStart + dg * max(0., vessel(glassStart, dg, 1.).y);
-        through = spectral(toWorld * dg, toWorld * (-normalAt(back, 1.)), IOR);
+        float3 back = glassStart + dg * max(0., vessel(glassStart, dg, OUTER).y);
+        through = spectral(toWorld * dg, toWorld * (-normalAt(back, OUTER)), IOR);
     }
     float3 col = through * (1. - fresnel) + reflected * fresnel + liquidGlint * (1. - fresnel);
     float rim = pow(1. - nv, 5.);

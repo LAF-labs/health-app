@@ -96,19 +96,17 @@ final class FluidSim {
     }
 }
 
-/// The inside of the droplet vessel: a round belly whose wall curves in to a soft tip. The numbers
-/// match `DR`, `DY`, `DH`, `DJS`, `DG`, `DBT` and `DS` in `Shaders.metal`.
+/// The inside of the droplet vessel: one smooth wall from the round belly to the soft tip. The numbers
+/// are `INNER` in `Shaders.metal`.
 enum Drop {
-    static let belly = 1.08, center = -0.58, rise = 2.16, join = 0.342, curve = 0.0913, taper = 0.4116, inner = 0.951
+    static let bottom = -1.607, top = 1.527, reach = 1.902, scale = 0.1960
     /// Fill fractions per row of `levels`, from empty to full.
     static let steps = 64
 
     /// Inner radius at a height.
     static func radius(_ y: Double) -> Double {
-        let t = (y - center) / inner
-        if t < -belly || t > rise { return 0 }
-        if t < belly * join { return inner * (belly * belly - t * t).squareRoot() }
-        return inner * max(0, curve * (rise - t) * (rise - t) + taper * (rise - t)).squareRoot()
+        guard y > bottom, y < top else { return 0 }
+        return (scale * (y - bottom) * (top - y) * (reach - y)).squareRoot()
     }
 
     /// For 25 tilts from upright to upside down, the height of the surface along `up` at each fill
@@ -116,11 +114,11 @@ enum Drop {
     /// adding up their volume gives the surface height for every fill.
     static let levels: [[Double]] = {
         var columns: [(x: Double, y: Double, volume: Double)] = []
-        let nx = 44, ny = 72, low = center - belly * inner, high = center + rise * inner
+        let nx = 44, ny = 72
         for j in 0..<ny {
-            let y = low + (Double(j) + 0.5) / Double(ny) * (high - low), r = radius(y)
+            let y = bottom + (Double(j) + 0.5) / Double(ny) * (top - bottom), r = radius(y)
             for i in 0..<nx {
-                let x = ((Double(i) + 0.5) / Double(nx) * 2 - 1) * belly
+                let x = ((Double(i) + 0.5) / Double(nx) * 2 - 1) * 1.1
                 if abs(x) < r { columns.append((x, y, (r * r - x * x).squareRoot())) }
             }
         }
