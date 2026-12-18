@@ -111,7 +111,9 @@ static float panel(float3 d, float3 center, float2 size, float feather) {
     float edge = length(max(e, float2(0.))) + min(max(e.x, e.y), 0.) - r;
     return (1. - smoothstep(-feather, feather, edge)) * step(.001, facing);
 }
-static float3 studio(float3 d) {
+/// The lights around the vessel. `thin` dims the two hairline strip lights: near the tip their
+/// reflections shrink under a pixel and would break into dots.
+static float3 studio(float thin, float3 d) {
     d = normalize(d);
     float3 c = float3(.00045, .0008, .0021);
     c += float3(.0012, .0025, .006) * pow(max(0., d.y * .5 + .5), 2.);
@@ -120,21 +122,23 @@ static float3 studio(float3 d) {
     c += keyColor * key;
     c += float3(.8, 1.05, 1.6) * pow(max(0., dot(d, normalize(float3(-.65, .72, .30)))), 4.);
     c += float3(.09, .14, .27) * panel(d, float3(-.73, .58, .54), float2(.55, .72), .16);
-    c += float3(2.0, 3.35, 5.1) * panel(d, float3(-.60, .02, -.80), float2(.012, 1.8), .006);
+    c += thin * float3(2.0, 3.35, 5.1) * panel(d, float3(-.60, .02, -.80), float2(.012, 1.8), .006);
     c += float3(.32, .58, 1.25) * panel(d, float3(-.95, .02, -.28), float2(.065, 1.55), .035);
-    c += float3(3.8, 5.1, 6.9) * panel(d, float3(.64, .05, -.77), float2(.014, 1.8), .006);
+    c += thin * float3(3.8, 5.1, 6.9) * panel(d, float3(.64, .05, -.77), float2(.014, 1.8), .006);
     c += float3(.50, .74, 1.25) * panel(d, float3(.95, .08, -.25), float2(.075, 1.2), .035);
     c += float3(.51, .38, .92) * panel(d, float3(.14, .91, -.39), float2(.55, .028), .018);
     c += float3(.70, 1.4, 2.7) * panel(d, float3(.04, -.88, .45), float2(.65, .10), .04);
     c += float3(.15, .34, .57) * panel(d, float3(-.10, .27, -.96), float2(.92, .09), .06);
     return c;
 }
-static float3 spectral(float3 d, float3 n, float eta) {
-    float3 a = refract(d, n, eta - .004), b = refract(d, n, eta), c = refract(d, n, eta + .004);
-    if (dot(b, b) < .01) return studio(reflect(d, n));
-    if (dot(a, a) < .01) a = reflect(d, n);
-    if (dot(c, c) < .01) c = reflect(d, n);
-    return float3(studio(a).r, studio(b).g, studio(c).b);
+/// What a ray sees leaving the glass: the lights through the wall, easing into their mirror image as
+/// the ray nears the angle where it can no longer leave (a hard switch there draws a jagged, fringed line).
+static float3 spectral(float thin, float3 d, float3 n, float eta) {
+    float cosine = dot(n, d);
+    float leaves = 1. - eta * eta * (1. - cosine * cosine);
+    float3 mirror = studio(thin, reflect(d, n));
+    if (leaves <= 0.) return mirror;
+    return mix(mirror, studio(thin, refract(d, n, eta)), smoothstep(0., .12, leaves));
 }
 static float wave(float2 p, WaterU u) {
     float amp = .017 + u.energy * .035;
@@ -174,19 +178,19 @@ static float3 waterVolume(float3 behind, float dist, float3 p, WaterU u) {
     float3 caustic = float3(.001, .070, .30) * bowl * (.2 + focus * .8) * ripple;
     return behind * transmission + scattered + caustic;
 }
-static float3 backWall(float3 p, float3 dir, float medium, float3x3 toWorld) {
+static float3 backWall(float thin, float3 p, float3 dir, float medium, float3x3 toWorld) {
     float3 n = normalAt(p, INNER);
     float3 dg = refract(dir, -n, medium / IOR);
-    if (dot(dg, dg) < .001) return studio(toWorld * reflect(dir, -n)) * .8;
+    if (dot(dg, dg) < .001) return studio(thin, toWorld * reflect(dir, -n)) * .8;
     float3 start = p + dg * .001;
     float2 hit = vessel(start, dg, OUTER);
     float3 outP = start + dg * max(0., hit.y);
     float3 outN = normalAt(outP, OUTER);
-    float3 col = spectral(toWorld * dg, toWorld * (-outN), IOR);
+    float3 col = spectral(thin, toWorld * dg, toWorld * (-outN), IOR);
     float f = schlick(abs(dot(dg, outN)), IOR, 1.);
     float3 bounce = reflect(dg, -outN);
-    col = mix(col, studio(toWorld * bounce) * .78, f * .68);
-    col += studio(toWorld * reflect(dir, -n)) * schlick(abs(dot(dir, n)), medium, IOR) * .55;
+    col = mix(col, studio(thin, toWorld * bounce) * .78, f * .68);
+    col += studio(thin, toWorld * reflect(dir, -n)) * schlick(abs(dot(dir, n)), medium, IOR) * .55;
     return col * float3(.96, .985, 1.);
 }
 static float3 bubbles(float3 origin, float3 direction, float lengthToWall, WaterU u) {
@@ -225,8 +229,10 @@ static float3 bubbles(float3 origin, float3 direction, float lengthToWall, Water
     if (outer.x > 100.) return half4(0);
     float3 p = ro + rd * outer.x, n = normalAt(p, OUTER);
     float nv = max(0., dot(n, -rd));
+    // Toward the tip the wall turns so fast that hairline lights and edge glints fall under a pixel.
+    float thin = p.y < 0. ? 1. : smoothstep(.15, .6, sqrt(max(0., wallSq(OUTER, p.y))));
     float fresnel = schlick(nv, 1., IOR);
-    float3 reflected = studio(toWorld * reflect(rd, n));
+    float3 reflected = studio(thin, toWorld * reflect(rd, n));
     float3 dg = refract(rd, n, 1. / IOR);
     float3 glassStart = p + dg * .0006;
     float2 inner = vessel(glassStart, dg, INNER);
@@ -262,7 +268,7 @@ static float3 bubbles(float3 origin, float3 direction, float lengthToWall, Water
                 float3 wn = surfaceNormal(s, u) * (wet > .5 ? -1. : 1.);
                 float sf = schlick(max(0., dot(-d, wn)), medium, wet > .5 ? 1. : WATER);
                 float3 reflectedWater = toWorld * reflect(d, wn);
-                float3 sr = studio(reflectedWater) * .12 + float3(.12, .285, .46) * (.75 + .25 * sin(s.x * 2.3 + phase));
+                float3 sr = studio(thin, reflectedWater) * .12 + float3(.12, .285, .46) * (.75 + .25 * sin(s.x * 2.3 + phase));
                 float3 next = refract(d, wn, wet > .5 ? WATER : 1. / WATER);
                 if (dot(next, next) < .001) { next = reflect(d, wn); sf = .95; }
                 float nextMedium = wet > .5 ? 1. : WATER;
@@ -271,14 +277,14 @@ static float3 bubbles(float3 origin, float3 direction, float lengthToWall, Water
                 end = nextStart + next * nextLen;
                 waterDistance = wet > .5 ? surfaceT : nextLen;
                 float3 waterPoint = wet > .5 ? s : end;
-                through = backWall(end, next, nextMedium, toWorld);
+                through = backWall(thin, end, next, nextMedium, toWorld);
                 through = waterVolume(through, waterDistance, waterPoint, u);
                 if (wet < .5) {
                     through = mix(through, sr, sf);
                     through += float3(.018, .042, .075) * (1. - sf);
                 } else through = mix(through, sr, sf * .5);
             } else {
-                through = backWall(end, d, medium, toWorld);
+                through = backWall(thin, end, d, medium, toWorld);
                 if (wet > .01) through = waterVolume(through, waterDistance, end, u);
             }
             through += bubbles(start, initialDir, initialLength, u);
@@ -287,19 +293,19 @@ static float3 bubbles(float3 origin, float3 direction, float lengthToWall, Water
             liquidGlint = float3(.34, .66, 1.05) * frontLine * .9 + float3(.10, .24, .45) * backLine * .48;
             liquidGlint += float3(.004, .025, .07) * exp(-abs(frontDist) * 29.);
             float fi = schlick(abs(dot(dg, ni)), IOR, medium);
-            through = mix(through, studio(toWorld * reflect(dg, ni)), fi * .65);
-        } else through = studio(toWorld * reflect(dg, ni));
+            through = mix(through, studio(thin, toWorld * reflect(dg, ni)), fi * .65);
+        } else through = studio(thin, toWorld * reflect(dg, ni));
     } else {
         float3 back = glassStart + dg * max(0., vessel(glassStart, dg, OUTER).y);
-        through = spectral(toWorld * dg, toWorld * (-normalAt(back, OUTER)), IOR);
+        through = spectral(thin, toWorld * dg, toWorld * (-normalAt(back, OUTER)), IOR);
     }
     float3 col = through * (1. - fresnel) + reflected * fresnel + liquidGlint * (1. - fresnel);
     float rim = pow(1. - nv, 5.);
     float edge = exp(-pow((nv - .145) / .064, 2.));
     float innerEdge = exp(-pow((nv - .29) / .043, 2.));
     col += float3(.030, .055, .11) * rim;
-    col += float3(.32, .46, .68) * edge * (.6 + .4 * abs(n.x));
-    col += float3(.15, .055, .20) * edge * smoothstep(.1, 1.2, p.y) * (1. - smoothstep(-.8, .1, p.x));
+    col += float3(.32, .46, .68) * edge * (.6 + .4 * abs(n.x)) * (.35 + .65 * thin);
+    col += float3(.15, .055, .20) * thin * edge * smoothstep(.1, 1.2, p.y) * (1. - smoothstep(-.8, .1, p.x));
     col += float3(.024, .045, .080) * innerEdge;
     float sideSoft = pow(abs(n.x), 7.) * (1. - smoothstep(.8, 1.5, p.y));
     float leftStrip = exp(-pow((n.x + .845) / .024, 2.));
@@ -319,7 +325,7 @@ static float3 bubbles(float3 origin, float3 direction, float lengthToWall, Water
     float causticB = exp(-pow((focalY + .84 + .013 * sin(p.x * 7. - phase * 3.)) / .023, 2.));
     col += float3(.13, .50, 1.10) * (causticA + causticB * .85) * (1. - smoothstep(.5, .88, abs(p.x))) * settled;
     col += float3(.0002, .005, .033) * wet * pow(clamp(-above(p, u) / (level - dropFloor(u) + .03), 0., 1.), 2.);
-    col += float3(.055, .025, .10) * rim * smoothstep(.4, 1.5, p.y);
+    col += float3(.055, .025, .10) * thin * rim * smoothstep(.4, 1.5, p.y);
     col = 1. - exp(-max(col, float3(0.)) * 1.18);
     col = pow(col, float3(1. / 2.2));
     float alpha = smoothstep(.0, .075, nv);
