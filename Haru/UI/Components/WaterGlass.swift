@@ -64,22 +64,44 @@ final class FluidSim {
                         energy: min(1, abs(velocity) + abs(depthVelocity)), level: FluidSim.level(fill))
     }
 
-    /// Height of the surface inside the capsule for a fill fraction (volume-correct).
+    /// Height of the surface inside the droplet for a fill fraction (volume-correct).
     static func level(_ fill: Double) -> Double {
-        let r = 0.887, h = 0.72, total = Double.pi * r * r * (2 * h) + 4 / 3 * Double.pi * r * r * r
-        func volume(_ y: Double) -> Double {
-            let t = y + h + r
-            if t < r { return .pi * t * t * (r - t / 3) }
-            let lower = 2 / 3 * Double.pi * r * r * r
-            if y <= h { return lower + .pi * r * r * (y + h) }
-            let q = h + r - y
-            return total - .pi * q * q * (r - q / 3)
-        }
-        var lo = -h - r + 0.012, hi = h + r - 0.012
-        let target = max(0.006, min(0.994, fill)) * total
-        for _ in 0..<17 { let m = (lo + hi) / 2; if volume(m) < target { lo = m } else { hi = m } }
-        return (lo + hi) / 2
+        let target = max(0.006, min(0.994, fill)) * (Drop.volume.last ?? 1)
+        var lo = 0, hi = Drop.volume.count - 1
+        while hi - lo > 1 { let m = (lo + hi) / 2; if Drop.volume[m] < target { lo = m } else { hi = m } }
+        let span = Drop.volume[hi] - Drop.volume[lo]
+        let t = span > 0 ? (target - Drop.volume[lo]) / span : 0
+        return Drop.bottom + (Double(lo) + t) * Drop.step
     }
+}
+
+/// The inside of the droplet vessel: a round belly that narrows in a straight line to a small rounded
+/// tip. The numbers match `DR1`, `DR2`, `DY`, `DH` and `WALL` in `Shaders.metal`.
+private enum Drop {
+    static let belly = 1.1 - 0.053, tip = 0.09 - 0.053, center = -0.56, rise = 2.09
+    static let lean = (belly - tip) / rise
+    static let bottom = center - belly, top = center + rise + tip
+    static let slices = 512
+    static let step = (top - bottom) / Double(slices)
+
+    /// Inner radius at a height.
+    static func radius(_ y: Double) -> Double {
+        let t = y - center
+        if t < belly * lean { return max(0, belly * belly - t * t).squareRoot() }
+        if t > rise + tip * lean { return max(0, tip * tip - (t - rise) * (t - rise)).squareRoot() }
+        return (belly - lean * t) / (1 - lean * lean).squareRoot()
+    }
+
+    /// Volume below each slice boundary, from the bottom up.
+    static let volume: [Double] = {
+        var sum = 0.0, out = [0.0]
+        for i in 0..<slices {
+            let r = radius(bottom + (Double(i) + 0.5) * step)
+            sum += .pi * r * r * step
+            out.append(sum)
+        }
+        return out
+    }()
 }
 
 /// The real-time glass vessel. Tap to make a ripple, drag or tilt the phone to slosh.
