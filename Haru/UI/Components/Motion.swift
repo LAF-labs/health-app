@@ -10,11 +10,16 @@ final class Motion: @unchecked Sendable {
     private var users = 0
     private var origin: Double?
     private var current: (x: Double, y: Double)?
+    private var gravity: (x: Double, y: Double)?
 
     /// x: left/right tilt (radians, positive when the right edge is lower), from gravity so it holds
     /// however upright the phone is (Euler roll flips near vertical); y: forward/back relative to how
     /// the phone was first held.
     var tilt: (x: Double, y: Double)? { lock.withLock { current } }
+
+    /// Where gravity pulls across the screen (x toward the right edge, y toward the top), in g. With
+    /// the phone upright it is (0, -1); upside down, (0, 1); lying flat, close to (0, 0).
+    var pull: (x: Double, y: Double)? { lock.withLock { gravity } }
 
     func start() {
         let first = lock.withLock { users += 1; return users == 1 }
@@ -26,6 +31,7 @@ final class Motion: @unchecked Sendable {
             self.lock.withLock {
                 if self.origin == nil { self.origin = pitch }
                 self.current = (roll, pitch - (self.origin ?? 0))
+                self.gravity = (m.gravity.x, m.gravity.y)
             }
         }
     }
@@ -34,7 +40,7 @@ final class Motion: @unchecked Sendable {
         let last = lock.withLock { users = max(0, users - 1); return users == 0 }
         guard last else { return }
         manager.stopDeviceMotionUpdates()
-        lock.withLock { current = nil; origin = nil }
+        lock.withLock { current = nil; gravity = nil; origin = nil }
     }
 }
 
