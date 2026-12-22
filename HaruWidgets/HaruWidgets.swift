@@ -53,6 +53,8 @@ enum WidgetData {
         return d
     }
 
+    static func label(_ id: RoutineID) -> String { snapshot?.item(id)?.label ?? String(localized: String.LocalizationValue(id.label)) }
+
     /// Gallery previews before the app has run: a believable morning.
     static func sample(_ id: RoutineID) -> RoutineDisplay {
         let label = String(localized: String.LocalizationValue(id.label))

@@ -221,10 +221,7 @@ final class AppStore {
     }
 
     /// Never empty: the wheel and pager need at least one routine.
-    var enabledIDs: [RoutineID] {
-        let on = settings.enabledIDs
-        return on.isEmpty ? [.water] : on
-    }
+    var enabledIDs: [RoutineID] { settings.pages }
 
     // MARK: Actions
 
@@ -308,6 +305,25 @@ final class AppStore {
         }
     }
 
+    /// A tap on the watch, on the day it was made.
+    func take(_ event: WatchEvent) {
+        refreshToday()
+        switch event.kind {
+        case .water(let ml):
+            guard !log(event.date).water.contains(where: { $0.id == event.id }) else { return }
+            mutate(event.date) { $0.apply(event) }
+            healthService?.saveWater(WaterEntry(id: event.id, ml: ml, date: event.date))
+        case .workout, .habit:
+            mutate(event.date) { $0.apply(event) }
+        case .undo(let target):
+            // By id, wherever it is: the tap may have been made just before midnight.
+            for log in logs.values {
+                if let glass = log.water.first(where: { $0.id == target }) { return removeWater(glass) }
+                if let workout = log.workouts.first(where: { $0.id == target }) { return removeWorkout(workout) }
+            }
+        }
+    }
+
     func setSleep(_ window: SleepWindow, for day: Date) {
         assert(window.end > window.start, "a night ends after it starts")
         mutate(day) { $0.sleep = window }
@@ -338,65 +354,26 @@ final class AppStore {
 
     // MARK: Values (hand logs + Apple Health)
 
-    func waterML(_ day: Date) -> Int { log(day).water.reduce(0) { $0 + $1.ml } }
+    /// The day as every screen, widget and the watch count it.
+    func state(_ day: Date) -> DayState { DayState(settings: settings, log: log(day), health: healthDay(day)) }
 
-    func sleep(_ day: Date) -> SleepWindow? {
-        if let manual = log(day).sleep { return manual }
-        return settings.healthOn(.sleep) ? healthDay(day).sleep : nil
-    }
-
-    func sleepMinutes(_ day: Date) -> Double {
-        if let manual = log(day).sleep { return manual.minutes }
-        return settings.healthOn(.sleep) ? healthDay(day).sleepMinutes : 0
-    }
-
-    func steps(_ day: Date) -> Double { settings.healthOn(.walk) ? healthDay(day).steps : 0 }
-
-    func runKm(_ day: Date) -> Double {
-        log(day).runs.reduce(0) { $0 + $1.km } + (settings.healthOn(.run) ? healthDay(day).runKm : 0)
-    }
-
-    func runSeconds(_ day: Date) -> Double {
-        log(day).runs.reduce(0) { $0 + $1.seconds } + (settings.healthOn(.run) ? healthDay(day).runSeconds : 0)
-    }
-
-    func workoutMinutes(_ day: Date) -> Double {
-        log(day).workoutMinutes + (settings.healthOn(.workout) ? healthDay(day).activeMinutes : 0)
-    }
-
-    func habitsDone(_ day: Date) -> Int {
-        let ids = Set(settings.habits.map(\.id))
-        return log(day).habitsDone.intersection(ids).count
-    }
-
-    func value(_ id: RoutineID, _ day: Date) -> Double {
-        switch id {
-        case .water: Double(waterML(day))
-        case .sleep: sleepMinutes(day)
-        case .walk: steps(day)
-        case .run: runKm(day)
-        case .workout: workoutMinutes(day)
-        case .routine: Double(habitsDone(day))
-        }
-    }
+    func waterML(_ day: Date) -> Int { state(day).waterML }
+    func sleep(_ day: Date) -> SleepWindow? { state(day).sleep }
+    func sleepMinutes(_ day: Date) -> Double { state(day).sleepMinutes }
+    func steps(_ day: Date) -> Double { state(day).steps }
+    func runKm(_ day: Date) -> Double { state(day).runKm }
+    func runSeconds(_ day: Date) -> Double { state(day).runSeconds }
+    func workoutMinutes(_ day: Date) -> Double { state(day).workoutMinutes }
+    func habitsDone(_ day: Date) -> Int { state(day).habitsDone }
+    func value(_ id: RoutineID, _ day: Date) -> Double { state(day).value(id) }
 
     func goal(_ id: RoutineID) -> Double {
-        let g = settings.goals
-        switch id {
-        case .water: return Double(g.waterML)
-        case .sleep: return Double(g.sleepMinutes)
-        case .walk: return Double(g.steps)
-        case .run: return g.runKm
-        case .workout: return Double(g.workoutMinutes)
-        case .routine: return Double(max(1, settings.habits.count))
-        }
+        let g = settings.goal(id)
+        assert(g > 0, "goals are positive")
+        return g
     }
 
-    func progress(_ id: RoutineID, _ day: Date) -> Double {
-        let g = goal(id)
-        assert(g > 0, "goals are positive")
-        return min(1, value(id, day) / max(0.0001, g))
-    }
+    func progress(_ id: RoutineID, _ day: Date) -> Double { state(day).progress(id) }
 
     func level(_ id: RoutineID, _ day: Date) -> Level {
         Level(value: day > today ? 0 : value(id, day), goal: goal(id), isFuture: day > today)

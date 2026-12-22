@@ -15,6 +15,8 @@ enum Theme {
 
     /// Screen side margin used everywhere (24pt).
     static let margin: CGFloat = 24
+    /// The same on the watch, whose own screen edge already adds a rim of black.
+    static let watchMargin: CGFloat = 12
     /// Widest the app column grows; wider screens (iPhone Duo opened) centre it.
     static let maxColumn: CGFloat = 440
     /// The stat row above each hero sits a little further in, as in the design canvas.

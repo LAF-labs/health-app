@@ -38,7 +38,7 @@ struct WaterU { float3 up; float3 across; float3 depth; float2 pose; float4 ripp
 // The vessel is a droplet with one smooth wall from its round belly to its soft tip: at height y the
 // radius squared is k (y - bottom)(top - y)(reach - y), a single curve with no seam to catch the light.
 // The inner wall is a second such curve, fitted to sit one glass thickness inside the outer one.
-// The same numbers are in `Drop` in WaterGlass.swift.
+// The same numbers are in `Drop` in FluidSim.swift.
 constant float4 OUTER = float4(-1.66, 1.58, 2.08, 0.1874);     // bottom, top, reach, k
 constant float4 INNER = float4(-1.607, 1.527, 1.902, 0.1960);
 constant float IOR = 1.49;

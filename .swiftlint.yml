@@ -6,6 +6,7 @@ only_rules:
 
 included:
   - Haru
+  - HaruWatch
   - Packages/HaruCore/Sources
 
 custom_rules:
