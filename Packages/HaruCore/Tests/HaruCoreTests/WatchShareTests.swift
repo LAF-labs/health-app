@@ -50,8 +50,10 @@ import Testing
 
     @Test func olderStateArrivingLateIsIgnored() {
         var m = WatchMemory()
-        #expect(m.receive(phone(DayLog(water: [WaterEntry(ml: 500, date: noon)]), at: 10)))
-        #expect(!m.receive(phone(at: 5)))
+        let newer = m.receive(phone(DayLog(water: [WaterEntry(ml: 500, date: noon)]), at: 10))
+        let older = m.receive(phone(at: 5))
+        #expect(newer)
+        #expect(!older)
         #expect(m.state(on: day).waterML == 500)
     }
 
