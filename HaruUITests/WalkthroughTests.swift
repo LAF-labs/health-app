@@ -16,6 +16,39 @@ final class WalkthroughTests: XCTestCase {
         app.launch()
     }
 
+    /// The first-launch tour: every stop by its button, then the choice, then the app itself.
+    func testFirstLaunchTour() {
+        app.terminate()
+        app.launchArguments += ["-onboarding", "YES"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Look around"].waitForExistence(timeout: 10))
+        shot("20-tour-hello")
+        tap("Look around")
+        for name in ["water", "sleep", "walk", "insights", "run", "workout", "routine", "month"] {
+            shot("21-tour-\(name)")
+            tap("Next")
+        }
+        XCTAssertTrue(app.buttons["Connect Apple Health"].waitForExistence(timeout: 5))
+        tap("Workout")
+        shot("22-tour-choose")
+        tap("Later")
+        XCTAssertTrue(app.buttons["Add water"].waitForExistence(timeout: 5), "the app itself")
+        XCTAssertFalse(app.buttons["Later"].exists, "the tour is gone")
+    }
+
+    /// Settings → Look around plays the tour again and comes back to Settings.
+    func testTourAgainFromSettings() {
+        XCTAssertTrue(app.buttons["Show month calendar"].waitForExistence(timeout: 10))
+        tap("Settings")
+        Thread.sleep(forTimeInterval: 0.8)
+        app.swipeUp()
+        app.swipeUp()
+        app.buttons["Look around"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 5))
+        tap("Close")
+        XCTAssertTrue(app.staticTexts["Settings"].waitForExistence(timeout: 5))
+    }
+
     private func shot(_ name: String) {
         // Let springs and fades settle so the picture is the resting state.
         Thread.sleep(forTimeInterval: 0.8)

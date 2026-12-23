@@ -33,10 +33,11 @@ compiles, the tests pass and the walkthrough passes. "Not compiled" is never a d
 - `-uiTesting`: in-memory store, no Apple Health, no reminders, no notification prompt.
 - `-fixedDate 2026-03-14T09:41:00`: pins the app clock (local time) so screens and tests are repeatable.
 - `-screen sleep`, `-screen sleep-insights`, `-screen calendar` (DEBUG): open that view, for screenshots.
-- `-onboarding YES`: shows the first-run flow (OnboardingScreen, then the whispered hints) even on a
-  launch that already finished it. A real first launch shows it once and asks for Apple Health there,
-  not at launch.
-- `-coach calendar` (or `water`, `wheel`, `insights`, DEBUG): starts the first-run hints at that step.
+- `-onboarding YES`: shows the first-launch tour (TourScreen: the real screens on a sample day) even on
+  a launch that already finished it. A real first launch shows it once and asks for Apple Health at its
+  end, not at launch. Settings → Look around plays it again without the choosing step.
+- `-tourStop walk` (or any routine, `insights`, `month`, `choose`; DEBUG, with `-onboarding YES`): opens
+  the tour at that stop, holding still, for screenshots.
 - `-soak YES` (DEBUG): pages through every view until killed, for memory checks.
 
 ## Layout

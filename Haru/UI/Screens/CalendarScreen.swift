@@ -11,6 +11,7 @@ struct CalendarScreen: View {
         return Array(s[first...] + s[..<first])
     }
     @Environment(AppStore.self) private var store
+    @Environment(\.ringsShown) private var ringsShown
     @Binding var monthOffset: Int
     @State private var filter: RoutineID? = nil
     @State private var drag: CGFloat = 0
@@ -129,7 +130,7 @@ struct CalendarScreen: View {
 
     private func dayCell(_ date: Date, number: Int, shown: [RoutineID], hue: Color) -> some View {
         let past = date <= store.today && date >= firstDay
-        let frac = past ? fraction(date, shown) : 0
+        let frac = past && ringsShown != false ? fraction(date, shown) : 0
         let full = past && frac >= 1
         let isToday = date == store.today
         let selected = daySheet && selectedDay == date
@@ -155,7 +156,8 @@ struct CalendarScreen: View {
             .shadow(color: full ? hue.opacity(0.4) : .clear, radius: 2.5)
             .frame(maxWidth: .infinity).frame(height: 58)
             .contentShape(Rectangle())
-            .animation(Theme.ease, value: frac)
+            // On the tour the rings draw in one day after another.
+            .animation(ringsShown == nil ? Theme.ease : Theme.ease.delay(Double(number) * 0.035), value: frac)
         }
         .buttonStyle(.plain)
         // Not .disabled: that would dim the future numbers below the original's grey.

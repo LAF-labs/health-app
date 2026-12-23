@@ -10,6 +10,7 @@ struct PageLayout<Hero: View, Number: View, Sub: View, Action: View>: View {
     @ViewBuilder var number: () -> Number
     @ViewBuilder var sub: () -> Sub
     @ViewBuilder var action: () -> Action
+    @Environment(\.touring) private var touring
 
     private var statRow: some View {
         HStack {
@@ -42,24 +43,41 @@ struct PageLayout<Hero: View, Number: View, Sub: View, Action: View>: View {
                 .frame(maxWidth: .infinity, minHeight: 180, maxHeight: 340)
                 .padding(.horizontal, Theme.margin)
                 .layoutPriority(1)
-            number()
-                .frame(height: 88)
-                .padding(.top, 4)
-            sub()
-                .bodyStyle(Theme.muted)
-                .lineLimit(1).minimumScaleFactor(0.75)
-                .frame(minHeight: 24)
-                .padding(.top, 4)
+            ZStack {
+                number().opacity(touring == .hello ? 0 : 1)
+                if touring == .hello {
+                    Text(verbatim: "Haru").font(Fonts.display(80)).tracking(-4).foregroundStyle(Theme.text)
+                        .rise(true, delay: 0.5)
+                        .transition(.lift)
+                }
+            }
+            .frame(height: 88)
+            .padding(.top, 4)
+            ZStack {
+                sub().opacity(touring == .hello ? 0 : 1)
+                if touring == .hello {
+                    Text(L("Just today, lightly.")).rise(true, delay: 0.8).transition(.lift)
+                }
+            }
+            .bodyStyle(Theme.muted)
+            .lineLimit(1).minimumScaleFactor(0.75)
+            .frame(minHeight: 24)
+            .padding(.top, 4)
             // At large text sizes the row falls back to the default size rather than truncating.
+            // On the tour the page shows only itself: the row and the action leave room for the tour's own.
             ViewThatFits(in: .horizontal) {
                 statRow
                 statRow.dynamicTypeSize(...DynamicTypeSize.large)
             }
-            .frame(minHeight: 24)
+            .opacity(touring == .no ? 1 : 0)
+            .allowsHitTesting(touring == .no)
+            .frame(minHeight: touring == .no ? 24 : 60)
             .padding(.horizontal, Theme.statMargin)
             .padding(.top, 20)
             Spacer(minLength: 20)
             action()
+                .opacity(touring == .no ? 1 : 0)
+                .allowsHitTesting(touring == .no)
                 .frame(height: 56)
                 .padding(.horizontal, Theme.margin)
             Color.clear.frame(height: Wheel.height + 18)
