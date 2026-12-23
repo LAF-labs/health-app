@@ -37,6 +37,25 @@ final class WalkthroughTests: XCTestCase {
         XCTAssertFalse(app.buttons["Later"].exists, "the tour is gone")
     }
 
+    /// Left alone, the tour glides to the month by itself; the title there goes back to the page it came from.
+    func testTourGlidesToTheMonthAndBack() {
+        app.terminate()
+        app.launchArguments += ["-onboarding", "YES"]
+        app.launch()
+        tap("Look around")
+        XCTAssertTrue(app.buttons["Back to today"].waitForExistence(timeout: 60), "the month comes by itself")
+        shot("23-tour-glided-month")
+        tap("Back to today")
+        XCTAssertTrue(app.staticTexts["Small habits, one tap each"].waitForExistence(timeout: 5), "back on the last page")
+
+        app.terminate()
+        app.launch()
+        tap("Look around")
+        tap("Show month calendar")
+        tap("Back to today")
+        XCTAssertTrue(app.staticTexts["One tap for every glass"].waitForExistence(timeout: 5), "back on the water page")
+    }
+
     /// Settings → Look around plays the tour again and comes back to Settings.
     func testTourAgainFromSettings() {
         XCTAssertTrue(app.buttons["Show month calendar"].waitForExistence(timeout: 10))
