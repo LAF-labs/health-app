@@ -21,6 +21,8 @@ struct WatchRoot: View {
             }
         }
         .tabViewStyle(.verticalPage)
+        // Words are looked up while drawing: a new language draws every page again, on the same page.
+        .id(store.memory.phone?.language)
         .onOpenURL { url in
             if let id = url.host().flatMap(RoutineID.init(rawValue:)), pages.contains(id) { page = id }
         }

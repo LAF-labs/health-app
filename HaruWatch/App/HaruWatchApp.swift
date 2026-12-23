@@ -44,13 +44,35 @@ final class WatchDelegate: NSObject, WKApplicationDelegate {
         Watch.store.onTap = { Watch.link.send() }
         Watch.link.onIdle = { [weak self] in self?.finish() }
         Watch.link.start()
+        planRefresh()
+    }
+
+    /// The iPhone can only nudge the watch face a limited number of times a day, and not at all for a widget
+    /// in the Smart Stack. So the watch also asks by itself, about every half hour (watchOS decides when).
+    private func planRefresh() {
+        WKApplication.shared().scheduleBackgroundRefresh(withPreferredDate: Date().addingTimeInterval(1800), userInfo: nil) { @Sendable error in
+            if let error { Log.watch.error("background refresh not planned: \(error)") }
+        }
+    }
+
+    private func refresh(_ task: WKApplicationRefreshBackgroundTask) {
+        planRefresh()
+        Task {
+            await Watch.store.refresh()
+            Watch.link.send()
+            // Long enough for a nearby iPhone to wake up and answer.
+            try? await Task.sleep(for: .seconds(5))
+            task.setTaskCompletedWithSnapshot(false)
+        }
     }
 
     /// The iPhone sent something while the app was not on screen. The task stays open until it is in.
     func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>) {
         for task in backgroundTasks {
-            if let task = task as? WKWatchConnectivityRefreshBackgroundTask { waiting.append(task) } else {
-                task.setTaskCompletedWithSnapshot(false)
+            switch task {
+            case let task as WKWatchConnectivityRefreshBackgroundTask: waiting.append(task)
+            case let task as WKApplicationRefreshBackgroundTask: refresh(task)
+            default: task.setTaskCompletedWithSnapshot(false)
             }
         }
         Watch.link.checkIdle()
