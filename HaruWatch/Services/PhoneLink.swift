@@ -39,8 +39,9 @@ final class PhoneLink: NSObject {
         let taps = store.memory.pending
         do {
             let data = try JSONEncoder().encode(taps)
-            // Tried even when the iPhone is said to be out of reach: that can be out of date, and a refusal
-            // only means the taps are queued.
+            // Out of reach: into the queue at once. Tried directly all the same, as reachability can be out of
+            // date; the iPhone takes each tap once, whichever way it comes.
+            if !session.isReachable { queue(taps) }
             // Called on WatchConnectivity's queue: without @Sendable they would count as main-actor code and trap.
             session.sendMessageData(data, replyHandler: { @Sendable [weak self] reply in
                 Task { @MainActor in self?.receive(reply) }

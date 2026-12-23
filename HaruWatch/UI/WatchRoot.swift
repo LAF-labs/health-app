@@ -129,7 +129,7 @@ private struct PageNumber: View {
                         store.undo()
                     } label: {
                         Text(L("Undo")).foregroundStyle(Theme.undo)
-                            .frame(minWidth: 90, minHeight: 44, alignment: .leading)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
