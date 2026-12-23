@@ -14,7 +14,8 @@ struct TodayProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping @Sendable (TodayEntry) -> Void) {
-        completion(entry(at: .now, WidgetData.snapshot))
+        let snap = WidgetData.snapshot
+        completion(snap == nil && context.isPreview ? placeholder(in: context) : entry(at: .now, snap))
     }
 
     func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<TodayEntry>) -> Void) {

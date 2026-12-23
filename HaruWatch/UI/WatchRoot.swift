@@ -21,6 +21,7 @@ struct WatchRoot: View {
             }
         }
         .tabViewStyle(.verticalPage)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         // Words are looked up while drawing: a new language draws every page again, on the same page.
         .id(store.memory.phone?.language)
         .onOpenURL { url in
@@ -113,7 +114,7 @@ private struct PageNumber: View {
     var body: some View {
         let words = WidgetWords.words(id, day)
         VStack(alignment: .leading, spacing: 0) {
-            WatchNumber(parts: words.parts)
+            WatchNumber(name: L(String.LocalizationValue(id.label)), parts: words.parts)
                 .contentTransition(.numericText())
                 .animation(.snappy, value: day.value(id))
             ZStack(alignment: .leading) {
@@ -148,6 +149,8 @@ private struct PageNumber: View {
 
 /// Large digits with small muted units, as on the iPhone.
 struct WatchNumber: View {
+    /// Spoken first, since the page shows no name.
+    var name: String
     var parts: [WidgetSnapshot.Part]
 
     var body: some View {
@@ -164,7 +167,7 @@ struct WatchNumber: View {
         .monospacedDigit()
         .lineLimit(1).minimumScaleFactor(0.6)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Format.spoken(parts.map(\.text).joined(separator: " ")))
+        .accessibilityLabel("\(name), \(Format.spoken(parts.map(\.text).joined(separator: " ")))")
     }
 }
 

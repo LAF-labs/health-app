@@ -60,7 +60,9 @@ struct RoutineProvider: AppIntentTimelineProvider {
     }
 
     func snapshot(for configuration: RoutineWidgetIntent, in context: Context) async -> RoutineEntry {
-        entry(configuration.routine.id, at: .now, WidgetData.snapshot)
+        let id = configuration.routine.id, snap = WidgetData.snapshot
+        guard snap != nil || !context.isPreview else { return RoutineEntry(date: .now, display: WidgetData.sample(id), waterStep: 250) }
+        return entry(id, at: .now, snap)
     }
 
     func timeline(for configuration: RoutineWidgetIntent, in context: Context) async -> Timeline<RoutineEntry> {

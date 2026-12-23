@@ -19,16 +19,19 @@ enum WidgetBridge {
     }
 
     /// Water tapped in on a widget while the app was away: log it as if tapped here, at the time it was tapped.
-    static func takeWidgetWater(into store: AppStore) {
-        guard let shared else { return }
+    /// True when there was any.
+    @discardableResult
+    static func takeWidgetWater(into store: AppStore) -> Bool {
+        guard let shared, !store.storageBlocked else { return false }
         let pending = WidgetShare.takePending(from: shared)
-        guard !pending.isEmpty else { return }
+        guard !pending.isEmpty else { return false }
         for glass in pending {
             let entry = WaterEntry(id: glass.id, ml: glass.ml, date: glass.date)
             store.injectWater(entry, on: glass.date)
             store.healthService?.saveWater(entry)
         }
         publish(store)
+        return true
     }
 
     static func makeSnapshot(_ store: AppStore) -> WidgetSnapshot {

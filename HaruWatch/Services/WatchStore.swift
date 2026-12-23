@@ -2,6 +2,7 @@ import Foundation
 import HaruCore
 import HealthKit
 import Observation
+import WatchKit
 import WidgetKit
 
 /// Today on the watch: what the iPhone last sent, the taps it has not confirmed yet, and the steps and
@@ -21,6 +22,8 @@ final class WatchStore {
     @ObservationIgnored private let hk = HKHealthStore()
     @ObservationIgnored private let shared = UserDefaults(suiteName: WidgetShare.appGroup)
     @ObservationIgnored private var undoTask: Task<Void, Never>?
+
+    @ObservationIgnored private var asked = false
 
     private static let key = "watchMemory"
 
@@ -77,7 +80,8 @@ final class WatchStore {
         undoable = event
         undoTask?.cancel()
         undoTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(5))
+            // VoiceOver needs longer to reach Undo.
+            try? await Task.sleep(for: .seconds(WKAccessibilityIsVoiceOverRunning() ? 12 : 5))
             if !Task.isCancelled { self?.undoable = nil }
         }
         return reached
@@ -94,6 +98,11 @@ final class WatchStore {
         return before < 1 && day.progress(id) >= 1
     }
 
+    private func turnDay() {
+        let now = Day(Date())
+        if now != today { today = now; forgetUndo() }
+    }
+
     private func forgetUndo() {
         undoTask?.cancel()
         undoable = nil
@@ -103,9 +112,14 @@ final class WatchStore {
 
     func receive(_ state: PhoneState) {
         guard memory.receive(state) else { return }
+        // Often the first thing to happen after midnight, with the app still in memory from yesterday.
+        turnDay()
         // The watch speaks the language chosen on the iPhone.
+        let before = Lang.code
         if let language = AppLanguage(rawValue: state.language) { Lang.apply(language) }
         save()
+        // The names of the ready-made widgets follow it too.
+        if Lang.code != before { WidgetCenter.shared.invalidateConfigurationRecommendations() }
     }
 
     private func save() {
@@ -134,18 +148,22 @@ final class WatchStore {
 
     /// Steps and workouts as the watch counts them, ahead of the iPhone.
     func refresh() async {
-        let now = Day(Date())
-        if now != today { today = now; forgetUndo() }
+        turnDay()
+        let now = today
         let settings = day.settings
         // Not before the iPhone has said which routines read from Apple Health.
         guard !demo, memory.phone != nil, HKHealthStore.isHealthDataAvailable(),
               [RoutineID.walk, .run, .workout].contains(where: { settings.isOn($0) && settings.healthOn($0) }) else { return publish() }
-        do {
-            // Answered once for both: the watch shows the sheet only if the iPhone never did.
-            try await hk.requestAuthorization(toShare: [], read: HealthReader.types)
-        } catch {
-            Log.health.error("authorization request failed: \(error)")
-            return publish()
+        if !asked {
+            // Once per launch: a sheet that was put away must not come back every few seconds.
+            asked = true
+            do {
+                try await hk.requestAuthorization(toShare: [], read: HealthReader.types)
+            } catch {
+                asked = false
+                Log.health.error("authorization request failed: \(error)")
+                return publish()
+            }
         }
         let start = now.start()
         if let days = await HealthReader(hk: hk).activity(from: start, to: Calendar.current.adding(.day, 1, to: start)),

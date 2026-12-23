@@ -33,7 +33,7 @@ enum WidgetData {
     static var snapshot: WidgetSnapshot? { shared.flatMap(WidgetShare.snapshot(in:)) }
 
     static func display(_ id: RoutineID, at date: Date, in snapshot: WidgetSnapshot?) -> RoutineDisplay {
-        guard let snapshot, let item = snapshot.item(id) else { return sample(id) }
+        guard let snapshot, let item = snapshot.item(id) else { return empty(id) }
         let calendar = Calendar.current
         let sameDay = calendar.isDate(snapshot.dayStart, inSameDayAs: date)
         var d = RoutineDisplay(id: id, on: item.on, label: item.label,
@@ -54,6 +54,22 @@ enum WidgetData {
     }
 
     static func label(_ id: RoutineID) -> String { snapshot?.item(id)?.label ?? String(localized: String.LocalizationValue(id.label)) }
+
+    /// Placed before the app has run: nothing logged yet, never the sample's numbers as if they were real.
+    static func empty(_ id: RoutineID) -> RoutineDisplay {
+        var d = sample(id)
+        d.parts = switch id {
+        case .water: [.init("0"), .init("%", small: true)]
+        case .sleep: [.init("0"), .init("h", small: true), .init("00"), .init("m", small: true)]
+        case .walk: [.init("0")]
+        case .run: [.init("0.0"), .init("km", small: true)]
+        case .workout: [.init("0"), .init("min", small: true)]
+        case .routine: [.init("0")]
+        }
+        d.detail = ""
+        d.progress = 0
+        return d
+    }
 
     /// Gallery previews before the app has run: a believable morning.
     static func sample(_ id: RoutineID) -> RoutineDisplay {

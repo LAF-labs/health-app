@@ -85,7 +85,11 @@ public struct WatchInbox: Codable, Sendable, Equatable {
             }
             fresh.append(event)
         }
-        received = Array(received.suffix(Self.limit))
+        // Everything just delivered stays noted, however much of it there is: a tap forgotten here would be
+        // sent again and counted again.
+        let ids = Set(events.map(\.id))
+        received = received.filter { !ids.contains($0) } + received.filter { ids.contains($0) }
+        received = Array(received.suffix(max(Self.limit, ids.count)))
         return fresh
     }
 }
@@ -100,10 +104,11 @@ public struct WatchMemory: Codable, Sendable, Equatable {
 
     public mutating func add(_ event: WatchEvent) { pending.append(event) }
 
-    /// Takes in what the iPhone sent. False when it is older than what is already here.
+    /// Takes in what the iPhone sent. False when it is older than what is already here. One written in the
+    /// future does not count as newer: the iPhone's clock was ahead for a while and has been set right.
     @discardableResult
-    public mutating func receive(_ state: PhoneState) -> Bool {
-        if let phone, state.sentAt < phone.sentAt { return false }
+    public mutating func receive(_ state: PhoneState, now: Date = Date()) -> Bool {
+        if let phone, state.sentAt < phone.sentAt, phone.sentAt < now.addingTimeInterval(60) { return false }
         phone = state
         let done = Set(state.received)
         pending.removeAll { done.contains($0.id) }

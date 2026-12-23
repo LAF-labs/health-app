@@ -38,6 +38,8 @@ struct HaruApp: App {
             // Not on top of the log itself: the glass fills and the Undo toast plays out first
             // (5 s, or 12 s with VoiceOver), then the notification prompt may come.
             store.onHandLog = {
+                // A tap on the watch logs while the iPhone is in a pocket: no time for a question.
+                guard UIApplication.shared.applicationState != .background else { return }
                 guard !Reminders.mayAsk, !Self.askQueued else { return }
                 Self.askQueued = true
                 Task { @MainActor in

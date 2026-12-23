@@ -57,6 +57,14 @@ import Testing
         #expect(m.state(on: day).waterML == 500)
     }
 
+    @Test func aPhoneClockThatWasAheadDoesNotSilenceIt() {
+        var m = WatchMemory()
+        m.receive(phone(at: 86_400), now: noon)   // the iPhone's clock ran a day ahead
+        let taken = m.receive(phone(DayLog(water: [WaterEntry(ml: 500, date: noon)]), at: 5), now: noon.addingTimeInterval(5))
+        #expect(taken)
+        #expect(m.state(on: day).waterML == 500)
+    }
+
     @Test func aNewDayStartsEmptyWithTheSameSettings() {
         var m = WatchMemory()
         var state = phone(DayLog(water: [WaterEntry(ml: 500, date: noon)]))
@@ -142,6 +150,16 @@ import Testing
         for t in taps { _ = inbox.accept([t]) }
         #expect(inbox.received.count == WatchInbox.limit)
         #expect(inbox.accept([taps[taps.count - 1]]).isEmpty)
+    }
+
+    @Test func aHugeDeliveryIsNotedInFull() {
+        var inbox = WatchInbox()
+        let taps = (0..<(WatchInbox.limit + 50)).map { water(100, after: Double($0)) }
+        let first = inbox.accept(taps)
+        #expect(first.count == taps.count)
+        // Until the answer arrives the watch sends all of them again.
+        #expect(inbox.accept(taps).isEmpty)
+        #expect(Set(inbox.received) == Set(taps.map(\.id)))
     }
 
     // MARK: On the way

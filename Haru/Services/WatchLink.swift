@@ -20,7 +20,11 @@ final class WatchLink: NSObject {
 
     init(store: AppStore) {
         self.store = store
-        inbox = UserDefaults.standard.data(forKey: Self.inboxKey)
+        inbox = Self.savedInbox()
+    }
+
+    private static func savedInbox() -> WatchInbox {
+        UserDefaults.standard.data(forKey: inboxKey)
             .flatMap { try? JSONDecoder().decode(WatchInbox.self, from: $0) } ?? WatchInbox()
     }
 
@@ -67,6 +71,8 @@ final class WatchLink: NSObject {
     /// a tap, and the records drop a repeat by its id.
     private func take(_ events: [WatchEvent]) {
         guard !store.storageBlocked else { held += events; return }
+        // Started before the first unlock, when the note of earlier taps may not have been readable either.
+        if !held.isEmpty { inbox = Self.savedInbox() }
         let before = inbox
         let fresh = inbox.accept(held + events)
         held = []
@@ -91,6 +97,8 @@ final class WatchLink: NSObject {
         do {
             take(try JSONDecoder().decode([WatchEvent].self, from: data))
             guard !store.storageBlocked else { return Data() }
+            // Glasses tapped in on an iPhone widget would otherwise reach the watch only once the app is opened.
+            if WidgetBridge.takeWidgetWater(into: store) { store.flush() }
             // Steps may have moved on since Apple Health last woke the app; they follow in a moment.
             store.healthService?.refreshSoon()
             return try JSONEncoder().encode(makeState())

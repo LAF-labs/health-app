@@ -48,8 +48,7 @@ final class AppStore {
     /// the empty state in memory never overwrites the person's history.
     @ObservationIgnored private(set) var storageBlocked = false
 
-    init(inMemory: Bool = false, clock: AppClock = .system) {
-        let dir = URL.applicationSupportDirectory
+    init(inMemory: Bool = false, clock: AppClock = .system, folder dir: URL = .applicationSupportDirectory) {
         do {
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         } catch {
@@ -113,14 +112,17 @@ final class AppStore {
         guard storageBlocked else { return }
         let result = Self.load(url)
         if case .unreadable = result { return }
-        storageBlocked = false
-        guard case .loaded(let saved) = result else { return }
+        guard case .loaded(let saved) = result else { storageBlocked = false; return }
         // Apple Health days read while blocked are newer than the saved cache.
         var mergedHealth = saved.health
         for (k, v) in health { mergedHealth[k] = v }
         settings = saved.settings
         logs = saved.logs
         health = mergedHealth
+        // Only now: whoever hears of the settings above must not log onto, or save, records not yet read.
+        storageBlocked = false
+        save()
+        onSettingsChange?()
     }
 
     private func save() {
