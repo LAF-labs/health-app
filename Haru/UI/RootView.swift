@@ -110,7 +110,7 @@ struct RootView: View {
                 }
 
                 if settings {
-                    SettingsScreen(tour: { withAnimation(.easeInOut(duration: 0.5)) { replay = true } }, close: { withAnimation(Theme.ease) { settings = false } })
+                    SettingsScreen(covered: replay, tour: { withAnimation(.easeInOut(duration: 0.5)) { replay = true } }, close: { withAnimation(Theme.ease) { settings = false } })
                         // Slides in from past the screen's edge, its backdrop included.
                         .transition(.offset(x: W + side * 2 + geo.safeAreaInsets.leading + geo.safeAreaInsets.trailing))
                         // No accessibilityHidden here: a false one would bring back the views Settings hides itself.

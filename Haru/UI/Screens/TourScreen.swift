@@ -40,6 +40,7 @@ struct TourScreen: View {
             let W = geo.size.width
             ZStack(alignment: .top) {
                 Theme.bg.ignoresSafeArea().bleedSideways()
+                backdrop
 
                 Group {
                     pages(W: W)
@@ -91,6 +92,20 @@ struct TourScreen: View {
 
     // MARK: The real screens
 
+    /// One glow behind every page, turning from one routine's color to the next (the pages leave out
+    /// their own, which would meet in a line at the edge between two of them).
+    private var backdrop: some View {
+        GeometryReader { geo in
+            RadialGradient(colors: [active.bloom, .clear], center: UnitPoint(x: 0.5, y: 0.36), startRadius: 0, endRadius: geo.size.width * 0.75)
+                .frame(width: geo.size.width * 3)
+                .frame(width: geo.size.width)
+                .scaleEffect(x: 1.8, y: 1, anchor: UnitPoint(x: 0.5, y: 0.36))
+        }
+        .ignoresSafeArea()
+        .opacity(onPages || stage == .insights ? 1 : 0)
+        .allowsHitTesting(false)
+    }
+
     private func pages(W: CGFloat) -> some View {
         // The neighbour waits past the screen's edge, as on the app's own pager.
         let gap = bleed * 2
@@ -123,7 +138,7 @@ struct TourScreen: View {
         let room = height - Self.insightsTop - Self.captionBottom - Self.captionHeight - 14
         let k = min(1, room / Self.insightsHeight)
         return GeometryReader { geo in
-            InsightPage(id: active)
+            InsightPage(id: active, brief: true)
                 .frame(width: geo.size.width / k, height: Self.insightsHeight, alignment: .top)
                 .scaleEffect(k, anchor: .topLeading)
                 .frame(width: geo.size.width, height: room, alignment: .topLeading)
@@ -142,9 +157,9 @@ struct TourScreen: View {
             .allowsHitTesting(false)
             .overlay(alignment: .bottom) {
                 // The list runs on under the words; the page's own dark lifts them off it.
-                LinearGradient(stops: [.init(color: Theme.bg.opacity(0), location: 0), .init(color: Theme.bg, location: 0.4)],
+                LinearGradient(stops: [.init(color: Theme.bg.opacity(0), location: 0), .init(color: Theme.bg, location: 0.22)],
                                startPoint: .top, endPoint: .bottom)
-                    .frame(height: Self.captionBottom + Self.captionHeight + 90)
+                    .frame(height: Self.captionBottom + Self.captionHeight + 80)
                     .bleedSideways()
                     .ignoresSafeArea()
             }
@@ -220,7 +235,7 @@ struct TourScreen: View {
     /// From the screen's foot to the words: wheel, button, a breath.
     private static let captionBottom: CGFloat = Wheel.height + 18 + 56 + 20
     private static let insightsTop: CGFloat = 66
-    /// Title, number, chart, weekdays and the three figures; the 30-day strip is left below the edge.
+    /// Title, number, chart, weekdays and the three figures.
     private static let insightsHeight: CGFloat = 546
 
     private var line: String {
@@ -243,7 +258,7 @@ struct TourScreen: View {
 
     private var header: some View {
         HStack {
-            Button { touched(); Haptics.soft(0.6); if stage == .month { go(.pages, .routine) } else { go(.month) } } label: {
+            Button { touched(); Haptics.soft(0.6); if stage == .month { go(.pages) } else { go(.month) } } label: {
                 HStack(spacing: 8) {
                     Text(stage == .month ? monthName : L("Today")).titleStyle().contentTransition(.opacity)
                     Icon(d: Glyph.chevronDown, size: 18, color: Theme.muted, width: 2)
@@ -264,7 +279,7 @@ struct TourScreen: View {
                 Button { touched(); Haptics.tap(); skip() } label: {
                     Text(stage == .choose ? L("Later") : replay ? L("Close") : L("Skip")).bodyStyle(Theme.muted)
                         .contentTransition(.opacity)
-                        .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                        .frame(minWidth: 44, minHeight: 44, alignment: .trailing).contentShape(Rectangle())
                 }
                 .buttonStyle(PressStyle())
                 .transition(.opacity)
@@ -312,6 +327,8 @@ struct TourScreen: View {
                 .offset(y: stage == .hello || stage == .month ? 150 : 0)
                 .opacity(stage == .hello || stage == .month ? 0 : 1)
                 .animation(.timingCurve(0.3, 1.35, 0.4, 1, duration: 0.7), value: stage)
+                // While the wheel is still rising, a finger in its place must not turn the page behind it.
+                .background { Color.clear.contentShape(Rectangle()).gesture(DragGesture(minimumDistance: 0)) }
         }
     }
 
@@ -368,8 +385,8 @@ struct TourScreen: View {
         switch stage {
         case .hello: break
         case .pages: if idx > 0 { go(.pages, ids[idx - 1]) } else { go(.hello) }
-        case .insights: go(.pages)
-        case .month: go(.pages, ids.last)
+        // `active` is still the page it came from, by Next or by the title.
+        case .insights, .month: go(.pages)
         case .choose: go(.month)
         }
     }

@@ -92,6 +92,7 @@ struct PageLayout<Hero: View, Number: View, Sub: View, Action: View>: View {
                     .scaleEffect(x: 1.8, y: 1, anchor: UnitPoint(x: 0.5, y: 0.36))
                     .ignoresSafeArea()
                     .allowsHitTesting(false)
+                    .opacity(touring == .no ? 1 : 0)
             }
         }
     }
