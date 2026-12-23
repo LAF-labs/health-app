@@ -38,4 +38,28 @@ final class WaterLevelTests: XCTestCase {
             last = level
         }
     }
+
+    /// The watch stops redrawing water that lies still, so it must notice both the rest and its end.
+    func testWaterComesToRestAndWakesAgain() {
+        let sim = FluidSim(fill: 0.4)
+        var time = 1000.0
+        func run(_ seconds: Double, tilt: Double) {
+            for _ in 0..<Int(seconds * 30) {
+                time += 1.0 / 30
+                _ = sim.step(at: time, pull: (sin(tilt), -cos(tilt)), lean: nil)
+            }
+        }
+        run(10, tilt: 0)
+        XCTAssertTrue(sim.calm)
+        run(0.1, tilt: 0.3)
+        XCTAssertFalse(sim.calm, "a turn of the wrist")
+        run(10, tilt: 0.3)
+        XCTAssertTrue(sim.calm)
+        sim.setFill(0.6)
+        run(0.1, tilt: 0.3)
+        XCTAssertFalse(sim.calm, "a glass poured in")
+        run(10, tilt: 0.3)
+        XCTAssertTrue(sim.calm)
+        XCTAssertEqual(sim.fill, 0.6, accuracy: 0.002)
+    }
 }

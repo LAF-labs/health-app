@@ -8,6 +8,7 @@ struct HaruApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var store: AppStore
     @State private var health: HealthService
+    @State private var watch: WatchLink
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -17,22 +18,28 @@ struct HaruApp: App {
         _store = State(initialValue: store)
         let health = HealthService(store: store)
         _health = State(initialValue: health)
+        let watch = WatchLink(store: store)
+        _watch = State(initialValue: watch)
         // Demo data stands in for Apple Health: keep refreshes and write-backs from replacing it.
         if Launch.isolated { store.healthService = nil }
         if !Launch.isolated {
             Diagnostics.shared.start()
             // Before the scene: a background launch by Apple Health must find its observers in place.
             health.resumeObservers()
-            let resync = { [weak store] in
+            watch.start()
+            let resync = { [weak store, weak watch] in
                 guard let store else { return }
                 Reminders.sync(store)
                 WidgetBridge.publish(store)
+                watch?.publish()
             }
             store.onSettingsChange = resync
             store.onDataChange = resync
             // Not on top of the log itself: the glass fills and the Undo toast plays out first
             // (5 s, or 12 s with VoiceOver), then the notification prompt may come.
             store.onHandLog = {
+                // A tap on the watch logs while the iPhone is in a pocket: no time for a question.
+                guard UIApplication.shared.applicationState != .background else { return }
                 guard !Reminders.mayAsk, !Self.askQueued else { return }
                 Self.askQueued = true
                 Task { @MainActor in
@@ -68,6 +75,7 @@ struct HaruApp: App {
                     // (the language may have changed too).
                     if phase == .active { WidgetBridge.takeWidgetWater(into: store) }
                     if phase != .inactive { WidgetBridge.publish(store) }
+                    if phase != .inactive, !Launch.isolated { watch.publish() }
                 }
                 .task {
                     Haptics.prepare()

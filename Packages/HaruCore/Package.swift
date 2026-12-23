@@ -5,7 +5,7 @@ import PackageDescription
 
 let package = Package(
     name: "HaruCore",
-    platforms: [.iOS(.v17), .macOS(.v14)],
+    platforms: [.iOS(.v17), .macOS(.v14), .watchOS(.v10)],
     products: [.library(name: "HaruCore", targets: ["HaruCore"])],
     targets: [
         .target(name: "HaruCore"),

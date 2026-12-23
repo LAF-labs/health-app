@@ -37,6 +37,7 @@ compiles, the tests pass and the walkthrough passes. "Not compiled" is never a d
   launch that already finished it. A real first launch shows it once and asks for Apple Health there,
   not at launch.
 - `-coach calendar` (or `water`, `wheel`, `insights`, DEBUG): starts the first-run hints at that step.
+- On the watch app: `-demoData` (a sample day, no iPhone needed) and `-screen walk` (DEBUG).
 - `-soak YES` (DEBUG): pages through every view until killed, for memory checks.
 
 ## Layout
@@ -51,6 +52,14 @@ compiles, the tests pass and the walkthrough passes. "Not compiled" is never a d
   widget's + button queues `PendingWater` that the app takes in when it comes to the front. The widget
   target also compiles `Theme.swift`, `RoutineStyle.swift`, `SVGPath.swift` and the fonts (see the
   exception set on the `Haru` folder in the project).
+- `HaruWatch`: the watch app (watchOS 10+), embedded in the iPhone app. The iPhone owns the records: the
+  watch shows the last `PhoneState` it was sent plus its own unconfirmed taps (`WatchMemory`), and each tap
+  is resent until its id comes back, so none is lost or counted twice. That logic is in
+  `HaruCore/WatchShare.swift`; the two ends of the line are `Haru/Services/WatchLink.swift` and
+  `HaruWatch/Services/PhoneLink.swift`. The watch also compiles shared files from `Haru` (exception set)
+  and its face widgets are the `HaruWidgets` folder built for watchOS.
+- `HaruWatch/Resources/Art`: watchOS has no SwiftUI shaders, so the droplet, moon and heart are frames
+  rendered from `Shaders.metal`. After changing a shader, run `python3 scripts/watch/render.py`.
 
 ## Design rules (from Yulmu; these outrank any "improvement")
 

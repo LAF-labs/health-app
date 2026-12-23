@@ -33,7 +33,7 @@ enum WidgetData {
     static var snapshot: WidgetSnapshot? { shared.flatMap(WidgetShare.snapshot(in:)) }
 
     static func display(_ id: RoutineID, at date: Date, in snapshot: WidgetSnapshot?) -> RoutineDisplay {
-        guard let snapshot, let item = snapshot.item(id) else { return sample(id) }
+        guard let snapshot, let item = snapshot.item(id) else { return empty(id) }
         let calendar = Calendar.current
         let sameDay = calendar.isDate(snapshot.dayStart, inSameDayAs: date)
         var d = RoutineDisplay(id: id, on: item.on, label: item.label,
@@ -50,6 +50,22 @@ enum WidgetData {
             d.progress = min(1, Double(ml) / Double(goal))
             d.detail = (number.string(from: NSNumber(value: ml)) ?? "\(ml)") + snapshot.waterOfGoal
         }
+        return d
+    }
+
+    static func label(_ id: RoutineID) -> String { snapshot?.item(id)?.label ?? String(localized: String.LocalizationValue(id.label)) }
+
+    /// Placed before the app has run: nothing logged yet, never the sample's numbers as if they were real.
+    static func empty(_ id: RoutineID) -> RoutineDisplay {
+        var d = sample(id)
+        d.parts = switch id {
+        case .water: [.init("0"), .init("%", small: true)]
+        case .run: [.init("0.0"), .init("km", small: true)]
+        // Without units: they are words, and only the app knows them in its language.
+        case .sleep, .walk, .workout, .routine: [.init("0")]
+        }
+        d.detail = ""
+        d.progress = 0
         return d
     }
 
