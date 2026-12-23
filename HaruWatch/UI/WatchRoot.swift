@@ -117,6 +117,8 @@ private struct PageNumber: View {
                 .contentTransition(.numericText())
                 .animation(.snappy, value: day.value(id))
             ZStack(alignment: .leading) {
+                // Holds the line's full height, so the number stays put when a shrunken line gives way to Undo.
+                Text(verbatim: " ").accessibilityHidden(true)
                 // Beside the + of a small watch there is no room for every language's words.
                 ViewThatFits(in: .horizontal) {
                     Text(detail(words.detail))
