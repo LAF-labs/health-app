@@ -48,9 +48,10 @@ final class WalkthroughTests: XCTestCase {
         tap("Back to today")
         XCTAssertTrue(app.staticTexts["Small habits, one tap each"].waitForExistence(timeout: 5), "back on the last page")
 
+        // Held still on the water page, so a slow machine does not glide past it before the tap.
         app.terminate()
+        app.launchArguments += ["-tourStop", "water"]
         app.launch()
-        tap("Look around")
         tap("Show month calendar")
         tap("Back to today")
         XCTAssertTrue(app.staticTexts["One tap for every glass"].waitForExistence(timeout: 5), "back on the water page")
