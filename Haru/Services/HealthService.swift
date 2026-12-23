@@ -23,8 +23,7 @@ final class HealthService {
     }
 
     private var readTypes: Set<HKObjectType> {
-        [HKCategoryType(.sleepAnalysis), HKQuantityType(.stepCount), HKQuantityType(.distanceWalkingRunning),
-         HKObjectType.workoutType(), HKQuantityType(.appleExerciseTime)]
+        HealthReader.types.union([HKCategoryType(.sleepAnalysis)])
     }
 
     private var shareTypes: Set<HKSampleType> {
@@ -120,61 +119,20 @@ final class HealthService {
         let end = cal.adding(.day, 1, to: cal.startOfDay(for: store.clock.now))
         let start = cal.adding(.day, -days, to: end)
 
-        async let steps = dailySum(.stepCount, unit: .count(), from: start, to: end)
-        async let exercise = dailySum(.appleExerciseTime, unit: .minute(), from: start, to: end)
+        async let activity = HealthReader(hk: hk).activity(from: start, to: end)
         async let sleep = sleepByDay(from: start, to: end)
-        async let workouts = workoutsByDay(from: start, to: end)
         // A failed read (for example while the phone is locked, when Apple Health is unreadable)
         // must not replace good cached days with zeros.
-        guard let s = await steps, let sl = await sleep, let w = await workouts, let ex = await exercise else {
+        guard var out = await activity, let nights = await sleep else {
             Log.health.notice("refresh skipped: a read failed (phone locked?), keeping cached days")
             return
         }
-
-        var out: [Day: HealthDay] = [:]
-        var day = start
-        while day < end {
-            let key = Day(day)
-            var h = HealthDay()
-            h.steps = s[key] ?? 0
-            h.exerciseMinutes = ex[key] ?? 0
-            if let night = sl[key] { h.sleep = night.window; h.sleepMinutes = night.minutes }
-            if let wk = w[key] { h.runKm = wk.runKm; h.runSeconds = wk.runSeconds; h.workoutMinutes = wk.otherMinutes }
-            out[key] = h
-            day = cal.adding(.day, 1, to: day)
+        for (day, night) in nights where out[day] != nil {
+            out[day]?.sleep = night.window
+            out[day]?.sleepMinutes = night.minutes
         }
         store.setHealth(out)
         lastFullRefresh = store.clock.now
-    }
-
-    /// Whether a query error means the read failed, rather than that there is simply no data.
-    nonisolated private static func failed(_ error: Error?, _ what: String) -> Bool {
-        guard let error else { return false }
-        if let hk = error as? HKError, hk.code == .errorNoData { return false }
-        Log.health.error("\(what) read failed: \(error)")
-        return true
-    }
-
-    // MARK: Steps
-
-    /// One day's total of a cumulative quantity (steps, exercise minutes); HealthKit merges the
-    /// phone's and the watch's samples so nothing counts twice.
-    private func dailySum(_ id: HKQuantityTypeIdentifier, unit: HKUnit, from start: Date, to end: Date) async -> [Day: Double]? {
-        await withCheckedContinuation { cont in
-            let q = HKStatisticsCollectionQuery(
-                quantityType: HKQuantityType(id),
-                quantitySamplePredicate: HKQuery.predicateForSamples(withStart: start, end: end),
-                options: .cumulativeSum, anchorDate: start, intervalComponents: DateComponents(day: 1))
-            q.initialResultsHandler = { _, results, error in
-                if Self.failed(error, id.rawValue) { cont.resume(returning: nil); return }
-                var out: [Day: Double] = [:]
-                results?.enumerateStatistics(from: start, to: end) { stat, _ in
-                    out[Day(stat.startDate)] = stat.sumQuantity()?.doubleValue(for: unit) ?? 0
-                }
-                cont.resume(returning: out as [Day: Double]?)
-            }
-            hk.execute(q)
-        }
     }
 
     // MARK: Sleep
@@ -185,7 +143,7 @@ final class HealthService {
             let pred = HKQuery.predicateForSamples(withStart: start.addingTimeInterval(-6 * 3600), end: end)
             let q = HKSampleQuery(sampleType: HKCategoryType(.sleepAnalysis), predicate: pred, limit: HKObjectQueryNoLimit,
                                   sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]) { _, s, error in
-                cont.resume(returning: Self.failed(error, "sleep") ? nil : ((s as? [HKCategorySample]) ?? []))
+                cont.resume(returning: HealthReader.failed(error, "sleep") ? nil : ((s as? [HKCategorySample]) ?? []))
             }
             hk.execute(q)
         }
@@ -205,52 +163,6 @@ final class HealthService {
     /// The 6 PM to 6 PM window a night is counted in.
     static func nightBounds(endingAround date: Date) -> (start: Date, end: Date) {
         SleepMath.nightBounds(endingAround: date, calendar: Calendar.current)
-    }
-
-    // MARK: Workouts
-
-    private struct WorkoutDay { var runKm = 0.0; var runSeconds = 0.0; var otherMinutes = 0.0 }
-
-    private func workoutsByDay(from start: Date, to end: Date) async -> [Day: WorkoutDay]? {
-        let fetched: [HKWorkout]? = await withCheckedContinuation { cont in
-            let pred = HKQuery.predicateForSamples(withStart: start, end: end)
-            let q = HKSampleQuery(sampleType: HKObjectType.workoutType(), predicate: pred, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, s, error in
-                cont.resume(returning: Self.failed(error, "workouts") ? nil : ((s as? [HKWorkout]) ?? []))
-            }
-            hk.execute(q)
-        }
-        guard let workouts = fetched else { return nil }
-        let mine = HKSource.default().bundleIdentifier
-        var out: [Day: WorkoutDay] = [:]
-        // The same session is often saved twice: by the watch and by an app such as Strava or Nike Run
-        // Club. A workout that mostly overlaps one already counted (of the same kind) is that same one.
-        var counted: [(start: Date, end: Date, run: Bool)] = []
-        for w in workouts.sorted(by: { $0.duration > $1.duration }) {
-            // Runs added in this app are already counted from the local log.
-            if w.sourceRevision.source.bundleIdentifier == mine { continue }
-            let isRun = w.workoutActivityType == .running
-            let duplicate = counted.contains { c in
-                guard c.run == isRun else { return false }
-                let overlap = min(c.end, w.endDate).timeIntervalSince(max(c.start, w.startDate))
-                return overlap > 0.5 * min(c.end.timeIntervalSince(c.start), max(1, w.duration))
-            }
-            if duplicate { continue }
-            counted.append((w.startDate, w.endDate, isRun))
-            let key = Day(w.startDate)
-            var d = out[key] ?? WorkoutDay()
-            switch w.workoutActivityType {
-            case .running:
-                let dist = w.statistics(for: HKQuantityType(.distanceWalkingRunning))?.sumQuantity()?.doubleValue(for: .meterUnit(with: .kilo)) ?? 0
-                d.runKm += dist
-                d.runSeconds += w.duration
-            case .walking:
-                break
-            default:
-                d.otherMinutes += w.duration / 60
-            }
-            out[key] = d
-        }
-        return out
     }
 
     // MARK: Writing
@@ -363,10 +275,4 @@ final class HealthService {
             if !ok { Log.health.error("deleting adjusted sleep failed: \(String(describing: error))") }
         }
     }
-}
-
-/// Carries a value Apple documents as thread-safe but has not marked Sendable.
-private struct UncheckedSendable<Value>: @unchecked Sendable {
-    let value: Value
-    init(_ value: Value) { self.value = value }
 }

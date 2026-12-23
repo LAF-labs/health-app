@@ -14,7 +14,8 @@ struct TodayProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping @Sendable (TodayEntry) -> Void) {
-        completion(entry(at: .now, WidgetData.snapshot))
+        let snap = WidgetData.snapshot
+        completion(snap == nil && context.isPreview ? placeholder(in: context) : entry(at: .now, snap))
     }
 
     func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<TodayEntry>) -> Void) {
@@ -38,10 +39,40 @@ struct TodayWidget: Widget {
         }
         .configurationDisplayName("Today")
         .description("Your day at a glance.")
+        #if os(watchOS)
+        .supportedFamilies([.accessoryRectangular])
+        #else
         .supportedFamilies([.systemMedium])
+        #endif
     }
 }
 
+#if os(watchOS)
+/// The day's rings side by side, for the wide slot of a watch face and the Smart Stack.
+struct TodayWidgetView: View {
+    var entry: TodayEntry
+
+    var body: some View {
+        let perRow = entry.items.count > 4 ? 3 : max(1, entry.items.count)
+        let size: CGFloat = entry.items.count > 3 ? 28 : 40
+        VStack(spacing: 4) {
+            ForEach(Array(stride(from: 0, to: entry.items.count, by: perRow)), id: \.self) { start in
+                HStack(spacing: 0) {
+                    ForEach(entry.items[start..<min(entry.items.count, start + perRow)], id: \.id) { item in
+                        RoutineRing(id: item.id, progress: item.progress, size: size)
+                            .widgetAccentable()
+                            .frame(maxWidth: .infinity)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(Text(item.spoken))
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .containerBackground(for: .widget) { Color.clear }
+    }
+}
+#else
 struct TodayWidgetView: View {
     var entry: TodayEntry
 
@@ -71,3 +102,4 @@ struct TodayWidgetView: View {
         .environment(\.locale, entry.locale)
     }
 }
+#endif

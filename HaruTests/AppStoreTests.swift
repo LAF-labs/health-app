@@ -45,6 +45,34 @@ final class AppStoreTests: XCTestCase {
         XCTAssertEqual(store.settings.goals.waterML, 3000)
     }
 
+    /// Started before the first unlock: the saved file is there but cannot be read yet.
+    func testUnlockShowsRecordsBeforeAnyoneCanLogOntoThem() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { XCTAssertNoThrow(try FileManager.default.removeItem(at: folder)) }
+        let file = folder.appendingPathComponent("haru-state.json")
+        let glass = WaterEntry(ml: 500, date: time.now)
+        let saved = PersistedState(settings: AppSettings(), logs: [Day(time.now): DayLog(water: [glass])], health: [:])
+        try JSONEncoder().encode(saved).write(to: file)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path)
+
+        let blocked = AppStore(clock: time.clock, folder: folder)
+        XCTAssertTrue(blocked.storageBlocked)
+        // A tap held for the unlock is logged at the first word that the records are there, as `WatchLink` does.
+        var held: [WatchEvent] = [WatchEvent(date: time.now, kind: .water(ml: 250))]
+        blocked.onSettingsChange = { [unowned blocked] in
+            guard !blocked.storageBlocked, let tap = held.popLast() else { return }
+            blocked.take(tap)
+            blocked.flush()
+        }
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+        blocked.reloadIfBlocked()
+        XCTAssertFalse(blocked.storageBlocked)
+        XCTAssertEqual(blocked.waterML(blocked.today), 750)
+        let kept = try JSONDecoder().decode(PersistedState.self, from: Data(contentsOf: file))
+        XCTAssertEqual(kept.logs[Day(time.now)]?.water.count, 2)
+    }
+
     // MARK: Water
 
     func testAddWaterSumsAndUndoRemovesThatEntry() {
