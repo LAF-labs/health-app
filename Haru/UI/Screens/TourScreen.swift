@@ -52,7 +52,7 @@ struct TourScreen: View {
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                     if stage == .month {
-                        month.transition(.opacity.combined(with: .scale(scale: 1.04)))
+                        month(height: geo.size.height).transition(.opacity.combined(with: .scale(scale: 1.04)))
                     }
                 }
                 .environment(sample.store)
@@ -151,18 +151,13 @@ struct TourScreen: View {
         .allowsHitTesting(false)
     }
 
-    private var month: some View {
-        CalendarScreen(monthOffset: .constant(monthOffset))
+    /// The month's rings alone, whole above the words; a short phone gets them a little smaller.
+    private func month(height: CGFloat) -> some View {
+        let room = height - Self.captionBottom - Self.captionHeight
+        return CalendarScreen(monthOffset: .constant(monthOffset))
             .environment(\.ringsShown, ringsShown)
+            .scaleEffect(min(1, room / Self.monthHeight), anchor: .top)
             .allowsHitTesting(false)
-            .overlay(alignment: .bottom) {
-                // The list runs on under the words; the page's own dark lifts them off it.
-                LinearGradient(stops: [.init(color: Theme.bg.opacity(0), location: 0), .init(color: Theme.bg, location: 0.22)],
-                               startPoint: .top, endPoint: .bottom)
-                    .frame(height: Self.captionBottom + Self.captionHeight + 80)
-                    .bleedSideways()
-                    .ignoresSafeArea()
-            }
     }
 
     /// Early in a month there is little to see yet: show the one before.
@@ -236,7 +231,9 @@ struct TourScreen: View {
     private static let captionBottom: CGFloat = Wheel.height + 18 + 56 + 20
     private static let insightsTop: CGFloat = 66
     /// Title, number, chart, weekdays and the three figures.
-    private static let insightsHeight: CGFloat = 546
+    private static let insightsHeight: CGFloat = 566
+    /// Title, year, weekdays and six weeks.
+    private static let monthHeight: CGFloat = 475
 
     private var line: String {
         switch stage {

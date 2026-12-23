@@ -125,6 +125,8 @@ struct CalendarScreen: View {
                 ForEach(ids) { id in filterRow(id, month: month, days: days) }
             }
             .padding(.top, 24)
+            // The tour shows the rings alone.
+            .opacity(ringsShown == nil ? 1 : 0)
         }
     }
 
