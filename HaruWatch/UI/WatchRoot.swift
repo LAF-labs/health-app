@@ -211,10 +211,12 @@ private struct HabitsPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
+                // First, so the day's count is never cut off by the bottom of a small watch.
+                PageNumber(id: .routine, day: day).padding(.bottom, 8)
                 ForEach(day.settings.habits) { habit in row(habit) }
-                PageNumber(id: .routine, day: day).padding(.top, 8)
             }
             .padding(.horizontal, Theme.watchMargin)
+            .padding(.bottom, Theme.watchMargin)
         }
     }
 
