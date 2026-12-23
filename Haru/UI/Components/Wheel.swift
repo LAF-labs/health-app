@@ -8,8 +8,12 @@ struct Wheel: View {
     let ids: [RoutineID]
     @Binding var active: RoutineID
     var onInsights: (RoutineID) -> Void
-    /// Stays open, for the first-run hint that asks for the second tap.
+    /// Stays open, for the tour's look at the second tap.
     var holdOpen = false
+    /// A ring on the current routine: tap here.
+    var hint = false
+    /// A finger landed on the wheel.
+    var touched: () -> Void = {}
 
     @State private var open = false
     @State private var wasOpen = false
@@ -75,6 +79,7 @@ struct Wheel: View {
                     .position(x: p.left + p.w / 2, y: p.top + 28)
                     .opacity(open ? 1 : 0)
                 }
+                if hint { TapRing().position(x: t.left + t.w / 2, y: t.top + 28) }
             }
             .frame(width: W, height: Wheel.height)
             .contentShape(Rectangle())
@@ -153,6 +158,7 @@ struct Wheel: View {
                 if !touching {
                     touching = true
                     moved = false
+                    touched()
                     closeTask?.cancel(); closeTask = nil
                     wasOpen = open
                     if !open { open = true; Haptics.soft(0.5) }

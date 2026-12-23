@@ -152,6 +152,8 @@ private struct Mark: Identifiable {
 struct InsightPage: View {
     @Environment(AppStore.self) private var store
     let id: RoutineID
+    /// On the tour: without the 30-day strip, for a shorter sheet.
+    var brief = false
 
     private var cal: Calendar { Calendar.current }
     private var week: [Date] { (0..<7).map { cal.adding(.day, $0 - 6, to: store.today) } }
@@ -215,15 +217,17 @@ struct InsightPage: View {
                     .frame(width: W)
                     .padding(.top, 34)
 
-                    strip(width: W).padding(.top, 22)
-                    HStack {
-                        Text("30 days")
-                        Spacer()
-                        Text("\(month.filter { $0 == .met }.count) on goal")
+                    if !brief {
+                        strip(width: W).padding(.top, 22)
+                        HStack {
+                            Text("30 days")
+                            Spacer()
+                            Text("\(month.filter { $0 == .met }.count) on goal")
+                        }
+                        .font(Fonts.body(13)).foregroundStyle(Theme.muted)
+                        .frame(width: W)
+                        .padding(.top, 8)
                     }
-                    .font(Fonts.body(13)).foregroundStyle(Theme.muted)
-                    .frame(width: W)
-                    .padding(.top, 8)
                 }
                 .padding(.horizontal, Theme.margin)
             }

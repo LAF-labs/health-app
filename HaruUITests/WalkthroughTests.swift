@@ -16,6 +16,60 @@ final class WalkthroughTests: XCTestCase {
         app.launch()
     }
 
+    /// The first-launch tour: every stop by its button, then the choice, then the app itself.
+    func testFirstLaunchTour() {
+        app.terminate()
+        app.launchArguments += ["-onboarding", "YES"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Look around"].waitForExistence(timeout: 10))
+        shot("20-tour-hello")
+        tap("Look around")
+        // The tour glides on by itself until the first tap, so a slow machine may skip ahead a stop or two.
+        for stop in 1...8 where app.buttons["Next"].waitForExistence(timeout: 3) {
+            shot("21-tour-\(stop)")
+            app.buttons["Next"].firstMatch.tap()
+        }
+        XCTAssertTrue(app.buttons["Connect Apple Health"].waitForExistence(timeout: 5))
+        tap("Workout")
+        shot("22-tour-choose")
+        tap("Later")
+        XCTAssertTrue(app.buttons["Add water"].waitForExistence(timeout: 5), "the app itself")
+        XCTAssertFalse(app.buttons["Later"].exists, "the tour is gone")
+    }
+
+    /// Left alone, the tour glides to the month by itself; the title there goes back to the page it came from.
+    func testTourGlidesToTheMonthAndBack() {
+        app.terminate()
+        app.launchArguments += ["-onboarding", "YES"]
+        app.launch()
+        tap("Look around")
+        XCTAssertTrue(app.buttons["Back to today"].waitForExistence(timeout: 60), "the month comes by itself")
+        shot("23-tour-glided-month")
+        tap("Back to today")
+        XCTAssertTrue(app.staticTexts["Small habits, one tap each"].waitForExistence(timeout: 5), "back on the last page")
+
+        // Held still on the water page, so a slow machine does not glide past it before the tap.
+        app.terminate()
+        app.launchArguments += ["-tourStop", "water"]
+        app.launch()
+        tap("Show month calendar")
+        tap("Back to today")
+        XCTAssertTrue(app.staticTexts["One tap for every glass"].waitForExistence(timeout: 5), "back on the water page")
+    }
+
+    /// Settings → Look around plays the tour again and comes back to Settings.
+    func testTourAgainFromSettings() {
+        XCTAssertTrue(app.buttons["Show month calendar"].waitForExistence(timeout: 10))
+        tap("Settings")
+        Thread.sleep(forTimeInterval: 0.8)
+        app.swipeUp()
+        app.swipeUp()
+        app.buttons["Look around"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 5))
+        tap("Close")
+        XCTAssertTrue(app.staticTexts["Settings"].waitForExistence(timeout: 5))
+    }
+
     private func shot(_ name: String) {
         // Let springs and fades settle so the picture is the resting state.
         Thread.sleep(forTimeInterval: 0.8)

@@ -15,6 +15,10 @@ struct SettingsScreen: View {
     @Environment(AppStore.self) private var store
     /// Read so the list redraws in a newly picked language.
     @Environment(\.locale) private var locale
+    /// The tour plays over Settings: the list stays out of VoiceOver.
+    var covered = false
+    /// Plays the first-launch tour again.
+    var tour: () -> Void
     var close: () -> Void
     @State private var page: SettingsPage? = nil
     @State private var confirmErase = false
@@ -31,7 +35,7 @@ struct SettingsScreen: View {
                 .offset(x: page == nil ? 0 : -120)
                 .opacity(page == nil ? 1 : 0)
                 .allowsHitTesting(page == nil)
-                .accessibilityHidden(page != nil || confirmErase)
+                .accessibilityHidden(page != nil || confirmErase || covered)
 
             if let page {
                 Group {
@@ -108,6 +112,7 @@ struct SettingsScreen: View {
                 .padding(.top, Self.groupGap)
 
                 VStack(spacing: 0) {
+                    SettingsRow(icon: Glyph.compass, label: L("Look around")) { Haptics.tap(); tour() }
                     SettingsRow(icon: Glyph.star, label: L("Rate Haru")) { openURL(Links.review) }
                     SettingsRow(icon: Glyph.mail, label: L("Contact")) { openURL(Links.support) }
                     SettingsRow(icon: Glyph.lock, label: L("Privacy policy")) { openURL(Links.privacy) }

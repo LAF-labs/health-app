@@ -3340,59 +3340,6 @@
         }
       }
     },
-    "Automatic": {
-      "extractionState": "manual",
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "자동"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自動"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自動"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatisch"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatique"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automático"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatico"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automático"
-          }
-        }
-      }
-    },
     "Awake": {
       "extractionState": "manual",
       "localizations": {
@@ -4400,55 +4347,55 @@
         }
       }
     },
-    "Every day adds up here": {
+    "Every step lights the way": {
       "extractionState": "manual",
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "하루하루가 여기에 쌓여요"
+            "value": "걷는 만큼 발자국이 켜져요"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "毎日がここに積み重なります"
+            "value": "歩いた分だけ、足あとが灯る"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "每一天都會累積在這裡"
+            "value": "每走一步，足跡就亮起"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hier sammelt sich jeder Tag"
+            "value": "Jeder Schritt lässt Spuren leuchten"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chaque jour s’ajoute ici"
+            "value": "Chaque pas s’illumine"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aquí se suma cada día"
+            "value": "Cada paso se ilumina"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qui si somma ogni giorno"
+            "value": "Ogni passo si illumina"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada dia se soma aqui"
+            "value": "Cada passo se acende"
           }
         }
       }
@@ -4502,59 +4449,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Exportar dados"
-          }
-        }
-      }
-    },
-    "Get started": {
-      "extractionState": "manual",
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "시작하기"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "はじめる"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "開始"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los geht’s"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Commencer"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Empezar"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inizia"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Começar"
           }
         }
       }
@@ -5354,6 +5248,59 @@
         }
       }
     },
+    "Look around": {
+      "extractionState": "manual",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "둘러보기"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "見てまわる"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四處看看"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umsehen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faire le tour"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dar una vuelta"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dai un’occhiata"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dar uma volta"
+          }
+        }
+      }
+    },
     "Lower goal": {
       "extractionState": "manual",
       "localizations": {
@@ -5721,6 +5668,59 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mover para cima"
+          }
+        }
+      }
+    },
+    "Move, and your heart fills up": {
+      "extractionState": "manual",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "움직인 만큼 심장이 차올라요"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動いた分だけ、ハートが満ちる"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動多少，心就滿多少"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beweg dich, und dein Herz füllt sich"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bougez, et votre cœur se remplit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muévete y tu corazón se llena"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muoviti e il tuo cuore si riempie"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mexa-se e seu coração se enche"
           }
         }
       }
@@ -6414,6 +6414,59 @@
         }
       }
     },
+    "One tap for every glass": {
+      "extractionState": "manual",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마실 때마다 탭 한 번"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一杯ごとに、タップひとつ"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每喝一杯，點一下"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Tipp für jedes Glas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un geste pour chaque verre"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un toque por cada vaso"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un tocco per ogni bicchiere"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um toque para cada copo"
+          }
+        }
+      }
+    },
     "Open Health": {
       "extractionState": "manual",
       "localizations": {
@@ -6675,59 +6728,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sequência perfeita"
-          }
-        }
-      }
-    },
-    "Pour your first glass": {
-      "extractionState": "manual",
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "첫 잔을 채워 보세요"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "まずは一杯、注いでみましょう"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "倒第一杯水吧"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gieß dir das erste Glas ein"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Versez votre premier verre"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sirve tu primer vaso"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Versa il primo bicchiere"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Encha o primeiro copo"
           }
         }
       }
@@ -7898,6 +7898,59 @@
         }
       }
     },
+    "Small habits, one tap each": {
+      "extractionState": "manual",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "작은 습관도 탭 한 번"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小さな習慣も、タップひとつ"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小習慣，也只要點一下"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kleine Gewohnheiten, je ein Tipp"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De petites habitudes, un geste chacune"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pequeños hábitos, un toque cada uno"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piccole abitudini, un tocco ciascuna"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pequenos hábitos, um toque cada"
+          }
+        }
+      }
+    },
     "Start your day": {
       "extractionState": "manual",
       "localizations": {
@@ -8057,59 +8110,6 @@
         }
       }
     },
-    "Swipe the line below, or the screen, sideways": {
-      "extractionState": "manual",
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "아래 선이나 화면을 옆으로 밀어 보세요"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "下の線か画面を横にスワイプしてみましょう"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "左右滑動下方的線或畫面"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wische die Linie unten oder den Bildschirm zur Seite"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Faites glisser la ligne du bas, ou l’écran, sur le côté"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desliza la línea de abajo, o la pantalla, hacia un lado"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scorri di lato la linea in basso, o lo schermo"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deslize a linha de baixo, ou a tela, para o lado"
-          }
-        }
-      }
-    },
     "System": {
       "extractionState": "manual",
       "localizations": {
@@ -8163,55 +8163,55 @@
         }
       }
     },
-    "Tap the same one once more": {
+    "Tap again for your last seven days": {
       "extractionState": "manual",
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "같은 항목을 한 번 더 눌러 보세요"
+            "value": "한 번 더 누르면 지난 7일이 보여요"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "同じ項目をもう一度タップしてみましょう"
+            "value": "もう一度タップで、この7日間"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "再點一次同一個項目"
+            "value": "再點一次，看看最近七天"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tippe noch einmal auf denselben Eintrag"
+            "value": "Noch ein Tipp: deine letzten sieben Tage"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Touchez encore le même"
+            "value": "Touchez encore pour voir vos sept derniers jours"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toca el mismo una vez más"
+            "value": "Toca otra vez y verás tus últimos siete días"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tocca di nuovo la stessa voce"
+            "value": "Tocca ancora per i tuoi ultimi sette giorni"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toque no mesmo item mais uma vez"
+            "value": "Toque de novo e veja seus últimos sete dias"
           }
         }
       }
@@ -8852,6 +8852,59 @@
         }
       }
     },
+    "Your night, noted while you sleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자는 동안 저절로 기록돼요"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "眠っている間に、自動で記録"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "睡著時，自動記下整夜"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Nacht, im Schlaf notiert"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre nuit, notée pendant le sommeil"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu noche, anotada mientras duermes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tua notte, annotata mentre dormi"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sua noite, anotada enquanto você dorme"
+          }
+        }
+      }
+    },
     "Your routine is waiting.": {
       "extractionState": "manual",
       "localizations": {
@@ -8901,6 +8954,59 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sua rotina está esperando."
+          }
+        }
+      }
+    },
+    "Your runs draw themselves": {
+      "extractionState": "manual",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "달린 길이 저절로 그려져요"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "走った道が、ひとりでに描かれる"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跑過的路，自動畫出來"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Läufe zeichnen sich von selbst"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos courses se dessinent toutes seules"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus carreras se dibujan solas"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le tue corse si disegnano da sole"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suas corridas se desenham sozinhas"
           }
         }
       }
