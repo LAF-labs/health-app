@@ -64,6 +64,8 @@ struct WatchDroplet: View {
     var fill: Double
     var visible: Bool
     @State private var sim: FluidSim
+    /// The water lies still: look in on it ten times a second instead of drawing thirty, to spare the battery.
+    @State private var resting = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(fill: Double, visible: Bool) {
@@ -73,36 +75,50 @@ struct WatchDroplet: View {
     }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: !visible)) { ctx in
+        TimelineView(.animation(minimumInterval: resting ? 0.1 : 1.0 / 30, paused: !visible)) { ctx in
             let pull = reduceMotion ? nil : Motion.shared.pull
             let u = sim.step(at: ctx.date.timeIntervalSinceReferenceDate, pull: pull, lean: nil)
             let level = abs(sim.fill - fill) < 0.004 ? fill : sim.fill
-            let cells = Art.water(Art.index(level, of: Art.waterLevels))
             let lean = atan2(-u.up.0, u.up.1) * 180 / .pi / Art.tiltStep + Double(Art.tilts / 2)
             let at = max(0, min(Double(Art.tilts - 1), lean))
-            Canvas { g, size in
-                guard cells.count == Art.tilts, let first = cells.first else { return }
-                let s = min(size.width / CGFloat(first.width), size.height / CGFloat(first.height))
-                let w = CGFloat(first.width) * s, h = CGFloat(first.height) * s
-                let box = CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h)
-                let i = min(Art.tilts - 2, Int(at))
-                g.draw(Image(decorative: cells[i], scale: 1), in: box)
-                // The next tilt fades in over this one, so the surface glides between them.
-                g.opacity = at - Double(i)
-                g.draw(Image(decorative: cells[i + 1], scale: 1), in: box)
-            }
+            // In steps too fine to see, so that water at rest gives the same frame and is not drawn again.
+            DropletFrame(level: Art.index(level, of: Art.waterLevels), at: (at * 50).rounded() / 50)
+                .equatable()
+                .onChange(of: sim.calm) { _, calm in resting = calm }
         }
         .contentShape(Rectangle())
         .onTapGesture { location in
             sim.touch(x: location.x > 60 ? 0.8 : -0.8, y: 0, began: true)
             sim.release()
+            resting = false
             Haptics.tap()
         }
-        .onChange(of: fill) { _, v in sim.setFill(v) }
+        .onChange(of: fill) { _, v in sim.setFill(v); resting = false }
         .onAppear { sim.reduceMotion = reduceMotion }
         .onChange(of: reduceMotion) { _, v in sim.reduceMotion = v }
         .motionWhile(visible && !reduceMotion)
         .accessibilityHidden(true)
+    }
+}
+
+/// The droplet at one level, its surface at `at` cells along the strip of tilts.
+private struct DropletFrame: View, Equatable {
+    var level: Int
+    var at: Double
+
+    var body: some View {
+        let cells = Art.water(level)
+        Canvas { g, size in
+            guard cells.count == Art.tilts, let first = cells.first else { return }
+            let s = min(size.width / CGFloat(first.width), size.height / CGFloat(first.height))
+            let w = CGFloat(first.width) * s, h = CGFloat(first.height) * s
+            let box = CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h)
+            let i = min(Art.tilts - 2, Int(at))
+            g.draw(Image(decorative: cells[i], scale: 1), in: box)
+            // The next tilt fades in over this one, so the surface glides between them.
+            g.opacity = at - Double(i)
+            g.draw(Image(decorative: cells[i + 1], scale: 1), in: box)
+        }
     }
 }
 
@@ -130,7 +146,8 @@ struct WatchHeart: View {
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: !visible || reduceMotion)) { ctx in
-            let beat = reduceMotion ? 0 : beat(ctx.date)
+            // Rounded, so the pause between two beats is one still frame.
+            let beat = reduceMotion ? 0 : (beat(ctx.date) * 100).rounded() / 100
             Color.clear.overlay {
                 if let heart = Art.heart(max(fill, 0.001)) {
                     Image(decorative: heart, scale: 1).resizable().scaledToFit()

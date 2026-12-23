@@ -9,6 +9,8 @@ final class FluidSim {
     /// `angle` is how far the surface has swung round the screen (radians, 0 upright, pi upside down).
     private var angle = 0.08, velocity = 0.0, depthAngle = 0.0, depthVelocity = 0.0
     private var held = 0.0
+    /// How far the surface still has to swing to where it is pulled.
+    private var toGo = 0.0
     private var pose = (x: 0.0, y: 0.0)
     private var pointer: (x: Double, y: Double)? = nil
     private var pointerDown = false
@@ -27,6 +29,9 @@ final class FluidSim {
         velocity += 0.12
         ripple = (0.1, 0, now, 0.5)
     }
+
+    /// Nothing left to see moving: poured, level, and swinging by less than the eye can tell.
+    var calm: Bool { !pointerDown && abs(targetFill - fill) < 0.002 && abs(toGo) < 0.03 && abs(velocity) < 0.03 }
 
     private var now: Double { Date().timeIntervalSinceReferenceDate }
 
@@ -66,6 +71,7 @@ final class FluidSim {
             var off = (tx - angle).truncatingRemainder(dividingBy: 2 * .pi)
             if off > .pi { off -= 2 * .pi } else if off < -.pi { off += 2 * .pi }
             let spring = 19 * max(-1.1, min(1.1, off))
+            toGo = off
             velocity += (spring - 3.6 * velocity - 0.9 * velocity * abs(velocity)) * d; angle += velocity * d
             depthVelocity += (-22 * (depthAngle - tz) - 4.1 * depthVelocity) * d; depthAngle += depthVelocity * d
         }
