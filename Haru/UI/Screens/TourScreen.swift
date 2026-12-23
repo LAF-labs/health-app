@@ -48,8 +48,9 @@ struct TourScreen: View {
                 Group {
                     pages(W: W)
                         .scaleEffect(stage == .insights ? 0.94 : 1)
-                        // Gone before the sheet or the month settles in, so numbers never show through numbers.
-                        .animation(.easeOut(duration: 0.18)) { $0.opacity(onPages ? 1 : 0) }
+                        // Gone before the sheet or the month settles in, and back once they have left, so numbers
+                        // never show through numbers.
+                        .animation(onPages ? .easeOut(duration: 0.3).delay(0.22) : .easeOut(duration: 0.18)) { $0.opacity(onPages ? 1 : 0) }
 
                     if stage == .insights {
                         insights(height: geo.size.height)
