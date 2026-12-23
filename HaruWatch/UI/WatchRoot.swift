@@ -136,7 +136,7 @@ private struct PageNumber: View {
                     }
                     .buttonStyle(.plain)
                     // A full-size target that takes no extra room.
-                    .padding(.vertical, -14)
+                    .padding(.vertical, -16)
                 }
             }
             .font(Fonts.body(13)).tracking(-0.2).monospacedDigit()
