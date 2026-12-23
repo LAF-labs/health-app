@@ -229,7 +229,11 @@ struct RoutineWidgetView: View {
     }
 
     private var inline: some View {
-        Text("\(d.label) \(d.parts.map(\.text).joined(separator: d.id == .sleep ? "" : " "))")
+        // "7h 05m", but "5.2 km".
+        let number = d.id == .sleep
+            ? d.parts.map { $0.small ? $0.text + " " : $0.text }.joined().trimmingCharacters(in: .whitespaces)
+            : d.parts.map(\.text).joined(separator: " ")
+        return Text("\(d.label) \(number)")
             .containerBackground(for: .widget) { Color.clear }
     }
 

@@ -38,7 +38,7 @@ enum WidgetWords {
         case .walk:
             return ([Part(Format.int(value))], [Part("0")], L("of ") + L("\(Format.int(goal)) steps"))
         case .run:
-            let g = goal.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(goal)) : String(goal)
+            let g = Format.decimal(goal)
             return ([Part(Format.km(value)), Part("km", small: true)], [Part(Format.km(0)), Part("km", small: true)],
                     L("of ") + "\(g) km" + L(" goal"))
         case .workout:

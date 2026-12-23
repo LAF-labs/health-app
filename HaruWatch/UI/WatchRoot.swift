@@ -56,9 +56,8 @@ struct RoutinePage: View {
         } else {
             VStack(spacing: 6) {
                 hero(day).frame(maxWidth: .infinity, maxHeight: .infinity)
-                HStack(alignment: .bottom, spacing: 8) {
-                    PageNumber(id: id, day: day)
-                    Spacer(minLength: 0)
+                HStack(alignment: .bottom, spacing: 6) {
+                    PageNumber(id: id, day: day).frame(maxWidth: .infinity, alignment: .leading)
                     action(day)
                 }
             }
@@ -118,7 +117,12 @@ private struct PageNumber: View {
                 .contentTransition(.numericText())
                 .animation(.snappy, value: day.value(id))
             ZStack(alignment: .leading) {
-                Text(detail(words.detail)).foregroundStyle(Theme.muted).opacity(undoable ? 0 : 1)
+                // Beside the + of a small watch there is no room for every language's words.
+                ViewThatFits(in: .horizontal) {
+                    Text(detail(words.detail))
+                    Text(short ?? detail(words.detail)).minimumScaleFactor(0.6)
+                }
+                .foregroundStyle(Theme.muted).opacity(undoable ? 0 : 1)
                 if undoable {
                     Button {
                         Haptics.undo()
@@ -140,6 +144,16 @@ private struct PageNumber: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// The line in numbers alone, for the pages that share it with a button.
+    private var short: String? {
+        let goal = Format.int(day.settings.goal(id))
+        return switch id {
+        case .water: "\(Format.int(day.value(id))) / \(goal) ml"
+        case .workout: "\(Format.int(day.value(id))) / \(goal) \(L("min"))"
+        default: nil
+        }
+    }
+
     /// A run is its distance, time and pace; everything else counts toward its goal.
     private func detail(_ ofGoal: String) -> String {
         guard id == .run, day.runKm > 0 else { return ofGoal }
@@ -154,18 +168,17 @@ struct WatchNumber: View {
     var parts: [WidgetSnapshot.Part]
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 0) {
-            ForEach(Array(parts.enumerated()), id: \.offset) { i, p in
-                if p.small {
-                    Text(p.text).font(Fonts.body(16, .medium)).foregroundStyle(Theme.muted)
-                        .padding(.leading, 3).padding(.trailing, i < parts.count - 1 ? 6 : 0)
-                } else {
-                    Text(p.text).font(Fonts.display(40)).tracking(-1.8).foregroundStyle(Theme.text)
-                }
-            }
+        // One text, so it shrinks as a whole where it does not fit: in pieces, the digits were cut off.
+        parts.enumerated().reduce(Text("")) { line, p in
+            let last = p.offset == parts.count - 1
+            return line + (p.element.small
+                // Thin spaces: the unit sits close to its number.
+                ? Text("\u{2009}\(p.element.text)\(last ? "" : "\u{2009}\u{2009}")")
+                    .font(Fonts.body(16, .medium)).foregroundColor(Theme.muted)
+                : Text(p.element.text).font(Fonts.display(40)).tracking(-1.8).foregroundColor(Theme.text))
         }
         .monospacedDigit()
-        .lineLimit(1).minimumScaleFactor(0.6)
+        .lineLimit(1).minimumScaleFactor(0.5)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(name), \(Format.spoken(parts.map(\.text).joined(separator: " ")))")
     }

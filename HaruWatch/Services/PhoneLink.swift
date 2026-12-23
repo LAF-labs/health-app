@@ -25,6 +25,13 @@ final class PhoneLink: NSObject {
         send()
     }
 
+    /// Every so often while the wrist is up. The line can fail to open, or go quiet, without a word (seen
+    /// just after installing): until the iPhone has spoken and confirmed every tap, keep trying.
+    func retry() {
+        let session = WCSession.default
+        if session.activationState != .activated { session.activate() } else if store.memory.phone == nil || !store.memory.pending.isEmpty { send() }
+    }
+
     /// Hands over every unconfirmed tap and asks for today; the iPhone app wakes up to answer.
     func send() {
         let session = WCSession.default
@@ -32,7 +39,8 @@ final class PhoneLink: NSObject {
         let taps = store.memory.pending
         do {
             let data = try JSONEncoder().encode(taps)
-            guard session.isReachable else { return queue(taps) }
+            // Tried even when the iPhone is said to be out of reach: that can be out of date, and a refusal
+            // only means the taps are queued.
             // Called on WatchConnectivity's queue: without @Sendable they would count as main-actor code and trap.
             session.sendMessageData(data, replyHandler: { @Sendable [weak self] reply in
                 Task { @MainActor in self?.receive(reply) }

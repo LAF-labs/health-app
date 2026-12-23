@@ -41,6 +41,8 @@ final class WatchLink: NSObject {
         guard WCSession.isSupported(), !store.storageBlocked, !taking else { return }
         if !held.isEmpty { return take([]) }
         let session = WCSession.default
+        // Failed at launch: try again; it publishes once it is up.
+        if session.activationState == .notActivated { return session.activate() }
         guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
         let state = makeState()
         if let last, last.sameNews(as: state) { return }

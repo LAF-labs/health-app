@@ -21,6 +21,7 @@ struct HaruWatchApp: App {
                     while !Task.isCancelled {
                         await Watch.store.refresh()
                         try? await Task.sleep(for: .seconds(20))
+                        if !Task.isCancelled, !Watch.demo { Watch.link.retry() }
                     }
                 }
         }
