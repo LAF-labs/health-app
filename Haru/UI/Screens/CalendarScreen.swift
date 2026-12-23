@@ -22,6 +22,8 @@ struct CalendarScreen: View {
     @State private var daySheet = false
 
     private var cal: Calendar { Calendar.current }
+    /// A week's row. The tour's words need the room on a short phone (iPhone SE).
+    private var rowHeight: CGFloat { ringsShown != nil && UIScreen.main.bounds.height < 700 ? 47 : 58 }
 
     var body: some View {
         let month = monthStart(monthOffset)
@@ -113,7 +115,7 @@ struct CalendarScreen: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 0) {
                 ForEach(0..<(firstCol + days), id: \.self) { i in
                     if i < firstCol {
-                        Color.clear.frame(height: 58)
+                        Color.clear.frame(height: rowHeight)
                     } else {
                         dayCell(day(month, i - firstCol + 1), number: i - firstCol + 1, shown: shown, hue: hue)
                     }
@@ -156,7 +158,7 @@ struct CalendarScreen: View {
             }
             .frame(width: 36, height: 36)
             .shadow(color: full ? hue.opacity(0.4) : .clear, radius: 2.5)
-            .frame(maxWidth: .infinity).frame(height: 58)
+            .frame(maxWidth: .infinity).frame(height: rowHeight)
             .contentShape(Rectangle())
             // On the tour the rings draw in one day after another.
             .animation(ringsShown == nil ? Theme.ease : Theme.ease.delay(Double(number) * 0.035), value: frac)

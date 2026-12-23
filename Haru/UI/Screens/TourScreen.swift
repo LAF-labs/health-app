@@ -27,6 +27,8 @@ struct TourScreen: View {
     @State private var hintWheel = false
     @State private var hintToday = false
     @State private var ringsShown = false
+    /// The title reads the month. It keeps its words while it fades out on the way to the last step.
+    @State private var titledMonth = false
     @State private var born = false
     @State private var connecting = false
     @GestureState(resetTransaction: Transaction(animation: Theme.ease)) private var dragX: CGFloat = 0
@@ -39,20 +41,23 @@ struct TourScreen: View {
         GeometryReader { geo in
             let W = geo.size.width
             ZStack(alignment: .top) {
-                Theme.bg.ignoresSafeArea().bleedSideways()
-                backdrop
+                // Explicit layers: a view on its way out would otherwise drop behind the backdrop and vanish at once.
+                Theme.bg.ignoresSafeArea().bleedSideways().zIndex(-2)
+                backdrop.zIndex(-1)
 
                 Group {
                     pages(W: W)
                         .scaleEffect(stage == .insights ? 0.94 : 1)
-                        .opacity(onPages ? 1 : stage == .insights ? 0.3 : 0)
+                        // Gone before the sheet or the month settles in, so numbers never show through numbers.
+                        .animation(.easeOut(duration: 0.18)) { $0.opacity(onPages ? 1 : 0) }
 
                     if stage == .insights {
                         insights(height: geo.size.height)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                            .transition(.offset(y: 120).combined(with: .opacity))
+                            .zIndex(1)
                     }
                     if stage == .month {
-                        month(height: geo.size.height).transition(.opacity.combined(with: .scale(scale: 1.04)))
+                        month.transition(.opacity.combined(with: .scale(scale: 1.04))).zIndex(1)
                     }
                 }
                 .environment(sample.store)
@@ -65,16 +70,18 @@ struct TourScreen: View {
                     .simultaneousGesture(swipe(W: W))
                     .allowsHitTesting(stage == .insights || stage == .month)
                     .accessibilityHidden(true)
+                    .zIndex(2)
 
                 if stage == .choose {
                     choose
                         .contentShape(Rectangle())
                         .simultaneousGesture(swipe(W: W))
                         .transition(.lift)
+                        .zIndex(3)
                 }
 
-                header
-                footer
+                header.zIndex(4)
+                footer.zIndex(4)
             }
         }
         .animation(Theme.ease, value: active)
@@ -151,12 +158,10 @@ struct TourScreen: View {
         .allowsHitTesting(false)
     }
 
-    /// The month's rings alone, whole above the words; a short phone gets them a little smaller.
-    private func month(height: CGFloat) -> some View {
-        let room = height - Self.captionBottom - Self.captionHeight
-        return CalendarScreen(monthOffset: .constant(monthOffset))
+    /// The month's rings alone, whole above the words.
+    private var month: some View {
+        CalendarScreen(monthOffset: .constant(monthOffset))
             .environment(\.ringsShown, ringsShown)
-            .scaleEffect(min(1, room / Self.monthHeight), anchor: .top)
             .allowsHitTesting(false)
     }
 
@@ -232,8 +237,6 @@ struct TourScreen: View {
     private static let insightsTop: CGFloat = 66
     /// Title, number, chart, weekdays and the three figures.
     private static let insightsHeight: CGFloat = 566
-    /// Title, year, weekdays and six weeks.
-    private static let monthHeight: CGFloat = 475
 
     private var line: String {
         switch stage {
@@ -257,9 +260,9 @@ struct TourScreen: View {
         HStack {
             Button { touched(); Haptics.soft(0.6); if stage == .month { go(.pages) } else { go(.month) } } label: {
                 HStack(spacing: 8) {
-                    Text(stage == .month ? monthName : L("Today")).titleStyle().contentTransition(.opacity)
+                    Text(titledMonth ? monthName : L("Today")).titleStyle().contentTransition(.opacity)
                     Icon(d: Glyph.chevronDown, size: 18, color: Theme.muted, width: 2)
-                        .rotationEffect(.degrees(stage == .month ? 180 : 0))
+                        .rotationEffect(.degrees(titledMonth ? 180 : 0))
                         .padding(.top, 4)
                 }
                 .frame(height: 44)
@@ -353,6 +356,7 @@ struct TourScreen: View {
         hintToday = false
         ringsShown = false
         if let id { active = id }
+        if s != .choose { titledMonth = s == .month }
         stage = s
     }
 
