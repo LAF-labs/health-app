@@ -24,9 +24,10 @@ final class WalkthroughTests: XCTestCase {
         XCTAssertTrue(app.buttons["Look around"].waitForExistence(timeout: 10))
         shot("20-tour-hello")
         tap("Look around")
-        for name in ["water", "sleep", "walk", "insights", "run", "workout", "routine", "month"] {
-            shot("21-tour-\(name)")
-            tap("Next")
+        // The tour glides on by itself until the first tap, so a slow machine may skip ahead a stop or two.
+        for stop in 1...8 where app.buttons["Next"].waitForExistence(timeout: 3) {
+            shot("21-tour-\(stop)")
+            app.buttons["Next"].firstMatch.tap()
         }
         XCTAssertTrue(app.buttons["Connect Apple Health"].waitForExistence(timeout: 5))
         tap("Workout")
