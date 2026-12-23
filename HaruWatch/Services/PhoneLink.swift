@@ -33,9 +33,10 @@ final class PhoneLink: NSObject {
         do {
             let data = try JSONEncoder().encode(taps)
             guard session.isReachable else { return queue(taps) }
-            session.sendMessageData(data, replyHandler: { [weak self] reply in
+            // Called on WatchConnectivity's queue: without @Sendable they would count as main-actor code and trap.
+            session.sendMessageData(data, replyHandler: { @Sendable [weak self] reply in
                 Task { @MainActor in self?.receive(reply) }
-            }, errorHandler: { [weak self] error in
+            }, errorHandler: { @Sendable [weak self] error in
                 Log.watch.notice("iPhone did not answer, queueing: \(error)")
                 Task { @MainActor in self?.queue(taps) }
             })

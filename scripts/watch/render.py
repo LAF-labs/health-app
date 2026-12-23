@@ -5,7 +5,7 @@ SwiftUI shaders do not exist on watchOS, so the watch shows frames rendered here
 Haru/UI/Shaders/Shaders.metal: the same glass, light and water as on the iPhone. Run it again after
 changing a shader:
 
-    python3 scripts/watch/render.py            # needs Pillow, node and Playwright's Chromium
+    python3 scripts/watch/render.py            # needs Pillow, pillow-heif, node and Playwright's Chromium
 
 It writes HaruWatch/Resources/Art/: water-NN (one strip per fill level, one cell per tilt), moon-NN and
 heart-NN. The counts and sizes here are repeated in `Art` in HaruWatch/UI/Art.swift.
@@ -13,7 +13,9 @@ heart-NN. The counts and sizes here are repeated in `Art` in HaruWatch/UI/Art.sw
 import json, math, re, subprocess, sys, tempfile
 from pathlib import Path
 from PIL import Image
+from pillow_heif import register_heif_opener
 
+register_heif_opener()
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "HaruWatch/Resources/Art"
 SCALE = 2                      # supersampling
@@ -134,7 +136,8 @@ def main():
             return im.resize((canvas, canvas), Image.LANCZOS).convert("RGBA")
 
         def save(im, name):
-            im.save(OUT / f"{name}.webp", quality=84, alpha_quality=95, method=6)
+            # HEIC, not WebP: watchOS cannot decode WebP.
+            im.save(OUT / f"{name}.heic", quality=60 if name.startswith("water") else 70)
 
         for n in range(WATER["levels"]):
             if not Path(tmp, f"water-{n:02}-0.png").exists():

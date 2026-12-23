@@ -10,12 +10,13 @@ enum Art {
     static let tilts = 13, tiltStep = 3.0
 
     private static var strip: (level: Int, cells: [CGImage]) = (-1, [])
-    private static var still: [String: CGImage] = [:]
+    private static var still: [String: CGImage?] = [:]
 
     /// The droplet at one fill level, one image per tilt. Only the level on screen stays in memory.
     static func water(_ level: Int) -> [CGImage] {
         if strip.level == level { return strip.cells }
-        guard let sheet = load("water", level) else { return [] }
+        // A missing strip is remembered too, so it is not looked for again on every frame.
+        guard let sheet = load("water", level) else { strip = (level, []); return [] }
         let width = sheet.width / tilts
         strip = (level, (0..<tilts).compactMap {
             sheet.cropping(to: CGRect(x: $0 * width, y: 0, width: width, height: sheet.height))
@@ -39,15 +40,16 @@ enum Art {
         if let hit = still[key] { return hit }
         // One moon and one heart are enough to keep.
         still = still.filter { !$0.key.hasPrefix(name) }
-        still[key] = load(name, i)
-        return still[key]
+        let image = load(name, i)
+        still[key] = .some(image)
+        return image
     }
 
     private static func load(_ name: String, _ index: Int) -> CGImage? {
         let file = String(format: "%@-%02d", name, index)
         // Decoded here, once, instead of on every draw.
         let options = [kCGImageSourceShouldCacheImmediately: true] as CFDictionary
-        guard let url = Bundle.main.url(forResource: file, withExtension: "webp"),
+        guard let url = Bundle.main.url(forResource: file, withExtension: "heic"),
               let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, options) else {
             Log.diagnostics.fault("missing art \(file)")
@@ -108,9 +110,12 @@ struct WatchMoon: View {
     var phase: Double
 
     var body: some View {
-        if let moon = Art.moon(phase) {
-            // The disc fills 70% of its frame, the rest is glow and stars.
-            Image(decorative: moon, scale: 1).resizable().scaledToFit().scaleEffect(1.2)
+        // The empty base holds the space, so the number stays put whatever is drawn.
+        Color.clear.overlay {
+            if let moon = Art.moon(phase) {
+                // The disc fills 70% of its frame, the rest is glow and stars.
+                Image(decorative: moon, scale: 1).resizable().scaledToFit().scaleEffect(1.2)
+            }
         }
     }
 }
@@ -126,10 +131,12 @@ struct WatchHeart: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: !visible || reduceMotion)) { ctx in
             let beat = reduceMotion ? 0 : beat(ctx.date)
-            if let heart = Art.heart(max(fill, 0.001)) {
-                Image(decorative: heart, scale: 1).resizable().scaledToFit()
-                    .scaleEffect(1.3 * (1 + beat * 0.03))
-                    .brightness(beat * 0.05)
+            Color.clear.overlay {
+                if let heart = Art.heart(max(fill, 0.001)) {
+                    Image(decorative: heart, scale: 1).resizable().scaledToFit()
+                        .scaleEffect(1.3 * (1 + beat * 0.03))
+                        .brightness(beat * 0.05)
+                }
             }
         }
         .contentShape(Rectangle())
