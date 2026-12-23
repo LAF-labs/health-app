@@ -28,7 +28,7 @@ final class Motion: @unchecked Sendable {
         let first = lock.withLock { users += 1; return users == 1 }
         guard first, manager.isDeviceMotionAvailable else { return }
         #if os(watchOS)
-        manager.deviceMotionUpdateInterval = 1 / 30   // as often as the watch draws
+        manager.deviceMotionUpdateInterval = 1 / 15   // the water's own swing smooths the steps
         #else
         manager.deviceMotionUpdateInterval = 1 / 60
         #endif
