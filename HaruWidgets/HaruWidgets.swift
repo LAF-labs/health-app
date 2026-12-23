@@ -60,11 +60,9 @@ enum WidgetData {
         var d = sample(id)
         d.parts = switch id {
         case .water: [.init("0"), .init("%", small: true)]
-        case .sleep: [.init("0"), .init("h", small: true), .init("00"), .init("m", small: true)]
-        case .walk: [.init("0")]
         case .run: [.init("0.0"), .init("km", small: true)]
-        case .workout: [.init("0"), .init("min", small: true)]
-        case .routine: [.init("0")]
+        // Without units: they are words, and only the app knows them in its language.
+        case .sleep, .walk, .workout, .routine: [.init("0")]
         }
         d.detail = ""
         d.progress = 0
