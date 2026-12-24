@@ -28,7 +28,7 @@ def glsl() -> str:
     """The Metal file as GLSL ES 3.00: the two differ only in type names and struct literals here."""
     s = (ROOT / "Haru/UI/Shaders/Shaders.metal").read_text()
     s = re.sub(r"#include.*\n|using namespace metal;", "", s)
-    s = s.replace("[[ stitchable ]] ", "").replace("static ", "").replace("constant ", "const ")
+    s = s.replace("[[ stitchable ]] ", "").replace("static ", "").replace("__attribute__((noinline)) ", "").replace("constant ", "const ")
     for a, b in [("float2x2", "mat2"), ("float3x3", "mat3"), ("half", "float"), ("float2", "vec2"),
                  ("float3", "vec3"), ("float4", "vec4")]:
         s = re.sub(rf"\b{a}\b", b, s)

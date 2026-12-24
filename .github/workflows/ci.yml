@@ -10,6 +10,9 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   build-and-test:
     name: Lint, build, unit and UI tests
@@ -44,6 +47,10 @@ jobs:
       - name: UI walkthrough
         run: |
           set -o pipefail
+          # Started up first: launching the app on a cold simulator can run into the test's time limit.
+          # The newest iOS is listed last.
+          id=$(xcrun simctl list devices available | sed -nE 's/^ +iPhone 17 Pro \(([0-9A-F-]{36})\).*/\1/p' | tail -1)
+          xcrun simctl bootstatus "$id" -b
           xcodebuild test -project Haru.xcodeproj -scheme HaruUITests -destination "$DESTINATION" \
             -resultBundlePath build/walkthrough.xcresult $XCODE_FLAGS | xcbeautify --renderer github-actions
 
@@ -54,3 +61,48 @@ jobs:
           name: test-results
           path: build/*.xcresult
           retention-days: 14
+
+      - name: The walkthrough's pictures
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          xcrun xcresulttool export attachments --path build/walkthrough.xcresult --output-path build/shots
+          cd build/shots
+          rm -f *.mp4   # a failed test's recording is too big to keep this way
+          for f in *.png; do sips -s format jpeg -s formatOptions 90 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
+
+      - name: Hand the pictures on
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: shots
+          path: build/shots
+          if-no-files-found: ignore
+          retention-days: 1
+
+  # Cloud sessions reach the GitHub API but not the artifact storage: as in watch.yml, the pictures are kept
+  # as a git object that no branch points to. gh api repos/<repo>/git/blobs/<id>
+  # A job of its own, so that nothing that builds or tests holds a token that can write.
+  pictures:
+    name: Keep the walkthrough's pictures
+    needs: build-and-test
+    # A pull request from a fork has no right to write.
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          # A pattern may match nothing: GitHub had no free Mac, or the build failed.
+          pattern: shots
+          merge-multiple: true
+          path: shots
+      - if: ${{ hashFiles('shots/**') != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar -czf shots.tgz shots
+          printf '{"encoding":"base64","content":"%s"}' "$(base64 -w0 shots.tgz)" > blob.json
+          echo "::notice title=shots::$(gh api repos/${{ github.repository }}/git/blobs --input blob.json --jq .sha)"
