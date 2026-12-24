@@ -16,7 +16,8 @@ d.usage = [.shaderWrite]; d.storageMode = .private
 let tex = dev.makeTexture(descriptor: d)!
 var compile: [String: [Double]] = [:], draw: [String: [Double]] = [:]
 let salt0 = Int(Date().timeIntervalSince1970) % 1000
-for round in 0..<4 { for name in ["water", "moon", "heart"] { for f in (round % 2 == 0 ? ["before", "after"] : ["after", "before"]) {
+let files = ["before", "cur", "A", "C", "D", "E", "H"]
+for round in 0..<4 { for name in ["water", "heart"] { for f in (round % 2 == 0 ? files : files.reversed()) where name == "water" ? f != "H" : ["before", "cur", "H"].contains(f) {
     let lib = try! dev.makeLibrary(source: source(f, kinds[name]!, salt0 + round), options: nil)
     let t0 = Date()
     let p = try! dev.makeComputePipelineState(function: lib.makeFunction(name: "k")!)
