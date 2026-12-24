@@ -86,7 +86,7 @@ jobs:
     name: Keep the walkthrough's pictures
     needs: build-and-test
     # A pull request from a fork has no right to write.
-    if: ${{ !cancelled() && needs.build-and-test.result != 'cancelled' && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -94,9 +94,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@v5
         with:
-          name: shots
+          # A pattern may match nothing: GitHub had no free Mac, or the build failed.
+          pattern: shots
+          merge-multiple: true
           path: shots
-      - env:
+      - if: ${{ hashFiles('shots/**') != '' }}
+        env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tar -czf shots.tgz shots
