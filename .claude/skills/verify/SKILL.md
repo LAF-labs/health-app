@@ -13,7 +13,9 @@ Do not start simulators on Yulmu's MacBook. GitHub's Macs run everything.
 - **Glass shaders, before pushing:** they draw in the cloud too. `glsl()` in `scripts/watch/render.py` turns
   `Shaders.metal` into GLSL (drop its `#define WATCH` for the iPhone's version); draw it in Playwright's Chromium at
   1020 px or more, at several fills, tilts and with `energy`, and look at the belly and the surface enlarged.
-  Corners come from lights that end abruptly: use `strip`, which fades out. The time per frame compares two versions.
+  Corners come from lights that end abruptly: use `strip`, which fades out. For speed, ask a real GPU: a software
+  renderer overstates gains. A small Swift program on a GitHub Mac can wrap the shader in a compute kernel and time
+  `makeComputePipelineState` (the wait at first show) and `gpuEndTime - gpuStartTime` (each frame), before and after.
 - **Getting the pictures (iPhone and watch):** the job leaves a notice with a git object id.
   `gh api repos/laf-labs/health-app/check-runs/<job id>/annotations`, then
   `gh api repos/laf-labs/health-app/git/blobs/<id> --jq .content | base64 -d | tar xz`.

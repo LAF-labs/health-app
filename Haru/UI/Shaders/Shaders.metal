@@ -135,7 +135,9 @@ static float strip(float3 d, float3 center, float3 along, float2 size, float fea
 }
 /// The lights around the vessel. `thin` dims the two hairline strip lights: near the tip their
 /// reflections shrink under a pixel and would break into dots.
-static float3 studio(float thin, float3 d) {
+/// Kept out of line: copied into its callers, it takes the GPU driver over twice as long to prepare
+/// the shader when the app first shows it, and draws no faster.
+static __attribute__((noinline)) float3 studio(float thin, float3 d) {
     d = normalize(d);
     float3 c = float3(.00045, .0008, .0021);
     c += float3(.0012, .0025, .006) * pow(max(0., d.y * .5 + .5), 2.);
@@ -158,11 +160,11 @@ static float3 studio(float thin, float3 d) {
 static float3 spectral(float thin, float3 d, float3 n, float eta) {
     float cosine = dot(n, d);
     float leaves = 1. - eta * eta * (1. - cosine * cosine);
-    // Most rays are well past that angle and need only the one look at the lights.
-    if (leaves >= .12) return studio(thin, refract(d, n, eta));
-    float3 mirror = studio(thin, reflect(d, n));
-    if (leaves <= 0.) return mirror;
-    return mix(mirror, studio(thin, refract(d, n, eta)), smoothstep(0., .12, leaves));
+    // Only rays near that angle see both, so only they look at the lights twice.
+    float through = smoothstep(0., .12, leaves);
+    float3 seen = studio(thin, through > 0. ? refract(d, n, eta) : reflect(d, n));
+    if (through > 0. && through < 1.) seen = mix(studio(thin, reflect(d, n)), seen, through);
+    return seen;
 }
 static float wave(float2 p, WaterU u) {
     float amp = .017 + u.energy * .035;
