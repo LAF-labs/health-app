@@ -41,7 +41,7 @@ jobs:
           id=$(xcrun simctl create walk "${TYPE}Apple-Watch-Series-11-46mm" "$runtime")
           xcodebuild test-without-building -project Haru.xcodeproj -scheme HaruWatchUITests -derivedDataPath build/dd \
             -destination "id=$id" -resultBundlePath build/watch.xcresult | xcbeautify --renderer github-actions
-          xcrun simctl shutdown "$id"
+          xcrun simctl shutdown "$id" || true # it may have shut down by itself
 
       - name: Screenshots
         if: ${{ !cancelled() }}
