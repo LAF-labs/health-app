@@ -22,20 +22,26 @@ struct MoonView: View {
                     .colorEffect(ShaderLibrary.moon(
                         .float2(geo.size), .float(reduceMotion ? 4 : t - start),
                         .float(max(0.02, min(1, phase))), .float2(tilt)))
-                    .onChange(of: box.settled) { _, settled in resting = settled }
+                    .onChange(of: box.settled, initial: true) { _, settled in resting = settled }
             }
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0)
                 .onChanged { v in
                     if touch == nil { Haptics.soft(0.4) }
                     touch = CGPoint(x: (v.location.x / geo.size.width - 0.5) * 2, y: (v.location.y / geo.size.height - 0.5) * 2)
-                    resting = false
+                    wake()
                 }
-                .onEnded { _ in touch = nil; resting = false })
+                .onEnded { _ in touch = nil; wake() })
         }
         .motionWhile(active && !reduceMotion)
         .accessibilityElement()
         .accessibilityLabel(L("A moon, \(Int(phase * 100)) percent lit for last night's sleep"))
+    }
+
+    /// Full speed again; the next frame that finds it settled puts it back to rest.
+    private func wake() {
+        resting = false
+        box.settled = false
     }
 
     private func smoothedTilt(_ t: Double) -> CGPoint {

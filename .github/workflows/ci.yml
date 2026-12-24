@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write # only for the screenshots, see the last step
+  contents: read
 
 jobs:
   build-and-test:
@@ -58,20 +58,43 @@ jobs:
           path: build/*.xcresult
           retention-days: 14
 
-      # Cloud sessions reach the GitHub API but not the artifact storage: as in watch.yml, the walkthrough's
-      # pictures are kept as a git object that no branch points to. gh api repos/<repo>/git/blobs/<id>
-      # A pull request from a fork has no right to write; its run just goes without.
-      - name: Keep the walkthrough's pictures
+      - name: The walkthrough's pictures
         if: ${{ !cancelled() }}
         continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           xcrun xcresulttool export attachments --path build/walkthrough.xcresult --output-path build/shots
           cd build/shots
           for f in *.png; do sips -s format jpeg -s formatOptions 90 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
-          cd ../..
-          export COPYFILE_DISABLE=1
-          tar --no-xattrs -czf shots.tgz -C build shots
-          printf '{"encoding":"base64","content":"%s"}' "$(base64 -i shots.tgz | tr -d '\n')" > blob.json
+
+      - name: Hand the pictures on
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: shots
+          path: build/shots
+          if-no-files-found: ignore
+          retention-days: 1
+
+  # Cloud sessions reach the GitHub API but not the artifact storage: as in watch.yml, the pictures are kept
+  # as a git object that no branch points to. gh api repos/<repo>/git/blobs/<id>
+  # A job of its own, so that nothing that builds or tests holds a token that can write.
+  pictures:
+    name: Keep the walkthrough's pictures
+    needs: build-and-test
+    # A pull request from a fork has no right to write.
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: shots
+          path: shots
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar -czf shots.tgz shots
+          printf '{"encoding":"base64","content":"%s"}' "$(base64 -w0 shots.tgz)" > blob.json
           echo "::notice title=shots::$(gh api repos/${{ github.repository }}/git/blobs --input blob.json --jq .sha)"

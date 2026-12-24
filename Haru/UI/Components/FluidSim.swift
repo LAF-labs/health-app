@@ -10,7 +10,7 @@ final class FluidSim {
     private var angle = 0.08, velocity = 0.0, depthAngle = 0.0, depthVelocity = 0.0
     private var held = 0.0
     /// How far the surface still has to swing to where it is pulled.
-    private var toGo = 0.0
+    private var toGo = 0.0, depthToGo = 0.0
     private var pose = (x: 0.0, y: 0.0)
     private var pointer: (x: Double, y: Double)? = nil
     private var pointerDown = false
@@ -19,7 +19,7 @@ final class FluidSim {
     /// When the water last moved by itself or was touched, on `step`'s clock.
     private var stirred: Double = 0
     private let created = Date().timeIntervalSinceReferenceDate
-    var reduceMotion = false
+    var reduceMotion = false { didSet { stirred = last } }
 
     init(fill: Double) { self.fill = fill; targetFill = fill }
 
@@ -38,6 +38,8 @@ final class FluidSim {
 
     /// Calm for long enough that rings from a touch have died away too: only the slow idle waves are left.
     var quiet: Bool { calm && last - stirred > 2.5 }
+    /// Not swinging toward or away from the eye either. (The watch does not show that swing.)
+    private var levelInDepth: Bool { abs(depthToGo) < 0.03 && abs(depthVelocity) < 0.03 }
 
     private var now: Double { Date().timeIntervalSinceReferenceDate }
 
@@ -60,7 +62,7 @@ final class FluidSim {
     /// `pull` is gravity across the screen and `lean` the forward/back tilt (see `Motion`).
     func step(at t: Double, pull: (x: Double, y: Double)?, lean: Double?) -> Uniforms {
         let dt = min(0.04, last == 0 ? 0.016 : t - last); last = t
-        if stirred == 0 || !calm { stirred = t }
+        if stirred == 0 || !calm || !levelInDepth { stirred = t }
         let phase = reduceMotion ? 0.7 : ((t - created) / 12 * .pi * 2 + 0.7).truncatingRemainder(dividingBy: .pi * 2)
         let idleX = 0.045 + sin(phase) * 0.065, idleZ = cos(phase) * 0.022
         var tx = idleX, tz = idleZ
@@ -79,7 +81,7 @@ final class FluidSim {
             var off = (tx - angle).truncatingRemainder(dividingBy: 2 * .pi)
             if off > .pi { off -= 2 * .pi } else if off < -.pi { off += 2 * .pi }
             let spring = 19 * max(-1.1, min(1.1, off))
-            toGo = off
+            toGo = off; depthToGo = tz - depthAngle
             velocity += (spring - 3.6 * velocity - 0.9 * velocity * abs(velocity)) * d; angle += velocity * d
             depthVelocity += (-22 * (depthAngle - tz) - 4.1 * depthVelocity) * d; depthAngle += depthVelocity * d
         }

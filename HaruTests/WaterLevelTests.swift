@@ -67,10 +67,10 @@ final class WaterLevelTests: XCTestCase {
     func testQuietComesAfterTheRingsAndEndsWithATouch() {
         let sim = FluidSim(fill: 0.4)
         var time = 1000.0
-        func run(_ seconds: Double) {
+        func run(_ seconds: Double, lean: Double = 0) {
             for _ in 0..<Int(seconds * 60) {
                 time += 1.0 / 60
-                _ = sim.step(at: time, pull: (0, -1), lean: nil)
+                _ = sim.step(at: time, pull: (0, -1), lean: lean)
             }
         }
         run(1)
@@ -81,6 +81,10 @@ final class WaterLevelTests: XCTestCase {
         sim.release()
         XCTAssertFalse(sim.quiet, "rings run across the water")
         run(12)
+        XCTAssertTrue(sim.quiet)
+        run(0.1, lean: 0.4)
+        XCTAssertFalse(sim.quiet, "tipped away from the eye")
+        run(12, lean: 0.4)
         XCTAssertTrue(sim.quiet)
     }
 }
