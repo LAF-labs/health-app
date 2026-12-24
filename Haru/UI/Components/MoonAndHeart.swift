@@ -5,13 +5,16 @@ struct MoonView: View {
     var phase: Double
     @State private var touch: CGPoint? = nil
     @State private var box = SmoothBox()
+    /// Turned as far as it will go, only the stars twinkle: half the frames look the same.
+    @State private var resting = false
     @State private var start = Date().timeIntervalSinceReferenceDate
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.pageActive) private var active
 
     var body: some View {
         GeometryReader { geo in
-            TimelineView(.animation(minimumInterval: Frames.interval, paused: !active)) { ctx in
+            TimelineView(.animation(minimumInterval: resting ? Frames.resting : Frames.interval,
+                                    paused: !active || (resting && reduceMotion))) { ctx in
                 let t = ctx.date.timeIntervalSinceReferenceDate
                 let tilt = smoothedTilt(t)
                 Rectangle()
@@ -19,14 +22,16 @@ struct MoonView: View {
                     .colorEffect(ShaderLibrary.moon(
                         .float2(geo.size), .float(reduceMotion ? 4 : t - start),
                         .float(max(0.02, min(1, phase))), .float2(tilt)))
+                    .onChange(of: box.settled) { _, settled in resting = settled }
             }
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0)
                 .onChanged { v in
                     if touch == nil { Haptics.soft(0.4) }
                     touch = CGPoint(x: (v.location.x / geo.size.width - 0.5) * 2, y: (v.location.y / geo.size.height - 0.5) * 2)
+                    resting = false
                 }
-                .onEnded { _ in touch = nil })
+                .onEnded { _ in touch = nil; resting = false })
         }
         .motionWhile(active && !reduceMotion)
         .accessibilityElement()
@@ -41,6 +46,9 @@ struct MoonView: View {
         let k = 1 - exp(-dt * 4)
         box.point = CGPoint(x: box.point.x + (target.x - box.point.x) * k, y: box.point.y + (target.y - box.point.y) * k)
         box.last = t
+        // Two limits, so that a hand's tremble does not flip it back and forth.
+        let toGo = hypot(target.x - box.point.x, target.y - box.point.y)
+        if toGo < 0.01 { box.settled = true } else if toGo > 0.04 { box.settled = false }
         return CGPoint(x: box.point.x, y: -box.point.y)
     }
 }
@@ -60,7 +68,7 @@ struct HeartView: View {
         GeometryReader { geo in
             // A resting heartbeat needs no more than 30 frames a second, and none at all with Reduce
             // Motion, where it holds still (a tap still thumps it through the haptic).
-            TimelineView(.animation(minimumInterval: max(1.0 / 30, Frames.interval), paused: !active || reduceMotion)) { ctx in
+            TimelineView(.animation(minimumInterval: Frames.resting, paused: !active || reduceMotion)) { ctx in
                 let t = ctx.date.timeIntervalSinceReferenceDate - start
                 let u = uniforms(t)
                 Rectangle()
@@ -102,9 +110,12 @@ final class SmoothBox {
     var point = CGPoint.zero
     var last: Double = 0
     var value: Double = -1
+    var settled = false
 }
 
 /// How often the live visuals redraw: 60 a second normally, 30 in Low Power Mode.
 enum Frames {
     static var interval: Double { ProcessInfo.processInfo.isLowPowerModeEnabled ? 1.0 / 30 : 1.0 / 60 }
+    /// For a visual at rest, whose own drift is too slow to need more.
+    static let resting = 1.0 / 30
 }

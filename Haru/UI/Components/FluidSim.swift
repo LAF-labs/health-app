@@ -16,6 +16,8 @@ final class FluidSim {
     private var pointerDown = false
     private var ripple = (x: 0.0, y: 0.0, at: -1000.0, amp: 0.0)
     private var last: Double = 0
+    /// When the water last moved by itself or was touched, on `step`'s clock.
+    private var stirred: Double = 0
     private let created = Date().timeIntervalSinceReferenceDate
     var reduceMotion = false
 
@@ -27,16 +29,21 @@ final class FluidSim {
         guard abs(v - targetFill) > 0.0001 else { return }
         targetFill = v
         velocity += 0.12
+        stirred = last
         ripple = (0.1, 0, now, 0.5)
     }
 
     /// Nothing left to see moving: poured, level, and swinging by less than the eye can tell.
     var calm: Bool { !pointerDown && abs(targetFill - fill) < 0.002 && abs(toGo) < 0.03 && abs(velocity) < 0.03 }
 
+    /// Calm for long enough that rings from a touch have died away too: only the slow idle waves are left.
+    var quiet: Bool { calm && last - stirred > 2.5 }
+
     private var now: Double { Date().timeIntervalSinceReferenceDate }
 
     func touch(x: Double, y: Double, began: Bool) {
         let cx = max(-1, min(1, x)), cy = max(-1, min(1, y))
+        stirred = last
         if began {
             pointerDown = true
             velocity += cx * 0.26 + 0.08
@@ -53,6 +60,7 @@ final class FluidSim {
     /// `pull` is gravity across the screen and `lean` the forward/back tilt (see `Motion`).
     func step(at t: Double, pull: (x: Double, y: Double)?, lean: Double?) -> Uniforms {
         let dt = min(0.04, last == 0 ? 0.016 : t - last); last = t
+        if stirred == 0 || !calm { stirred = t }
         let phase = reduceMotion ? 0.7 : ((t - created) / 12 * .pi * 2 + 0.7).truncatingRemainder(dividingBy: .pi * 2)
         let idleX = 0.045 + sin(phase) * 0.065, idleZ = cos(phase) * 0.022
         var tx = idleX, tz = idleZ
