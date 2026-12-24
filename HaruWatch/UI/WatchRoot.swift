@@ -1,5 +1,24 @@
 import SwiftUI
 import HaruCore
+import WatchKit
+
+extension Theme {
+    /// The watch's one margin, on the sides and below. A tenth of the screen, because the bigger the watch
+    /// the rounder its corners: whatever stands in a corner has to clear the curve.
+    @MainActor static let watchMargin = (WKInterfaceDevice.current().screenBounds.width * 0.1).rounded()
+}
+
+/// The dark ground with the routine's glow.
+struct PageBackground: View {
+    var id: RoutineID
+
+    var body: some View {
+        ZStack {
+            Theme.bg
+            RadialGradient(colors: [id.bloom, .clear], center: UnitPoint(x: 0.5, y: 0.4), startRadius: 0, endRadius: 170)
+        }
+    }
+}
 
 /// One page per routine, turned with the Digital Crown: the iPhone's wheel, on the wrist.
 struct WatchRoot: View {
@@ -11,12 +30,7 @@ struct WatchRoot: View {
         TabView(selection: $page) {
             ForEach(pages) { id in
                 RoutinePage(id: id, current: page == id)
-                    .containerBackground(for: .tabView) {
-                        ZStack {
-                            Theme.bg
-                            RadialGradient(colors: [id.bloom, .clear], center: UnitPoint(x: 0.5, y: 0.4), startRadius: 0, endRadius: 170)
-                        }
-                    }
+                    .containerBackground(for: .tabView) { PageBackground(id: id) }
                     .tag(id)
             }
         }
@@ -46,8 +60,9 @@ struct RoutinePage: View {
     @Environment(\.isLuminanceReduced) private var dimmed
     @Environment(\.scenePhase) private var phase
     @State private var pulse = 0
+    @State private var choosing = false
 
-    private var visible: Bool { current && !dimmed && phase == .active }
+    private var visible: Bool { current && !choosing && !dimmed && phase == .active }
 
     var body: some View {
         let day = store.day
@@ -84,16 +99,33 @@ struct RoutinePage: View {
     private func action(_ day: DayState) -> some View {
         switch id {
         case .water:
-            PlusButton(label: L("Add water")) {
-                if store.addWater() { Haptics.goal() } else { Haptics.success() }
+            LightButton(icon: Glyph.plus, label: L("Add water")) {
+                // The finger that held the button to open the sheet lifts only now: that is not a tap.
+                if !choosing { addWater(WatchStore.glass) }
             }
+            .simultaneousGesture(LongPressGesture(minimumDuration: 0.35).onEnded { _ in choose() })
+            .accessibilityAction(named: L("Choose amount")) { choose() }
+            .sheet(isPresented: $choosing) { AmountSheet(add: addWater) }
+            #if DEBUG
+            // `-screen water-amount` opens the sheet, for screenshots.
+            .onAppear { if UserDefaults.standard.string(forKey: "screen") == "water-amount" { choosing = true } }
+            #endif
         case .workout:
-            PlusButton(label: L("Log \(day.settings.workoutAmount) min")) {
+            LightButton(icon: Glyph.plus, label: L("Log \(day.settings.workoutAmount) min")) {
                 pulse += 1
                 if store.addWorkout() { Haptics.goal() } else { Haptics.success() }
             }
         default: EmptyView()
         }
+    }
+
+    private func choose() {
+        Haptics.tap()
+        choosing = true
+    }
+
+    private func addWater(_ ml: Int) {
+        if store.addWater(ml) { Haptics.goal() } else { Haptics.success() }
     }
 }
 
@@ -168,6 +200,7 @@ struct WatchNumber: View {
     /// Spoken first, since the page shows no name.
     var name: String
     var parts: [WidgetSnapshot.Part]
+    var size: CGFloat = 40
 
     var body: some View {
         // One text, so it shrinks as a whole where it does not fit: in pieces, the digits were cut off.
@@ -177,7 +210,7 @@ struct WatchNumber: View {
                 // Thin spaces: the unit sits close to its number.
                 ? Text("\u{2009}\(p.element.text)\(last ? "" : "\u{2009}\u{2009}")")
                     .font(Fonts.body(16, .medium)).foregroundColor(Theme.muted)
-                : Text(p.element.text).font(Fonts.display(40)).tracking(-1.8).foregroundColor(Theme.text))
+                : Text(p.element.text).font(Fonts.display(size)).tracking(-size * 0.045).foregroundColor(Theme.text))
         }
         .monospacedDigit()
         .lineLimit(1).minimumScaleFactor(0.5)
@@ -187,7 +220,8 @@ struct WatchNumber: View {
 }
 
 /// The app's one light button.
-private struct PlusButton: View {
+struct LightButton: View {
+    var icon: String
     var label: String
     var action: () -> Void
 
@@ -195,7 +229,7 @@ private struct PlusButton: View {
         Button(action: action) {
             ZStack {
                 Circle().fill(Theme.primary)
-                Icon(d: Glyph.plus, size: 24, color: Theme.inkOnLight, width: 2.2)
+                Icon(d: icon, size: 24, color: Theme.inkOnLight, width: 2.2)
             }
             .frame(width: 48, height: 48)
             .contentShape(Circle())
@@ -206,7 +240,7 @@ private struct PlusButton: View {
     }
 }
 
-private struct WatchPress: ButtonStyle {
+struct WatchPress: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.92 : 1)

@@ -8,6 +8,22 @@ using namespace metal;
 
 // ---------------------------------------------------------------- shared
 
+// `scripts/watch/render.py` defines WATCH: on a wrist-sized picture the hard ends of a reflection, the
+// ripples and the heart's crease read as corners, so its frames get wider, calmer versions of them.
+#ifdef WATCH
+constant float SOFT = 3.;            // feather of the big lights
+constant float RIPPLE = .3;          // height of the resting waves
+constant float4 HEART = float4(.0065, .055, .075, .285);   // crease, tip, swell of the sides, lobes apart
+constant float SKIN = .012;          // glass between the heart's outside and what fills it
+constant float CREASE = 1.;          // lets no reflection end on the crease
+#else
+constant float SOFT = 1.;
+constant float RIPPLE = 1.;
+constant float4 HEART = float4(.0025, .025, 0., .255);
+constant float SKIN = .028;
+constant float CREASE = 0.;
+#endif
+
 static float hash3(float3 p) {
     p = fract(p * .3183099 + .1); p *= 17.;
     return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
@@ -117,17 +133,17 @@ static float3 studio(float thin, float3 d) {
     d = normalize(d);
     float3 c = float3(.00045, .0008, .0021);
     c += float3(.0012, .0025, .006) * pow(max(0., d.y * .5 + .5), 2.);
-    float key = panel(d, float3(-.85, .75, .20), float2(.56, .50), .11);
+    float key = panel(d, float3(-.85, .75, .20), float2(.56, .50), .11 * SOFT);
     float3 keyColor = mix(float3(5.5, 7., 10.), float3(12., 13.5, 15.), smoothstep(.28, .92, d.y));
     c += keyColor * key;
     c += float3(.8, 1.05, 1.6) * pow(max(0., dot(d, normalize(float3(-.65, .72, .30)))), 4.);
-    c += float3(.09, .14, .27) * panel(d, float3(-.73, .58, .54), float2(.55, .72), .16);
+    c += float3(.09, .14, .27) * panel(d, float3(-.73, .58, .54), float2(.55, .72), .16 * SOFT);
     c += thin * float3(2.0, 3.35, 5.1) * panel(d, float3(-.60, .02, -.80), float2(.012, 1.8), .006);
     c += float3(.32, .58, 1.25) * panel(d, float3(-.95, .02, -.28), float2(.065, 1.55), .035);
     c += thin * float3(3.8, 5.1, 6.9) * panel(d, float3(.64, .05, -.77), float2(.014, 1.8), .006);
     c += float3(.50, .74, 1.25) * panel(d, float3(.95, .08, -.25), float2(.075, 1.2), .035);
     c += float3(.51, .38, .92) * panel(d, float3(.14, .91, -.39), float2(.55, .028), .018);
-    c += float3(.70, 1.4, 2.7) * panel(d, float3(.04, -.88, .45), float2(.65, .10), .04);
+    c += float3(.70, 1.4, 2.7) * panel(d, float3(.04, -.88, .45), float2(.65, .10), .04 * SOFT);
     c += float3(.15, .34, .57) * panel(d, float3(-.10, .27, -.96), float2(.92, .09), .06);
     return c;
 }
@@ -143,8 +159,8 @@ static float3 spectral(float thin, float3 d, float3 n, float eta) {
 static float wave(float2 p, WaterU u) {
     float amp = .017 + u.energy * .035;
     float h = u.level;
-    h += sin(p.x * 4.1 + p.y * 2.0 - u.phase * 2.) * amp;
-    h += sin(p.x * 8.0 - p.y * 3.8 + u.phase * 3.) * .007;
+    h += sin(p.x * 4.1 + p.y * 2.0 - u.phase * 2.) * amp * RIPPLE;
+    h += sin(p.x * 8.0 - p.y * 3.8 + u.phase * 3.) * .007 * RIPPLE;
     float r = length(p - u.ripple.xy);
     h += sin(r * 15. - u.ripple.z * 8.) * exp(-r * 2.2 - u.ripple.z * 1.65) * u.ripple.w * .055;
     return h;
@@ -396,8 +412,10 @@ static float sdRC(float3 p, float3 a, float3 b, float r1, float r2) {
     return (sqrt(x2 * a2 * il2) + y * rr) * il2 - r1;
 }
 static float heartBody(float3 p, float R) {
-    p.x = sqrt(p.x * p.x + .0025); p.z *= 1.22;
-    return sdRC(p, float3(.255, .24, 0.), float3(0., -.62, 0.), .33, .025) * .78 - (R - .27);
+    float swell = (p.y + .2) / .34;
+    p.x /= 1. + HEART.z * exp(-swell * swell);
+    p.x = sqrt(p.x * p.x + HEART.x); p.z *= 1.22;
+    return sdRC(p, float3(HEART.w, .24, 0.), float3(0., -.62, 0.), .33, HEART.y) * .78 - (R - .27);
 }
 static float3 xf(float3 p, HeartU u) {
     float sc = 1. + u.beat * .02; p /= sc;
@@ -406,8 +424,8 @@ static float3 xf(float3 p, HeartU u) {
 static float hOuter(float3 p, HeartU u) { return heartBody(xf(p, u), .27); }
 static float hLiq(float3 p, HeartU u) {
     float3 q = xf(p, u);
-    float lvl = mix(-.62, .58, u.fill) + sin(q.x * 7. + u.time * 1.7) * .012 * (1. + u.beat) + sin(q.z * 9. - u.time * 1.3) * .008 + sin(q.x * 15. - u.time * 2.6) * .004;
-    return max(heartBody(q, .27) + .028, p.y - lvl);
+    float lvl = mix(-.62, .58, u.fill) + sin(q.x * 7. + u.time * 1.7) * .012 * RIPPLE * (1. + u.beat) + sin(q.z * 9. - u.time * 1.3) * .008 + sin(q.x * 15. - u.time * 2.6) * .004;
+    return max(heartBody(q, .27) + SKIN, p.y - lvl);
 }
 static float3 nO(float3 p, HeartU u) {
     float2 e = float2(.002, 0.);
@@ -449,7 +467,8 @@ static float3 env(float3 d) {
         float3 p = ro + rd * t, n = nO(p, u);
         float nv = max(dot(n, -rd), 0.);
         float F = .04 + .96 * pow(1. - nv, 5.);
-        float3 refl = env(reflect(rd, n));
+        float lit = mix(1., smoothstep(.0, .15, abs(xf(p, u).x)), CREASE);
+        float3 refl = env(reflect(rd, n)) * lit;
         float3 rr = refract(rd, n, 1. / 1.33);
         float thick = 0.; bool lh = false; float3 lp = p;
         for (int i = 0; i < 30; i++) {
@@ -478,7 +497,7 @@ static float3 env(float3 d) {
             aIn = clamp(scat * 1.5 + .3, 0., 1.);
         }
         float3 c = inner * (1. - F) + refl * F;
-        float sp = pow(max(dot(reflect(rd, n), L), 0.), 70.); c += float3(1., .96, .95) * sp * 1.4;
+        float sp = pow(max(dot(reflect(rd, n), L), 0.), 70.) * lit; c += float3(1., .96, .95) * sp * 1.4;
         c += float3(1., .03, .05) * pow(1. - nv, 3.) * .25;
         float a = clamp(aIn + F * 1.4 + dot(refl * F, float3(.3)) + sp, 0., 1.);
         c = tone(c * 1.1);

@@ -1,0 +1,69 @@
+# Walks through the watch app and takes screenshots of it on small, usual and big watches.
+name: Watch
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["HaruWatch/**", "HaruWatchUITests/**", "scripts/watch/**", ".github/workflows/watch.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: watch-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write # only for the screenshots, see the last step
+
+jobs:
+  watch:
+    name: Watch walkthrough and screenshots
+    runs-on: macos-26
+    timeout-minutes: 45
+    # One job for every size: GitHub is often short of Macs.
+    env:
+      TYPE: com.apple.CoreSimulator.SimDeviceType.
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Select Xcode
+        run: scripts/select-xcode.sh
+
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project Haru.xcodeproj -scheme HaruWatchUITests -derivedDataPath build/dd \
+            -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO | xcbeautify --renderer github-actions
+
+      - name: Walkthrough
+        run: |
+          set -o pipefail
+          runtime=$(xcrun simctl list runtimes | awk '/watchOS/ {r=$NF} END {print r}')
+          id=$(xcrun simctl create walk "${TYPE}Apple-Watch-Series-11-46mm" "$runtime")
+          xcodebuild test-without-building -project Haru.xcodeproj -scheme HaruWatchUITests -derivedDataPath build/dd \
+            -destination "id=$id" -resultBundlePath build/watch.xcresult | xcbeautify --renderer github-actions
+          xcrun simctl shutdown "$id" || true # it may have shut down by itself
+
+      - name: Screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          app=build/dd/Build/Products/Debug-watchsimulator/HaruWatch.app
+          for device in Apple-Watch-SE-3-40mm Apple-Watch-Series-11-42mm Apple-Watch-Series-11-46mm Apple-Watch-Ultra-3-49mm; do
+            scripts/watch/shots.sh "$app" "$TYPE$device" "build/shots/$device" black "ko de" \
+              "water water-amount sleep walk run workout routine"
+          done
+          # For the App Store: every language of the listing.
+          scripts/watch/shots.sh "$app" "${TYPE}Apple-Watch-Series-11-46mm" build/shots/store ignored \
+            "en ko ja zh-Hant de fr es it pt-BR" "water sleep walk workout routine"
+
+      # Cloud sessions reach the GitHub API but not the artifact storage, so the pictures are kept as a git
+      # object that no branch points to. The notice gives its id: gh api repos/<repo>/git/blobs/<id>
+      - name: Keep the screenshots
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -d build/watch.xcresult ] && xcrun xcresulttool export attachments --path build/watch.xcresult --output-path build/shots/walk || true
+          export COPYFILE_DISABLE=1
+          tar --no-xattrs -czf shots.tgz -C build shots
+          printf '{"encoding":"base64","content":"%s"}' "$(base64 -i shots.tgz | tr -d '\n')" > blob.json
+          echo "::notice title=shots::$(gh api repos/${{ github.repository }}/git/blobs --input blob.json --jq .sha)"

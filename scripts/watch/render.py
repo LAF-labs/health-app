@@ -18,10 +18,10 @@ from pillow_heif import register_heif_opener
 register_heif_opener()
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "HaruWatch/Resources/Art"
-SCALE = 2                      # supersampling
-WATER = dict(levels=41, tilts=range(-18, 19, 3), canvas=300, crop=(46, 4, 254, 296))
-MOON = dict(levels=21, canvas=300)
-HEART = dict(levels=41, canvas=300)
+SCALE = 4                      # supersampling
+WATER = dict(levels=41, tilts=range(-18, 19, 2), canvas=300, crop=(46, 4, 254, 296))
+MOON = dict(levels=21, canvas=380)
+HEART = dict(levels=41, canvas=380)
 
 
 def glsl() -> str:
@@ -34,7 +34,7 @@ def glsl() -> str:
         s = re.sub(rf"\b{a}\b", b, s)
     s = re.sub(r"\bhalf(\d)\b", r"vec\1", s)
     s = re.sub(r"\b(WaterU|HeartU) u = \{(.*?)\};", r"\1 u = \1(\2);", s)
-    return "#version 300 es\nprecision highp float; precision highp int;\n" + s
+    return "#version 300 es\nprecision highp float; precision highp int;\n#define WATCH\n" + s
 
 
 MAIN = """
@@ -137,7 +137,7 @@ def main():
 
         def save(im, name):
             # HEIC, not WebP: watchOS cannot decode WebP.
-            im.save(OUT / f"{name}.heic", quality=60 if name.startswith("water") else 70)
+            im.save(OUT / f"{name}.heic", quality=70 if name.startswith("water") else 75)
 
         for n in range(WATER["levels"]):
             if not Path(tmp, f"water-{n:02}-0.png").exists():
@@ -152,4 +152,5 @@ def main():
                 save(load(f["name"], MOON["canvas"]), f["name"])
 
 
-main()
+if __name__ == "__main__":
+    main()
