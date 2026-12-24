@@ -5,6 +5,8 @@ import HaruCore
 struct AmountSheet: View {
     var add: (Int) -> Void
     @State private var turned = Double(WatchStore.glass)
+    /// A second tap while the sheet glides away must not log again.
+    @State private var added = false
     @FocusState private var crown: Bool
     @Environment(\.dismiss) private var dismiss
 
@@ -29,6 +31,8 @@ struct AmountSheet: View {
                 nudge(Glyph.minus, L("Less \(L("Water"))"), -Self.step)
                 Spacer(minLength: 0)
                 LightButton(icon: Glyph.checkBold, label: L("Add water")) {
+                    guard !added else { return }
+                    added = true
                     add(ml)
                     dismiss()
                 }
