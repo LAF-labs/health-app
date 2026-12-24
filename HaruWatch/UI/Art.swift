@@ -7,7 +7,7 @@ import SwiftUI
 enum Art {
     static let waterLevels = 41, moonPhases = 21, heartLevels = 41
     /// The water surface in each cell of a strip, from the left end to the right, in degrees.
-    static let tilts = 13, tiltStep = 3.0
+    static let tilts = 19, tiltStep = 2.0
 
     private static var strip: (level: Int, cells: [CGImage]) = (-1, [])
     private static var still: [String: CGImage?] = [:]
@@ -114,10 +114,10 @@ private struct DropletFrame: View, Equatable {
             let w = CGFloat(first.width) * s, h = CGFloat(first.height) * s
             let box = CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h)
             let i = min(Art.tilts - 2, Int(at))
-            g.draw(Image(decorative: cells[i], scale: 1), in: box)
+            g.draw(Image(decorative: cells[i], scale: 1).interpolation(.high), in: box)
             // The next tilt fades in over this one, so the surface glides between them.
             g.opacity = at - Double(i)
-            g.draw(Image(decorative: cells[i + 1], scale: 1), in: box)
+            g.draw(Image(decorative: cells[i + 1], scale: 1).interpolation(.high), in: box)
         }
     }
 }
@@ -130,7 +130,7 @@ struct WatchMoon: View {
         Color.clear.overlay {
             if let moon = Art.moon(phase) {
                 // The disc fills 70% of its frame, the rest is glow and stars.
-                Image(decorative: moon, scale: 1).resizable().scaledToFit().scaleEffect(1.2)
+                Image(decorative: moon, scale: 1).resizable().interpolation(.high).scaledToFit().scaleEffect(1.2)
             }
         }
     }
@@ -150,7 +150,7 @@ struct WatchHeart: View {
             let beat = reduceMotion ? 0 : (beat(ctx.date) * 100).rounded() / 100
             Color.clear.overlay {
                 if let heart = Art.heart(max(fill, 0.001)) {
-                    Image(decorative: heart, scale: 1).resizable().scaledToFit()
+                    Image(decorative: heart, scale: 1).resizable().interpolation(.high).scaledToFit()
                         .scaleEffect(1.3 * (1 + beat * 0.03))
                         .brightness(beat * 0.05)
                 }

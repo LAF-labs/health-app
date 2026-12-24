@@ -54,9 +54,12 @@ final class WatchStore {
 
     // MARK: Taps
 
+    /// What a tap on + logs, in ml. Holding the button chooses another amount.
+    static let glass = 100
+
     /// True when this glass reached the day's goal.
     @discardableResult
-    func addWater() -> Bool { log(.water(ml: day.settings.waterAmount), .water) }
+    func addWater(_ ml: Int = glass) -> Bool { log(.water(ml: ml), .water) }
 
     @discardableResult
     func addWorkout() -> Bool { log(.workout(minutes: day.settings.workoutAmount), .workout) }
