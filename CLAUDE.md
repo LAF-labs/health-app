@@ -5,7 +5,7 @@ no network, no account. Trunk is `claude/ios-app` until PR 1 merges into `main`.
 
 ## Build and test
 
-Xcode 26 (see `.xcode-version`). Cloud sessions cannot build iOS: compile and test on a Mac.
+Xcode 26 (see `.xcode-version`). Cloud sessions cannot build iOS: see `.claude/skills/verify/SKILL.md`.
 
 ```sh
 # App + unit tests on a simulator
@@ -38,7 +38,7 @@ compiles, the tests pass and the walkthrough passes. "Not compiled" is never a d
   end, not at launch. Settings → Look around plays it again without the choosing step.
 - `-tourStop walk` (or any routine, `insights`, `month`, `choose`; DEBUG, with `-onboarding YES`): opens
   the tour at that stop, holding still, for screenshots.
-- On the watch app: `-demoData` (a sample day, no iPhone needed) and `-screen walk` (DEBUG).
+- On the watch app: `-demoData` (a sample day, no iPhone needed) and `-screen walk` (DEBUG; `water-amount` opens the sheet).
 - `-soak YES` (DEBUG): pages through every view until killed, for memory checks.
 
 ## Layout
@@ -60,7 +60,7 @@ compiles, the tests pass and the walkthrough passes. "Not compiled" is never a d
   `HaruWatch/Services/PhoneLink.swift`. The watch also compiles shared files from `Haru` (exception set)
   and its face widgets are the `HaruWidgets` folder built for watchOS.
 - `HaruWatch/Resources/Art`: watchOS has no SwiftUI shaders, so the droplet, moon and heart are frames
-  rendered from `Shaders.metal`. After changing a shader, run `python3 scripts/watch/render.py`.
+  rendered from `Shaders.metal`, with the softer shapes under `#ifdef WATCH`. After changing a shader, run `python3 scripts/watch/render.py`.
 
 ## Design rules (from Yulmu; these outrank any "improvement")
 
