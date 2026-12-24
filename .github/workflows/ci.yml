@@ -68,6 +68,7 @@ jobs:
         run: |
           xcrun xcresulttool export attachments --path build/walkthrough.xcresult --output-path build/shots
           cd build/shots
+          rm -f *.mp4   # a failed test's recording is too big to keep this way
           for f in *.png; do sips -s format jpeg -s formatOptions 90 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
 
       - name: Hand the pictures on
