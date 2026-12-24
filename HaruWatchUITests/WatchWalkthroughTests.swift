@@ -17,8 +17,12 @@ final class WatchWalkthroughTests: XCTestCase {
     private var plus: XCUIElement { app.buttons["Add water"].firstMatch }
 
     private func percent(_ value: Int, line: UInt = #line) {
-        let shown = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Water, \(value)")).firstMatch
-        XCTAssertTrue(shown.waitForExistence(timeout: 5), "\(value)% shows", line: line)
+        XCTAssertTrue(says("Water, \(value)").waitForExistence(timeout: 5), "\(value)% shows\n\(app.debugDescription)", line: line)
+    }
+
+    /// The number is one element of its own kind, not a plain text.
+    private func says(_ words: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
     }
 
     private func shot(_ name: String) {
@@ -42,7 +46,7 @@ final class WatchWalkthroughTests: XCTestCase {
         XCTAssertTrue(more.waitForExistence(timeout: 5), "the sheet is up")
         more.tap()
         more.tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "200")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(says("Water, 200").waitForExistence(timeout: 5))
         shot("amount")
         plus.tap()
         // 1,400 ml: the hold itself logged nothing.
@@ -56,8 +60,9 @@ final class WatchWalkthroughTests: XCTestCase {
     func testClosingTheSheetLogsNothing() {
         plus.press(forDuration: 1)
         XCTAssertTrue(app.buttons["More Water"].firstMatch.waitForExistence(timeout: 5))
-        app.swipeDown()
-        if app.buttons["More Water"].firstMatch.exists { app.buttons.element(boundBy: 0).tap() }
+        // The system's X, whose name changes between versions of watchOS.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.155, dy: 0.145)).tap()
+        XCTAssertTrue(app.buttons["More Water"].firstMatch.waitForNonExistence(timeout: 5), "the sheet is gone")
         percent(60)
     }
 }
