@@ -46,9 +46,14 @@ jobs:
       - name: Screenshots
         if: ${{ !cancelled() }}
         run: |
+          app=build/dd/Build/Products/Debug-watchsimulator/HaruWatch.app
           for device in Apple-Watch-SE-3-40mm Apple-Watch-Series-11-42mm Apple-Watch-Series-11-46mm Apple-Watch-Ultra-3-49mm; do
-            scripts/watch/shots.sh build/dd/Build/Products/Debug-watchsimulator/HaruWatch.app "$TYPE$device" "build/shots/$device"
+            scripts/watch/shots.sh "$app" "$TYPE$device" "build/shots/$device" black "ko de" \
+              "water water-amount sleep walk run workout routine"
           done
+          # For the App Store: every language of the listing.
+          scripts/watch/shots.sh "$app" "${TYPE}Apple-Watch-Series-11-46mm" build/shots/store ignored \
+            "en ko ja zh-Hant de fr es it pt-BR" "water sleep walk workout routine"
 
       # Cloud sessions reach the GitHub API but not the artifact storage, so the pictures are kept as a git
       # object that no branch points to. The notice gives its id: gh api repos/<repo>/git/blobs/<id>
