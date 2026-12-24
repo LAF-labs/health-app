@@ -10,7 +10,7 @@ Do not start simulators on Yulmu's MacBook. GitHub's Macs run everything.
 - **Watch:** every push to `claude/**` that touches the watch runs `.github/workflows/watch.yml`: the walkthrough
   (`HaruWatchUITests`) and screenshots of all pages on 40, 42, 46 and 49 mm, in Korean and German, with the
   screen's real round outline drawn in. Look at them at full size: text near a corner is where it breaks.
-- **Getting the watch pictures:** each job leaves a notice with a git object id.
+- **Getting the watch pictures:** the job leaves a notice with a git object id.
   `gh api repos/laf-labs/health-app/check-runs/<job id>/annotations`, then
   `gh api repos/laf-labs/health-app/git/blobs/<id> --jq .content | base64 -d | tar xz`.
 - **Watch art:** after `python3 scripts/watch/render.py`, look at a few frames enlarged for hard ends and corners.
