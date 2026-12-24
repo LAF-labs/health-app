@@ -8,20 +8,14 @@ using namespace metal;
 
 // ---------------------------------------------------------------- shared
 
-// `scripts/watch/render.py` defines WATCH: on a wrist-sized picture the hard ends of a reflection, the
-// ripples and the heart's crease read as corners, so its frames get wider, calmer versions of them.
+// `scripts/watch/render.py` defines WATCH: on a wrist-sized picture the hard ends of a reflection and
+// the ripples read as corners, so its frames get wider, calmer versions of them.
 #ifdef WATCH
 constant float SOFT = 3.;            // feather of the big lights
 constant float RIPPLE = .3;          // height of the resting waves
-constant float4 HEART = float4(.0065, .055, .075, .285);   // crease, tip, swell of the sides, lobes apart
-constant float SKIN = .012;          // glass between the heart's outside and what fills it
-constant float CREASE = 1.;          // lets no reflection end on the crease
 #else
 constant float SOFT = 1.;
 constant float RIPPLE = 1.;
-constant float4 HEART = float4(.0025, .025, 0., .255);
-constant float SKIN = .028;
-constant float CREASE = 0.;
 #endif
 
 static float hash3(float3 p) {
@@ -420,6 +414,10 @@ static float3 tilted(float3 q, float2 tilt) {
 
 // ---------------------------------------------------------------- heart
 
+// Soft enough that no reflection ends on the crease and the liquid fills the tip without a speck.
+constant float4 HEART = float4(.0065, .055, .075, .285);   // crease, tip, swell of the sides, lobes apart
+constant float SKIN = .012;          // glass between the heart's outside and what fills it
+
 struct HeartU { float time; float fill; float beat; float wave; };
 
 static float sdRC(float3 p, float3 a, float3 b, float r1, float r2) {
@@ -487,7 +485,7 @@ static float3 env(float3 d) {
         float3 p = ro + rd * t, n = nO(p, u);
         float nv = max(dot(n, -rd), 0.);
         float F = .04 + .96 * pow(1. - nv, 5.);
-        float lit = mix(1., smoothstep(.0, .15, abs(xf(p, u).x)), CREASE);
+        float lit = smoothstep(0., .15, abs(xf(p, u).x));   // no light on the crease itself
         float3 refl = env(reflect(rd, n)) * lit;
         float3 rr = refract(rd, n, 1. / 1.33);
         float thick = 0.; bool lh = false; float3 lp = p;

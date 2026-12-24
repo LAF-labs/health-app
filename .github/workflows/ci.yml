@@ -47,6 +47,10 @@ jobs:
       - name: UI walkthrough
         run: |
           set -o pipefail
+          # Started up first: launching the app on a cold simulator can run into the test's time limit.
+          # The newest iOS is listed last.
+          id=$(xcrun simctl list devices available | sed -nE 's/^ +iPhone 17 Pro \(([0-9A-F-]{36})\).*/\1/p' | tail -1)
+          xcrun simctl bootstatus "$id" -b
           xcodebuild test -project Haru.xcodeproj -scheme HaruUITests -destination "$DESTINATION" \
             -resultBundlePath build/walkthrough.xcresult $XCODE_FLAGS | xcbeautify --renderer github-actions
 
@@ -82,7 +86,7 @@ jobs:
     name: Keep the walkthrough's pictures
     needs: build-and-test
     # A pull request from a fork has no right to write.
-    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ !cancelled() && needs.build-and-test.result != 'cancelled' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
