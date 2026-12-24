@@ -48,7 +48,11 @@ final class WatchWalkthroughTests: XCTestCase {
         more.tap()
         XCTAssertTrue(says("Water, 200").waitForExistence(timeout: 5))
         shot("amount")
-        plus.tap()
+        // The page's + stays in the tree under the sheet; the sheet's check comes after it.
+        let named = app.buttons.matching(identifier: "Add water")
+        XCTAssertEqual(named.count, 2, "the page's + and the sheet's check")
+        named.element(boundBy: named.count - 1).tap()
+        XCTAssertTrue(more.waitForNonExistence(timeout: 5), "the sheet is gone")
         // 1,400 ml: the hold itself logged nothing.
         percent(70)
 
